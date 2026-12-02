@@ -1,0 +1,11 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>工位小狗 · 调试台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f8f2;color:#294337;font:16px/1.6 system-ui,sans-serif}main{max-width:640px;margin:8vh auto;padding:24px}h1{margin:0;font-size:30px}#activity{color:#476f5d;margin:4px 0 20px}section,details{background:white;border-radius:18px;padding:20px;margin:12px 0}section{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}small{display:block;color:#597267}strong{font-size:25px}progress{display:block;width:100%;height:7px;accent-color:#39795c}summary{cursor:pointer}pre{font:14px/1.7 monospace;white-space:pre-wrap;overflow-wrap:anywhere}blockquote{margin:12px 0;color:#476f5d}
+</style><main><h1 id="pet">工位小狗</h1><p id="activity">正在连接…</p><section id="stats"></section><blockquote id="speech"></blockquote><details><summary>调试详情</summary><pre id="raw"></pre></details></main>
+<script>
+const metrics=[['hunger','饥饿'],['mood','心情'],['energy','精力']].map(([key,label])=>{
+ const cell=document.createElement('div'),title=document.createElement('small'),value=document.createElement('strong'),bar=document.createElement('progress');
+ title.textContent=label;bar.max=100;bar.setAttribute('aria-label',label);cell.append(title,value,bar);stats.append(cell);return {key,value,bar};
+});
+async function refresh(){try{const response=await fetch('/state',{cache:'no-store'});if(!response.ok)throw Error();const state=await response.json();pet.textContent=state.name;activity.textContent='正在'+state.action;speech.textContent=state.speech?'「'+state.speech+'」':'';for(const m of metrics){m.bar.value=state[m.key];m.value.textContent=state[m.key]}raw.textContent=JSON.stringify(state,null,2)}catch{activity.textContent='调试服务已断开'}setTimeout(refresh,1500)}refresh();
+</script></html>

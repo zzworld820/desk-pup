@@ -1,0 +1,203 @@
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.awt.geom.*;
+import java.awt.image.BufferedImage;
+import java.io.*;
+import java.nio.channels.*;
+import java.nio.file.*;
+import java.util.*;
+import java.util.List;
+import static java.nio.file.StandardCopyOption.*;
+
+public class Pup {
+    static final Path home=Path.of(System.getProperty("desk.home",System.getProperty("user.home")+"/.desk-pup"));
+    static FileChannel channel;
+    static FileLock lock;
+    Roaming roaming;
+    final Weather weather=new Weather();
+    String title,uid; long touched=System.currentTimeMillis();
+    final Properties data=new Properties();
+    final List<Properties> packs=new ArrayList<>();
+    Properties pack;
+    Dog dog;
+    JFrame frame;
+    JPanel canvas;
+    Services services;
+    private Boolean windowHasSpeech;
+    private boolean opaqueDesktop;
+    private boolean fixedDesktopRegion;
+    int food=75,energy=85,mood=75,affection=0,minutes=0,ticks=0,look=0;
+    long until, speechUntil, started=System.nanoTime();
+    String action="值班", speech="",last="刚刚上班";
+    final Random rng=new Random();
+    public static void main(String[] args)throws Exception {
+        Files.createDirectories(home);
+        channel=FileChannel.open(home.resolve("instance.lock"),StandardOpenOption.CREATE,StandardOpenOption.WRITE);
+        lock=channel.tryLock();if(lock==null)return;
+        SwingUtilities.invokeLater(()->{try{new Pup().open();}catch(Exception e){JOptionPane.showMessageDialog(null,e.toString());System.exit(1);}});
+    }
+    void open()throws Exception{
+        Properties builtin=new Properties();
+        try(var r=new InputStreamReader(Objects.requireNonNull(getClass().getResourceAsStream("/dog.properties")),java.nio.charset.StandardCharsets.UTF_8)){builtin.load(r);}
+        packs.add(builtin);
+        Path dir=Files.createDirectories(home.resolve("packs"));
+        try(var files=Files.list(dir)){for(Path f:files.filter(p->p.toString().endsWith(".properties")).sorted().toList()){
+            Properties p=new Properties();p.putAll(builtin);
+            try(var r=Files.newBufferedReader(f)){p.load(r);new Dog(p);if(packs.stream().noneMatch(k->k.getProperty("id").equals(p.getProperty("id"))))packs.add(p);}catch(Exception ignored){}
+        }}
+        Path save=home.resolve("life.properties");
+        if(Files.exists(save)){try(var r=Files.newBufferedReader(save)){data.load(r);}
+            pack=packs.stream().filter(p->p.getProperty("id").equals(data.getProperty("id"))).findFirst().orElse(builtin);
+            title=data.getProperty("name",pack.getProperty("name"));uid=data.getProperty("uuid",UUID.randomUUID().toString());food=num("food",75);energy=num("energy",85);mood=num("mood",75);affection=num("affection",0);minutes=num("minutes",0);data.putIfAbsent("lastMealMinute",""+minutes);if(Boolean.parseBoolean(data.getProperty("weatherEnabled")))weather.toggle();save();desktop();
+        }else adopt();
+    }
+    String today(){return java.time.LocalDate.now().toString();}
+    int meals(){return today().equals(data.getProperty("mealDay"))?num("mealCount",0):0;}
+    boolean shouldForage(){return meals()==0 && minutes-num("lastMealMinute",0)>=1440 && !today().equals(data.getProperty("forageDay"));}
+    void acceptFile(String name,long size){
+        int count=meals()+1;
+        data.setProperty("mealDay",today());data.setProperty("mealCount",""+count);
+        data.setProperty("lastMealMinute",""+minutes);
+        if(count>=8)act("歪头","够了够了，直接丢垃圾桶里吧！",8);
+        else{
+            food=Math.min(120,food+6+(int)(2*Math.log1p(size/1024.0)));
+            var meal=Cuisine.from(name);data.setProperty("lastDish",meal.dish());
+            act(meal.pose(),meal.dish()+"！"+meal.line(),6);
+        }
+        save();
+    }
+    int num(String key,int fallback){return Integer.parseInt(data.getProperty(key,""+fallback));}
+    void save(){
+        for(var e:snapshot().entrySet())data.setProperty(e.getKey(),String.valueOf(e.getValue()));
+        data.setProperty("id",pack.getProperty("id"));
+        Path tmp=home.resolve("life.tmp");
+        try{try(var w=Files.newBufferedWriter(tmp)){data.store(w,"Desk Pup");}Files.move(tmp,home.resolve("life.properties"),ATOMIC_MOVE,REPLACE_EXISTING);}
+        catch(IOException e){System.err.println(e);say("存档写入失败，请检查目录权限。");}
+    }
+    Map<String,Object> snapshot(){var state=new java.util.LinkedHashMap<String,Object>(Map.of("name",title,"food",food,"energy",energy,"mood",mood,"affection",affection,"minutes",minutes,"action",action,"last",last,"speech",speech));state.put("inputScope",roaming==null?"初始化中":roaming.owner.coverage);state.put("lastDish",data.getProperty("lastDish","暂无"));state.put("ownerActivity",roaming==null?"观察中":roaming.owner.busy?"忙碌":roaming.owner.idle?"空闲":"平常");state.put("mealsToday",meals());state.put("weatherEnabled",weather.enabled);state.put("uuid",uid);state.put("hunger",Math.max(0,100-food));state.put("localTime",java.time.LocalTime.now().withNano(0).toString());state.put("weather",weather.current()?weather.city+" "+weather.condition+" "+weather.temperature+"°C":"暂无");return state;}
+    void adopt(){
+        JFrame f=new JFrame("工位伙伴 · 领养");f.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        Adoption view=new Adoption(packs,(choice,nickname)->{
+            title=nickname;uid=UUID.randomUUID().toString();pack=choice;save();f.dispose();desktop();
+        });
+        f.setContentPane(view);f.getRootPane().setDefaultButton(view.adopt);
+        f.pack();f.setMinimumSize(f.getSize());f.setLocationRelativeTo(null);f.setVisible(true);view.name.requestFocusInWindow();
+    }
+    void say(String line){speech=line;speechUntil=System.currentTimeMillis()+5200;}
+    void act(String pose,String line,int seconds){action=pose;last=pose;until=System.currentTimeMillis()+seconds*1000L;if(line!=null)say(line);}
+    String line(String key){String[] lines=pack.getProperty(key).split("\\|");return lines[rng.nextInt(lines.length)];}
+    void desktop(){
+        dog=new Dog(pack);services=new Services(this);windowHasSpeech=null;
+        fixedDesktopRegion="wayland".equalsIgnoreCase(System.getenv("XDG_SESSION_TYPE")) ||
+                (System.getenv("WAYLAND_DISPLAY")!=null && !System.getenv("WAYLAND_DISPLAY").isBlank());
+        opaqueDesktop=Boolean.getBoolean("desk.opaque");
+        frame=new JFrame();frame.setUndecorated(true);frame.setAlwaysOnTop(true);
+        frame.setType(Window.Type.UTILITY);
+        if(!frame.getGraphicsConfiguration().getDevice().isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSLUCENT)){
+            opaqueDesktop=true;
+        }
+        Color background=opaqueDesktop?Adoption.paper:new Color(0,0,0,0);
+        frame.setBackground(background);
+        canvas=new JPanel(){
+            private BufferedImage surface;
+
+            @Override protected void paintComponent(Graphics raw){
+                if(opaqueDesktop){
+                    super.paintComponent(raw);
+                    paintPet((Graphics2D)raw);
+                    return;
+                }
+                if(getWidth()<=0 || getHeight()<=0)return;
+                AffineTransform transform=((Graphics2D)raw).getTransform();
+                double scaleX=transform.getScaleX(), scaleY=transform.getScaleY();
+                int width=(int)Math.ceil(getWidth()*scaleX), height=(int)Math.ceil(getHeight()*scaleY);
+                if(surface==null || surface.getWidth()!=width || surface.getHeight()!=height){
+                    surface=new BufferedImage(width,height,BufferedImage.TYPE_INT_ARGB_PRE);
+                }
+                Graphics2D offscreen=surface.createGraphics();
+                offscreen.setComposite(AlphaComposite.Clear);
+                offscreen.fillRect(0,0,width,height);
+                offscreen.setComposite(AlphaComposite.SrcOver);
+                offscreen.scale(scaleX,scaleY);
+                paintPet(offscreen);
+                offscreen.dispose();
+
+                Graphics2D output=(Graphics2D)raw.create();
+                output.setComposite(AlphaComposite.Src);
+                output.drawImage(surface,0,0,getWidth(),getHeight(),null);
+                output.dispose();
+            }
+        };
+        canvas.setTransferHandler(new FileMeal(this));canvas.setBackground(background);canvas.setOpaque(opaqueDesktop);frame.setContentPane(canvas);frame.setSize(244,193);
+        Rectangle screen=GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();frame.setLocation(screen.x+screen.width-270,screen.y+screen.height-215);
+        MouseAdapter mouse=new MouseAdapter(){
+            Point press,origin;boolean dragging;long stroked;double travel;int prevX;
+            public void mousePressed(MouseEvent e){roaming.owner.press();touched=System.currentTimeMillis();roaming.target=null;if(e.isPopupTrigger()||SwingUtilities.isRightMouseButton(e)){menu(e);return;}press=e.getLocationOnScreen();origin=frame.getLocation();dragging=false;}
+            public void mouseDragged(MouseEvent e){if(press==null)return;Point p=e.getLocationOnScreen();if(p.distance(press)>5)dragging=true;if(dragging){frame.setLocation(roaming.clamp(new Point(origin.x+p.x-press.x,origin.y+p.y-press.y)));act("歪头","工位搬迁中……",2);}}
+            public void mouseReleased(MouseEvent e){press=null;}
+            public void mouseClicked(MouseEvent e){if(!SwingUtilities.isLeftMouseButton(e)||dragging)return;if(e.getClickCount()==2)play();else pet();}
+            public void mouseMoved(MouseEvent e){look=Integer.compare(e.getX(),122);travel+=Math.abs(e.getX()-prevX);prevX=e.getX();if(travel>110&&System.currentTimeMillis()-stroked>2200){pet();stroked=System.currentTimeMillis();travel=0;}}
+            public void mouseEntered(MouseEvent e){long now=System.currentTimeMillis();boolean greet=now-touched>15000;touched=now;if(greet){roaming.target=null;act("歪头",roaming.owner.busy?"忙累了吗？我陪你歇会儿。":affection>=16?"你来啦。今天累不累？":"找我呀？",4);}}
+            public void mouseWheelMoved(MouseWheelEvent e){act("蹦跶","收到！活动一下。",3);}
+        };
+        canvas.addMouseListener(mouse);canvas.addMouseMotionListener(mouse);canvas.addMouseWheelListener(mouse);
+        int hour=java.time.LocalTime.now().getHour();say(title+"："+(hour<6?"夜班也要休息呀。":hour<11?"早班打卡！":hour<14?"午饭时间到。":hour<18?"下午继续陪你。":"晚上好，该收工啦。"));shape();frame.setVisible(true);
+        roaming=new Roaming(this);
+        new javax.swing.Timer(40,e->{roaming.step();shape();canvas.repaint();}).start();new javax.swing.Timer(1000,e->tick()).start();
+    }
+    private void paintPet(Graphics2D raw){
+        Graphics2D g=(Graphics2D)raw.create();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+        if(showSpeech()){
+            g.setColor(new Color(246,252,244,250));
+            g.fillRoundRect(3,3,238,35,20,20);
+            g.setColor(Dog.ink);
+            FontMetrics metrics=g.getFontMetrics();
+            String message=speech;
+            while(message.length()>1 && metrics.stringWidth(message)>222){
+                message=message.substring(0,message.offsetByCodePoints(message.length(),-1));
+            }
+            g.drawString(message,(244-metrics.stringWidth(message))/2,25);
+        }
+        g.translate(38,38);
+        dog.draw(g,action,(System.nanoTime()-started)/1e9,look);
+        g.dispose();
+    }
+    boolean showSpeech(){return System.currentTimeMillis()<speechUntil;}
+    void shape(){
+        boolean hasSpeech=!opaqueDesktop && (fixedDesktopRegion || showSpeech());
+        if(windowHasSpeech!=null && windowHasSpeech==hasSpeech)return;
+        if(!frame.getGraphicsConfiguration().getDevice().isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSPARENT))return;
+        // Reapplying the same native region can invalidate a translucent window.
+        Area region=opaqueDesktop
+                ?new Area(new RoundRectangle2D.Double(0,0,frame.getWidth(),frame.getHeight(),24,24))
+                :new Area(new RoundRectangle2D.Double(45,49,150,138,42,42));
+        if(hasSpeech)region.add(new Area(new RoundRectangle2D.Double(3,3,238,35,20,20)));
+        frame.setShape(region);
+        windowHasSpeech=hasSpeech;
+    }
+    void pet(){touched=System.currentTimeMillis();affection=Math.min(100,affection+1);mood=Math.min(100,mood+2);act("蹭手",affection>15?"熟悉的手，续摸五分钟。":"嘿嘿，摸头算福利。",4);}
+    void play(){touched=System.currentTimeMillis();energy=Math.max(0,energy-3);mood=Math.min(100,mood+5);act("追球","球给我！这单我接！",5);}
+    void feed(){say("拖入一个文件喂我，它会进回收站。");}
+    void tick(){ticks++;roaming.second();if(ticks%1200==0)weather.refresh();
+        if(ticks%60==0){minutes++;if(minutes%30==0)food=Math.max(0,food-1);energy=Math.max(0,energy-1);int target=82-Math.max(0,40-food)-Math.max(0,food-90)-Math.max(0,30-energy)/2;mood+=Integer.compare(target,mood);save();}
+        if(action.equals("打盹")&&ticks%4==0)energy=Math.min(100,energy+2);
+        boolean resting=roaming.owner.busy && System.currentTimeMillis()-touched>6000;
+        if(resting && (roaming.target!=null || System.currentTimeMillis()>=until)){roaming.target=null;int hour=java.time.LocalTime.now().getHour();boolean sun=weather.current() && weather.condition.equals("晴") && hour>=7 && hour<18;act(sun?"晒太阳":"打盹",null,14);}
+        else if(System.currentTimeMillis()>=until){
+            if(shouldForage()){data.setProperty("forageDay",today());food=Math.min(120,food+8);save();act("翻找","去废纸篓翻翻……找到点心啦。",8);}
+            else if(food<30 && meals()==0)act("讨饭","饭点到了吗？",12);
+            else if(energy<35)act("打盹","申请闭眼休息。",18);
+            else if(weather.current()&&ticks%5==0&&(weather.temperature<=8||weather.temperature>=28||weather.condition.equals("雨"))){boolean cold=weather.temperature<=8;act(cold?"哆嗦":weather.temperature>=28?"出汗":"歪头",cold?"冷得爪爪都缩起来啦。":weather.temperature>=28?"好热，想吹风扇。":"听，外面在下雨。",8);}
+            else if(!roaming.start() && ticks%3==0){String[] poses=roaming.owner.idle?new String[]{"游泳","健身","追球","调试","伸懒腰"}:new String[]{"值班","伸懒腰","打盹","歪头"};act(poses[rng.nextInt(poses.length)],rng.nextInt(3)==0?line("idle"):null,10);}
+        }
+        if(ticks%90==0&&!resting)services.think();
+    }
+    void item(JPopupMenu m,String label,Runnable r){JMenuItem i=m.add(label);i.setBackground(Adoption.paper);i.setForeground(Adoption.ink);i.setBorder(BorderFactory.createEmptyBorder(7,12,7,18));i.addActionListener(e->r.run());}
+    void menu(MouseEvent e){JPopupMenu m=new JPopupMenu();m.setBackground(Adoption.paper);JMenu settings=new JMenu("设置");settings.setForeground(Adoption.ink);JPopupMenu options=settings.getPopupMenu();item(options,weather.enabled?"关闭定位与天气":"开启定位与天气（IP 估算城市）",()->{weather.toggle();save();});item(m,"文件投喂说明",this::feed);item(m,"抛球",this::play);item(m,"午休",()->act("打盹","到点午休。",25));
+        item(m,"听听心里话",()->{say(line("idle"));services.think();});m.addSeparator();
+        item(options,services.lan==null?"开启局域网串门":"结束串门",services::toggleLan);
+        item(options,services.web==null?"打开调试网页":"关闭调试服务",services::toggleWeb);
+        m.add(settings);item(m,"下班退出",()->{save();System.exit(0);});m.show(canvas,e.getX(),e.getY());}
+}

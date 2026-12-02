@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [[ "${SKIP_BUILD:-0}" != 1 ]]; then scripts/build.sh; fi
+case "${1:-}" in
+linux)
+ root=build/debian
+ mkdir -p "$root"/{DEBIAN,opt/desk-pup,usr/bin,usr/share/applications}
+ test -d "$root/opt/desk-pup/runtime" || jlink --add-modules java.desktop,java.net.http,jdk.httpserver,jdk.crypto.ec,jdk.localedata --strip-debug --no-header-files --no-man-pages --output "$root/opt/desk-pup/runtime"
+ cp build/desk-pup.jar "$root/opt/desk-pup"
+ printf '#!/bin/sh\nexec /opt/desk-pup/runtime/bin/java -jar /opt/desk-pup/desk-pup.jar "$@"\n' > "$root/usr/bin/desk-pup"
+ chmod +x "$root/usr/bin/desk-pup"
+ printf '[Desktop Entry]\nType=Application\nName=Desk Pup\nName[zh_CN]=工位小狗\nExec=desk-pup\nCategories=Game;\n' > "$root/usr/share/applications/desk-pup.desktop"
+ printf 'Package: desk-pup\nVersion: 0.1.0\nArchitecture: amd64\nMaintainer: Desk Pup Team\nDepends: libc6, libx11-6, libxext6, libxi6, libxrender1, libxtst6, libfreetype6, fontconfig\nDescription: Animated desktop dog companion\n' > "$root/DEBIAN/control"
+ dpkg-deb --root-owner-group -Zgzip --build "$root" dist/DeskPup-Linux-amd64.deb;;
+windows)
+ scripts/runtime.sh windows
+ mkdir -p build/windows
+ if [ ! -d build/windows/runtime ]; then unzip -qo build/win.zip -d build/windows; mv build/windows/jdk-*-jre build/windows/runtime; fi
+ cp build/desk-pup.jar build/windows/
+ "${MAKENSIS:-makensis}" scripts/installer.nsi;;
+mac)
+ scripts/runtime.sh mac
+ app="build/mac/Desk Pup.app/Contents"
+ mkdir -p "$app"/{MacOS,Resources}
+ if [ ! -d "$app/Resources/runtime" ]; then mkdir -p build/mac-runtime; tar xzf build/mac.tgz -C build/mac-runtime; mv build/mac-runtime/jdk-*-jre/Contents/Home "$app/Resources/runtime"; fi
+ cp build/desk-pup.jar "$app/Resources/"
+ cat > "$app/MacOS/DeskPup" <<'LAUNCH'
+#!/bin/sh
+cd "$(dirname "$0")/../Resources" || exit 1
+exec ./runtime/bin/java -Xdock:name="Desk Pup" -jar desk-pup.jar
+LAUNCH
+ chmod +x "$app/MacOS/DeskPup"
+ cat > "$app/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict><key>CFBundleExecutable</key><string>DeskPup</string><key>CFBundleIdentifier</key><string>local.deskpup.pet</string><key>CFBundleName</key><string>Desk Pup</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>0.1.0</string></dict></plist>
+PLIST
+ ln -sfn /Applications build/mac/Applications
+ if command -v hdiutil >/dev/null; then hdiutil create -ov -srcfolder build/mac -format UDZO dist/DeskPup-macOS-arm64.dmg; else
+ "${GENISOIMAGE:-genisoimage}" -quiet -R -J -V 'Desk Pup' -o build/mac.iso build/mac
+ "${DMG:-dmg}" dmg build/mac.iso dist/DeskPup-macOS-arm64.dmg > build/dmg-build.log; fi;;
+*) echo 'Usage: scripts/package.sh linux|windows|mac' >&2; exit 2;;
+esac
