@@ -1,26 +1,32 @@
 import java.awt.*;
+import java.awt.geom.*;
 import java.awt.image.BufferedImage;
-import java.awt.geom.Rectangle2D;
 import java.util.Properties;
 
-/** Pixel art rendered from the independently posed paws, ears, muzzle and tail. */
+/** Art and hit areas follow the same independently animated joints. */
 class Dog {
-    static final Color ink = new Color(62, 47, 49);
-    private static final Color SCARF = new Color(47, 119, 112);
-    private static final Color MINT = new Color(106, 179, 152);
-    private static final Color PINK = new Color(222, 136, 128);
-    private static final Color WATER = new Color(110, 187, 201);
-    private final Color coat, cream, shade, toasted, biscuit;
-    private static final int PIXEL_WIDTH=80, PIXEL_HEIGHT=75;
-    static final int DISPLAY_WIDTH=PIXEL_WIDTH*2, DISPLAY_HEIGHT=PIXEL_HEIGHT*2;
-    private final BufferedImage pixels=new BufferedImage(PIXEL_WIDTH,PIXEL_HEIGHT,BufferedImage.TYPE_INT_ARGB);
+    static final Color ink=new Color(39,38,35);
+    private static final Color SCARF=new Color(146,46,39);
+    private static final Color MINT=new Color(177,153,131);
+    private static final Color PINK=new Color(165,88,76);
+    private static final Color WATER=new Color(129,150,151,160);
+    private final boolean terrier;
+    private final BufferedImage pixelFrame;
+    private BufferedImage litFrame;
+    private static final Color PAPER_HIGHLIGHT=new Color(247,243,232);
+    private final Color coat,cream,shade,toasted,biscuit;
+    private static final double SCALE=2.5;
+    static final int DISPLAY_WIDTH=160, DISPLAY_HEIGHT=150;
 
     Dog(Properties p) {
-        coat = Color.decode(p.getProperty("coat"));
-        cream = Color.decode(p.getProperty("cream"));
-        shade = blend(coat, ink, .52);
-        toasted = blend(coat, ink, .25);
-        biscuit = blend(coat, cream, .42);
+        terrier="terrier".equals(p.getProperty("art"));
+        pixelFrame=terrier?new BufferedImage(DISPLAY_WIDTH/2,DISPLAY_HEIGHT/2,BufferedImage.TYPE_INT_ARGB):null;
+        Color accent=Color.decode(p.getProperty("coat"));
+        coat=blend(new Color(154,149,137),accent,.10);
+        cream=blend(PAPER_HIGHLIGHT,Color.decode(p.getProperty("cream")),.12);
+        shade=blend(ink,coat,.23);
+        toasted=blend(ink,coat,.38);
+        biscuit=blend(coat,cream,.65);
     }
 
     private static Color blend(Color a, Color b, double w) {
@@ -32,23 +38,72 @@ class Dog {
     private static void rect(Graphics2D g, Color c, int x,int y,int w,int h) {
         g.setColor(c); g.fillRect(x,y,w,h);
     }
-    private static void detail(Graphics2D g,Color color,double x,double y,double width,double height){
+    private static void egg(Graphics2D g,Color color,double x,double y,double width,double height){
+        fill(g,color,new Ellipse2D.Double(x,y,width,height));
+    }
+    private static void fill(Graphics2D g,Color color,Shape shape){
+        g.setColor(color);g.fill(shape);
+    }
+    private static void line(Graphics2D g,Color color,double width,Shape shape){
         g.setColor(color);
-        g.fill(new Rectangle2D.Double(x,y,width,height));
+        g.setStroke(new BasicStroke((float)width,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
+        g.draw(shape);
     }
-    private static void egg(Graphics2D g, Color c, int x,int y,int w,int h) {
-        g.setColor(c); g.fillOval(x,y,w,h);
+    private static void stroke(Graphics2D g,Color color,double width,int... xy){
+        Path2D path=new Path2D.Double();
+        path.moveTo(xy[0],xy[1]);
+        for(int i=2;i<xy.length;i+=2)path.lineTo(xy[i],xy[i+1]);
+        line(g,color,width,path);
     }
-    private static void stroke(Graphics2D g, Color c, int width, int... xy) {
-        g.setColor(c); g.setStroke(new BasicStroke(width,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
-        for(int i=2;i<xy.length;i+=2) g.drawLine(xy[i-2],xy[i-1],xy[i],xy[i+1]);
+    private static Color opacity(Color c,int alpha){
+        return new Color(c.getRed(),c.getGreen(),c.getBlue(),alpha);
     }
 
-    private enum Motion { REST,WALK,RUN,JUMP,SLEEP,STRETCH,SWIM,PUSHUP,TAP,NUZZLE,GREET,PEEK,BEG,DIG,EAT,SHIVER,PANT }
+    private static void fur(Graphics2D g,Shape shape,Color edge,Color pigment){
+        Rectangle2D r=shape.getBounds2D();
+        Graphics2D brush=(Graphics2D)g.create();
+        brush.clip(shape);
+        float x=(float)r.getX(),y=(float)r.getY(),w=(float)r.getWidth(),h=(float)r.getHeight();
+        brush.setPaint(new LinearGradientPaint(x+w*.24f,y,x+w*.86f,y+h,
+                new float[]{0,.36f,.73f,1},
+                new Color[]{blend(pigment,PAPER_HIGHLIGHT,.48),blend(pigment,PAPER_HIGHLIGHT,.16),pigment,blend(pigment,edge,.42)}));
+        brush.fill(shape);
+        brush.setPaint(new RadialGradientPaint(new Point2D.Float(x+w*.42f,y+h*.23f),Math.max(w,h)*.52f,
+                new float[]{0,.58f,1},new Color[]{opacity(PAPER_HIGHLIGHT,99),opacity(PAPER_HIGHLIGHT,34),opacity(PAPER_HIGHLIGHT,0)}));
+        brush.fill(shape);
+        // Stable dry-brush flecks follow each part as it moves.
+        for(int i=0;i<94;i++){
+            double u=((i*37+9)%103)/103.0,v=((i*59+41)%107)/107.0;
+            egg(brush,opacity(i%3==0?PAPER_HIGHLIGHT:edge,18+i%17),
+                    x+u*w,y+v*h,.18+.85*v,.12+.42*u);
+        }
+        brush.dispose();
+        line(g,opacity(edge,126),.51,shape);
+    }
+
+    private static void inkGround(Graphics2D g){
+        Path2D wash=new Path2D.Double();
+        wash.moveTo(8,50);wash.curveTo(18,47.4,45,48,56,50);
+        wash.curveTo(46,53.2,22,53,8,50);wash.closePath();
+        g.setPaint(new RadialGradientPaint(new Point2D.Double(32,49.5),25,
+                new float[]{0,.68f,1},new Color[]{opacity(ink,67),opacity(ink,29),opacity(ink,0)}));
+        g.fill(wash);
+        line(g,opacity(ink,37),.45,new QuadCurve2D.Double(15,51.2,28,50.7,35,51.4));
+        line(g,opacity(ink,23),.32,new Line2D.Double(40,52.1,49,51.6));
+    }
+
+    private enum Motion { REST,WALK,RUN,JUMP,SLEEP,STRETCH,SWIM,PUSHUP,TAP,NUZZLE,GREET,PEEK,BEG,DIG,EAT,SHIVER,PANT,WATCH,FETCH,RELEASE,TRAP,CATCH,NUDGE,VICTORY }
     private static Motion motion(String a) {
         return switch(a) {
             case "散步" -> Motion.WALK;
-            case "追球","跑步" -> Motion.RUN;
+            case "追球","跑步","叼球回来" -> Motion.RUN;
+            case "盯着球" -> Motion.WATCH;
+            case "捡球" -> Motion.FETCH;
+            case "用爪按球" -> Motion.TRAP;
+            case "跳起来接球" -> Motion.CATCH;
+            case "用鼻子推球" -> Motion.NUDGE;
+            case "捡到球蹦跶" -> Motion.VICTORY;
+            case "放球摇尾巴" -> Motion.RELEASE;
             case "蹦跶" -> Motion.JUMP;
             case "打盹","晒太阳" -> Motion.SLEEP;
             case "伸懒腰" -> Motion.STRETCH;
@@ -69,11 +124,20 @@ class Dog {
 
     private record Pose(double hip,double chest,double lift,double shift,double headX,double headY,
                         double tilt,double ear,double gaze,double blink,double tongue,double beat,
+                        double leftEar,double rightEar,double gazeY,double jaw,
                         double[] feet,double[] tail) {}
     private String active, previous;
     private Pose current, from;
     private double changedAt;
     private int facing=-1;
+    private Shape headHit,bodyHit;
+
+    boolean hitsHead(int x,int y){return headHit!=null && headHit.contains(x,y);}
+    boolean hitsBody(int x,int y){return bodyHit!=null && bodyHit.contains(x,y);}
+
+    private static Shape displayShape(AffineTransform transform,Shape shape){
+        return transform.createTransformedShape(shape);
+    }
 
     private static double mix(double a,double b,double t){return a+(b-a)*t;}
     private static double[] mix(double[] a,double[] b,double t){
@@ -85,19 +149,21 @@ class Dog {
         return new Pose(mix(a.hip,b.hip,t),mix(a.chest,b.chest,t),mix(a.lift,b.lift,t),mix(a.shift,b.shift,t),
                 mix(a.headX,b.headX,t),mix(a.headY,b.headY,t),mix(a.tilt,b.tilt,t),mix(a.ear,b.ear,t),mix(a.gaze,b.gaze,t),
                 mix(a.blink,b.blink,t),mix(a.tongue,b.tongue,t),mix(a.beat,b.beat,t),
+                mix(a.leftEar,b.leftEar,t),mix(a.rightEar,b.rightEar,t),mix(a.gazeY,b.gazeY,t),mix(a.jaw,b.jaw,t),
                 mix(a.feet,b.feet,t),mix(a.tail,b.tail,t));
     }
 
-    private Pose pose(String act,double time,int look){
+    private Pose pose(String act,double time,int look,double elapsed,Point focus){
         Motion m=motion(act);
-        double t=Math.floor(time*12)/12.0;
+        double t=time;
         double phase=t*(m==Motion.RUN?11:7), step=Math.sin(phase);
         boolean swim=m==Motion.SWIM, sleep=m==Motion.SLEEP;
         boolean moving=m==Motion.WALK || m==Motion.RUN || swim;
         int lift=switch(m){
             case RUN -> round(3*Math.abs(Math.sin(phase)));
             case WALK -> round(Math.abs(step));
-            case JUMP -> round(9*Math.max(0,step));
+            case JUMP,VICTORY -> round(9*Math.max(0,step));
+            case CATCH -> round(13*Math.sin(Math.PI*Math.min(1,Math.max(0,(elapsed-.03)/.52))));
             default -> 0;
         };
         int hip=sleep?41:swim?39:35;
@@ -105,11 +171,13 @@ class Dog {
             case SLEEP -> 44;
             case STRETCH -> 41+round(Math.sin(t*2));
             case PUSHUP -> 38+round(3*Math.cos(t*4));
-            case EAT,DIG,SWIM -> 39;
+            case EAT,DIG,SWIM,FETCH,TRAP,NUDGE -> 39;
+            case WATCH -> 40;
+            case RELEASE,VICTORY -> 37;
             case BEG,GREET -> 31;
             default -> hip+1;
         };
-        double wag=sleep?.4: m==Motion.NUZZLE || m==Motion.GREET?4:2;
+        double wag=sleep?.4: m==Motion.NUZZLE || m==Motion.GREET || m==Motion.RELEASE || m==Motion.VICTORY?4:2;
         int tip=round(wag*Math.sin(phase));
         double[] tail=sleep
                 ?new double[]{48,3,53,5,50,7,43,7}
@@ -127,8 +195,10 @@ class Dog {
                     footY-=round(5*Math.max(0,Math.sin(stride)));
                     if(swim){footX-=3;footY-=2;}
                 }else if(sleep){footX-=front?7:5;footY=48;}
-                else if(m==Motion.STRETCH && front){footX-=9;footY=49;}
-                else if(m==Motion.JUMP){footX+=front?-2:3;footY-=lift/2;}
+                else if((m==Motion.STRETCH || m==Motion.WATCH) && front){footX-=9;footY=49;}
+                else if(m==Motion.TRAP && front && side==1){footX-=8;footY=43;}
+                else if(m==Motion.CATCH){footX+=front?-2:3;footY-=lift/3;}
+                else if(m==Motion.JUMP || m==Motion.VICTORY){footX+=front?-2:3;footY-=lift/2;}
                 else if(front && (m==Motion.GREET || m==Motion.BEG || m==Motion.TAP || m==Motion.DIG)){
                     if(side==1 || m==Motion.BEG){footX-=8;footY=y+3+round(3*Math.sin(phase+side*2));}
                 }
@@ -146,6 +216,13 @@ class Dog {
         int hx=8,hy=chest-24;
         double tilt=0;
         switch(m){
+            case FETCH -> {hx-=2;hy+=10;tilt=-.27;}
+            case WATCH -> {hx-=2;hy+=1;tilt=.12;}
+            case TRAP -> {hx-=1;hy+=5;tilt=-.18;}
+            case NUDGE -> {hx-=round(4*Math.min(1,elapsed/.6));hy+=7;tilt=-.22;}
+            case CATCH -> {hy-=2;tilt=.20;}
+            case VICTORY -> tilt=.10*step;
+            case RELEASE -> tilt=-.18;
             case EAT,DIG -> {hy+=4+round(2*step);tilt=-.15-.08*step;}
             case SLEEP -> {hx+=1;hy+=3;tilt=-.16;}
             case PEEK -> tilt=.17+.05*Math.sin(t*2);
@@ -156,13 +233,51 @@ class Dog {
             default -> {}
         }
         double ear=(moving||m==Motion.JUMP?2:1)*Math.sin(phase-.9);
-        double blink=sleep||m==Motion.NUZZLE||t%3.8<.15?1:0;
+        double blinkPulse=Math.min(t%3.6,3.6-t%3.6);
+        double blink=Math.max(0,1-blinkPulse/.16);
+        if(sleep||m==Motion.NUZZLE)blink=1;
         double tongue=m==Motion.PANT||m==Motion.GREET||m==Motion.EAT||m==Motion.NUZZLE?3+step:0;
+        double leftEar=.08*Math.sin(phase-.9),rightEar=.06*Math.sin(phase-1.7);
+        double gaze=moving?-1:look,gazeY=0,jaw=.1;
+        switch(m){
+            case WATCH -> {leftEar=.2;rightEar=-.2;gaze=-1.4;gazeY=-.7;jaw=.05;}
+            case FETCH,TRAP,NUDGE,BEG -> {leftEar=-.14;rightEar=.12;gaze=-.8;gazeY=1;jaw=.25;}
+            case CATCH -> {leftEar=.23*Math.sin(elapsed*8);rightEar=-.2;gaze=-.65;gazeY=-1.2;jaw=.85;}
+            case RUN,JUMP,VICTORY -> {leftEar*=3.2;rightEar*=3;gaze=-1;gazeY=-.5;jaw=act.equals("叼球回来")?.08:.68+.25*step;}
+            case EAT -> {leftEar=-.08+.10*step;rightEar=.08;gazeY=.75;jaw=(1+Math.sin(t*17))*.46;}
+            case PANT -> jaw=.77+.22*Math.sin(t*13);
+            case GREET,RELEASE -> {leftEar*=2.2;rightEar*=1.7;jaw=.68+.22*step;}
+            case NUZZLE -> {leftEar=-.16+.10*step;rightEar=.17+.08*step;jaw=.28+.19*step;}
+            case SLEEP -> {leftEar=-.21+.025*step;rightEar=.19-.025*step;gaze=gazeY=jaw=0;}
+            case PEEK -> {leftEar=.15;rightEar=-.13;gazeY=-.65;jaw=.13;}
+            case REST -> {gaze=look==0?.9*Math.sin(t*1.2):look;jaw=.40+.36*Math.sin(t*2);}
+            default -> {}
+        }
+        if(focus!=null){
+            double headCenter=(hx+14)*SCALE;
+            double dx=(facing>0?DISPLAY_WIDTH-focus.x:focus.x)-headCenter;
+            double dy=focus.y-(hy+14-lift)*SCALE;
+            gaze=Math.max(-1.5,Math.min(1.5,dx/38));
+            gazeY=Math.max(-1.25,Math.min(1.25,dy/29));
+            tilt-=gazeY*.06;
+        }
         return new Pose(hip,chest,lift,m==Motion.SHIVER?Math.sin(t*24):0,hx,hy,tilt,ear,
-                moving||sleep?0:look,blink,tongue,step,feet,tail);
+                gaze,blink,tongue,step,leftEar,rightEar,gazeY,jaw,feet,tail);
     }
 
-    void draw(Graphics2D base,String act,double time,int look) {
+    void draw(Graphics2D base,String act,double time,int look){
+        draw(base,act,time,look,null,null);
+    }
+
+    void draw(Graphics2D base,String act,double time,int look,Point focus){
+        draw(base,act,time,look,focus,null);
+    }
+
+    void draw(Graphics2D base,String act,double time,int look,Point focus,Ambience air){
+        draw(base,act,time,look,focus,air,false);
+    }
+
+    void draw(Graphics2D base,String act,double time,int look,Point focus,Ambience air,boolean festive) {
         if(!act.equals(active)){
             previous=active;
             active=act;
@@ -170,111 +285,263 @@ class Dog {
             changedAt=time;
         }
         Motion m=motion(act);
-        if((m==Motion.WALK||m==Motion.RUN||m==Motion.SWIM)&&look!=0)facing=look;
+        if((m==Motion.WALK||m==Motion.RUN||m==Motion.SWIM||m==Motion.WATCH||m==Motion.FETCH||m==Motion.RELEASE||m==Motion.TRAP||m==Motion.CATCH||m==Motion.NUDGE||m==Motion.VICTORY)&&look!=0)facing=look;
         double progress=Math.max(0,Math.min(1,(time-changedAt)/.36));
         double eased=progress*progress*(3-2*progress);
-        Pose target=pose(act,time,-look*facing);
+        Pose target=pose(act,time,-look*facing,time-changedAt,focus);
         current=from==null||progress==1?target:mix(from,target,eased);
 
-        Graphics2D g=pixels.createGraphics();
-        g.setComposite(AlphaComposite.Clear);g.fillRect(0,0,PIXEL_WIDTH,PIXEL_HEIGHT);
-        g.setComposite(AlphaComposite.SrcOver);
-        g.scale(1.25,1.25);
-        if(facing>0){g.translate(64,0);g.scale(-1,1);}
-        egg(g,new Color(55,47,48,45),10,49,45,4);
+        if(!terrier&&air!=null&&litFrame==null)litFrame=new BufferedImage(DISPLAY_WIDTH,DISPLAY_HEIGHT,BufferedImage.TYPE_INT_ARGB);
+        BufferedImage layer=terrier?pixelFrame:(air==null?null:litFrame);
+        Graphics2D g=layer==null?(Graphics2D)base.create():layer.createGraphics();
+        if(layer!=null){
+            g.setComposite(AlphaComposite.Clear);
+            g.fillRect(0,0,layer.getWidth(),layer.getHeight());
+            g.setComposite(AlphaComposite.SrcOver);
+        }
+        if(terrier){
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            g.scale(.5,.5);
+        }else{
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL,RenderingHints.VALUE_STROKE_PURE);
+        }
+        AffineTransform placement=AffineTransform.getScaleInstance(SCALE,SCALE);
+        if(facing>0){placement.translate(64,0);placement.scale(-1,1);}
+        g.transform(placement);
+        if(terrier)egg(g,new Color(74,51,33,42),8,49,48,4);
+        else inkGround(g);
         scenery(g,previous,1-eased);
         scenery(g,act,from==null?1:eased);
-        g.translate(round(current.shift),-round(current.lift));
-        int hip=round(current.hip),chest=round(current.chest);
-        int[] tail=new int[8];
-        for(int i=0;i<tail.length;i++)tail[i]=round(current.tail[i])+(i%2==1?hip:0);
-        stroke(g,shade,6,tail);
-        stroke(g,coat,4,tail);
-        egg(g,cream,tail[6]-2,tail[7]-2,4,4);
-        for(int side=0;side<2;side++){
-            if(side==1){
-                stroke(g,shade,15,26,chest,36,(chest+hip)/2,44,hip);
-                stroke(g,coat,14,26,chest-1,36,(chest+hip)/2-1,44,hip-1);
-                stroke(g,biscuit,3,36,(chest+hip)/2-6,43,hip-6);
-                egg(g,coat,39,hip-4,10,11);
-                rect(g,biscuit,42,hip-5,3,2);
-                rect(g,toasted,48,hip+1,2,3);
-                stroke(g,toasted,1,45,hip+3,47,hip+2,48,hip);
-                detail(g,biscuit,34,(chest+hip)/2-4,3.2,.8);
-                detail(g,biscuit,40,hip-3,2.4,.8);
-                stroke(g,cream,5,24,chest,25,chest+4,29,chest+5);
-            }
-            for(int end=0;end<2;end++){
-                boolean front=end==0;
-                int x=(front?25:44)+(side==0?3:0), y=front?chest:hip;
-                int index=side*4+end*2;
-                int footX=round(current.feet[index]),footY=round(current.feet[index+1]);
-                int kneeX=(x+footX)/2+(front?1:3),kneeY=(y+footY)/2;
-                stroke(g,side==0?shade:toasted,5,x,y+2,kneeX,kneeY,footX,footY-1);
-                if(side==1)stroke(g,coat,4,x,y+1,kneeX,kneeY,footX,footY-2);
-                rect(g,side==0?biscuit:cream,footX-3,footY-1,5,3);
-                rect(g,shade,footX-3,footY+2,4,1);
-                if(side==1){
-                    detail(g,toasted,footX-2.2,footY+.8,.8,1.2);
-                    detail(g,toasted,footX-.6,footY+.8,.8,1.2);
-                }
-            }
+        double hip=current.hip,chest=current.chest;
+        double xOffset=current.shift;
+        // Keep the crown below the speech area even during high catches.
+        double yOffset=-Math.min(current.lift,Math.max(0,current.headY-(terrier?7:5)));
+        placement.translate(xOffset,yOffset);
+        g.translate(xOffset,yOffset);
+
+        Shape body=bodyShape(chest,hip);
+        bodyHit=displayShape(placement,body);
+        if(terrier){
+            TerrierArt.tail(g,hip,current.tail);
+            drawPaws(g,chest,hip,0);
+            TerrierArt.body(g,chest,hip);
+        }else{
+            drawTail(g,hip);
+            drawPaws(g,chest,hip,0);
+            drawInkBody(g,chest,hip,body);
         }
-        int hx=round(current.headX),hy=round(current.headY);
+        drawPaws(g,chest,hip,1);
+
+        double hx=current.headX,hy=current.headY-1.5;
+        AffineTransform headPose=AffineTransform.getTranslateInstance(hx,hy);
+        headPose.rotate(current.tilt,15,17);
         Graphics2D head=(Graphics2D)g.create();
-        head.translate(hx,hy);head.rotate(current.tilt,15,17);
-        // The near ear hangs in front of the cheek, the far ear sits behind the crown.
-        egg(head,shade,1,5,9,16);egg(head,toasted,1,6,7,13);
-        egg(head,shade,2,1,25,24);egg(head,coat,2,1,24,23);
-        egg(head,biscuit,7,2,13,5);
-        rect(head,cream,10,3,4,4);rect(head,biscuit,9,6,4,3);
-        detail(head,cream,11,7,1.6,.8);
-        detail(head,toasted,4.8,7,2.4,.8);
-        detail(head,toasted,16.8,7,2.4,.8);
-        egg(head,cream,0,13,19,11);egg(head,cream,13,15,10,9);
-        int ear=round(current.ear);
-        stroke(head,shade,8,24,7,25,12,23+ear,17);
-        stroke(head,toasted,7,24,7,25,12,23+ear,16);
-        stroke(head,coat,2,23,6,23,10);
-        stroke(head,shade,1,26,10,26+ear,14,24+ear,17);
-        detail(head,biscuit,22.4,6.4,.8,2.4);
-        int eyeHeight=4-round(3*current.blink);
-        int eyeY=12;
-        head.translate(round(current.gaze),0);
-        for(int x:new int[]{5,15}){
-            if(eyeHeight==1)stroke(head,ink,1,x-1,eyeY+1,x,eyeY+2,x+2,eyeY+1);
-            else{
-                int top=eyeY+2-eyeHeight/2;
-                rect(head,ink,x,top,3,eyeHeight);
-                if(eyeHeight>=3)detail(head,shade,x+1.2,top+2,1.6,1.6);
-                detail(head,Color.WHITE,x,top,.8,.8);
+        head.transform(headPose);
+        Shape face;
+        if(terrier){
+            double gust=air==null?0:air.wind()*(.73+.27*Math.sin(time*7))*-facing;
+            face=TerrierArt.head(head,current.blink,current.gaze,current.gazeY,current.jaw,
+                    current.leftEar+gust*.29,current.rightEar+gust*.20,gust*.34,festive);
+        }
+        else{
+            face=drawHead(head,current);
+            if(festive){
+                Graphics2D hat=(Graphics2D)head.create();
+                hat.translate(2,-4);hat.scale(.76,.74);
+                Christmas.hat(hat);hat.dispose();
             }
         }
-        rect(head,ink,4,16,5,2);detail(head,biscuit,4.8,16,1.6,.8);rect(head,ink,5,18,3,1);
-        rect(head,ink,7,19,1,2);rect(head,ink,8,20,3,1);
-        if(current.tongue>=1)rect(head,PINK,9,20,3,round(current.tongue));
-        rect(head,biscuit,15,18,3,1);detail(head,PINK,17,17,2.4,.8);
-        detail(head,toasted,3,19,.8,.8);detail(head,toasted,11,18.4,.8,.8);
-        stroke(head,SCARF,3,10,24,17,24,22,21);
-        rect(head,SCARF,13,25,5,3);rect(head,MINT,14,25,2,1);rect(head,SCARF,14,28,2,1);
+        placement.concatenate(headPose);
+        headHit=displayShape(placement,face);
         head.dispose();
+        Point2D mouth=headPose.transform(new Point2D.Double(9,terrier?20:22),null);
+        int mouthX=round(mouth.getX()),mouthY=round(mouth.getY());
         if(previous!=null && progress<1){
             g.setComposite(AlphaComposite.SrcOver.derive((float)(1-eased)));
-            props(g,previous,current.beat,hx+8,hy+23);
+            props(g,previous,current.beat,mouthX,mouthY);
         }
         g.setComposite(AlphaComposite.SrcOver.derive(from==null?1f:(float)eased));
-        props(g,act,current.beat,hx+8,hy+23);
+        props(g,act,current.beat,mouthX,mouthY);
         g.dispose();
-        Graphics2D out=(Graphics2D)base.create();
-        out.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        out.drawImage(pixels,0,0,DISPLAY_WIDTH,DISPLAY_HEIGHT,null);out.dispose();
+        if(layer!=null){
+            if(air!=null){
+                Graphics2D tint=layer.createGraphics();
+                air.tint(tint,layer.getWidth(),layer.getHeight());
+                tint.dispose();
+            }
+            Graphics2D output=(Graphics2D)base.create();
+            output.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            output.drawImage(layer,0,0,DISPLAY_WIDTH,DISPLAY_HEIGHT,null);
+            output.dispose();
+        }
+        if(air!=null)air.particles(base,time);
+    }
+
+    private void drawInkBody(Graphics2D g,double chest,double hip,Shape body){
+        fur(g,body,shade,coat);
+        Graphics2D bodyShading=(Graphics2D)g.create();
+        bodyShading.clip(body);
+        Path2D flank=new Path2D.Double();
+        flank.moveTo(24,chest+3);flank.curveTo(28,chest+8,43,hip+10,51,hip-1);
+        line(bodyShading,opacity(toasted,105),4.8,flank);
+        line(bodyShading,opacity(ink,76),2.3,flank);
+        line(bodyShading,opacity(ink,81),.7,new QuadCurve2D.Double(43,hip-7,52,hip-9,53,hip-1));
+        line(bodyShading,opacity(cream,155),2.4,new QuadCurve2D.Double(31,chest-3,40,hip-7,47,hip-3));
+        egg(bodyShading,cream,19,chest-3,12,14);
+        bodyShading.dispose();
+    }
+
+    private static Shape bodyShape(double chest,double hip){
+        Path2D body=new Path2D.Double();
+        body.moveTo(24,chest-7);
+        body.curveTo(31,chest-8,34,hip-6,42,hip-8);
+        body.curveTo(53,hip-9,55,hip+3,49,hip+7);
+        body.curveTo(45,hip+11,31,chest+5,26,chest+9);
+        body.curveTo(18,chest+8,17,chest-2,24,chest-7);
+        body.closePath();
+        return body;
+    }
+
+    private void drawTail(Graphics2D g,double hip){
+        var tail=current.tail;
+        Path2D curve=new Path2D.Double();
+        curve.moveTo(tail[0],hip+tail[1]);
+        curve.curveTo(tail[2],hip+tail[3],tail[4]+2,hip+tail[5],tail[6],hip+tail[7]);
+        Shape plume=new BasicStroke(5.8f,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND).createStrokedShape(curve);
+        fur(g,plume,shade,toasted);
+        egg(g,biscuit,tail[6]-1.65,hip+tail[7]-1.9,3.15,3.65);
+    }
+
+    private void drawPaws(Graphics2D g,double chest,double hip,int side){
+        for(int end=0;end<2;end++){
+            boolean front=end==0;
+            double x=(front?25:44)+(side==0?3:0),y=front?chest:hip;
+            int index=side*4+end*2;
+            double footX=current.feet[index],footY=current.feet[index+1];
+            if(terrier){
+                TerrierArt.paw(g,x,y,footX,footY,side==0);
+                continue;
+            }
+            Path2D leg=new Path2D.Double();
+            leg.moveTo(x,y+1);
+            leg.quadTo((x+footX)/2+(front?1:4),(y+footY)/2,footX,footY-1);
+            line(g,shade,5.7,leg);
+            line(g,side==0?toasted:coat,4.5,leg);
+            var paw=new Ellipse2D.Double(footX-3.8,footY-2,7,4.4);
+            fur(g,paw,shade,side==0?biscuit:cream);
+            if(side!=0){
+                line(g,toasted,.45,new Line2D.Double(footX-2,footY+.1,footX-1.8,footY+1.4));
+                line(g,toasted,.45,new Line2D.Double(footX-.5,footY+.2,footX-.4,footY+1.5));
+            }
+        }
+    }
+
+    private Shape drawHead(Graphics2D g,Pose pose){
+        double ear=pose.ear;
+        Shape far=earShape(3,7,.3*ear);
+        fur(g,far,shade,toasted);
+
+        Path2D skull=new Path2D.Double();
+        skull.moveTo(-1,14);
+        skull.curveTo(-1,5,5,-1,14,-1);
+        skull.curveTo(23,-2,30,4,31,13);
+        skull.curveTo(32,22,25,26,15,26);
+        skull.curveTo(6,27,-2,23,-1,14);
+        skull.closePath();
+        fur(g,skull,shade,coat);
+        Path2D crown=new Path2D.Double();
+        crown.moveTo(2,10);crown.quadTo(5,1,13,.8);
+        line(g,opacity(cream,130),1.3,crown);
+        Path2D inkEdge=new Path2D.Double();
+        inkEdge.moveTo(-.7,13.5);inkEdge.curveTo(-.6,7,2.2,2.8,7,.2);
+        line(g,opacity(ink,132),1.15,inkEdge);
+        line(g,opacity(ink,98),.45,new QuadCurve2D.Double(-1.6,12.1,.1,5.2,3.5,3.3));
+        line(g,opacity(shade,86),.55,new QuadCurve2D.Double(20,1,24,2,26,5));
+
+        Path2D blaze=new Path2D.Double();
+        blaze.moveTo(12,1);blaze.curveTo(16,1,16,4,14,7);
+        blaze.curveTo(12,10,15,14,13,18);blaze.lineTo(7,17);
+        blaze.curveTo(11,13,9,8,11,5);blaze.closePath();
+        fill(g,opacity(cream,231),blaze);
+
+        Path2D muzzle=new Path2D.Double();
+        muzzle.moveTo(-1,16);
+        muzzle.curveTo(1,12,6,13,10,15);
+        muzzle.curveTo(15,12,22,15,23,20);
+        muzzle.curveTo(22,25,16,26,9,25);
+        muzzle.curveTo(2,26,-3,22,-1,16);
+        muzzle.closePath();
+        fill(g,cream,muzzle);
+        line(g,opacity(shade,73),.42,new QuadCurve2D.Double(0,20,2.5,24,8,24.5));
+
+        Shape near=earShape(24,5,ear);
+        fur(g,near,shade,toasted);
+        Path2D earFold=new Path2D.Double();
+        earFold.moveTo(25,8);earFold.quadTo(31+ear,13,27+ear,19);
+        line(g,opacity(ink,148),2.35,earFold);
+        line(g,opacity(ink,86),.8,new QuadCurve2D.Double(27,5,34+ear,10,31+ear,16));
+        line(g,opacity(cream,103),.62,new QuadCurve2D.Double(27,8,32+ear,11,30+ear,16));
+
+        for(double x:new double[]{4.8,16.3}){
+            double eyeHeight=5.9*(1-pose.blink);
+            double eyeX=x+pose.gaze*.45;
+            if(eyeHeight<1.2){
+                Path2D relaxed=new Path2D.Double();
+                relaxed.moveTo(x-2,13.7);relaxed.quadTo(x,16,x+2,13.7);
+                line(g,ink,.95,relaxed);
+            }else{
+                double top=12.5-eyeHeight/2;
+                egg(g,ink,eyeX-2.05,top,4.1,eyeHeight);
+                egg(g,new Color(114,103,87),eyeX-.6,top+eyeHeight*.58,1.8,eyeHeight*.30);
+                egg(g,Color.WHITE,eyeX-1.3,top+.5,1.65,1.5);
+            }
+            egg(g,opacity(PINK,73),x+1.25,15.5,3.6,1.25);
+        }
+        Path2D nose=new Path2D.Double();
+        nose.moveTo(4.6,16.5);nose.curveTo(6,15.2,10.6,15.3,11.3,16.7);
+        nose.curveTo(11.6,18,9.2,19.7,8.1,19.6);
+        nose.curveTo(6.8,19.6,3.8,17.9,4.6,16.5);nose.closePath();
+        fill(g,ink,nose);egg(g,opacity(cream,173),6,16.2,2.15,.65);
+
+        Path2D smile=new Path2D.Double();
+        smile.moveTo(4.5,20.4);smile.quadTo(6,22.3,8.1,20);
+        smile.quadTo(11,23.2,13.3,20.7);
+        line(g,ink,.78,smile);
+        if(pose.tongue>=.5){
+            egg(g,ink,9.1,20.7,4.8,.8+pose.tongue*.85);
+            egg(g,PINK,10,21.6,3.1,pose.tongue*.68);
+        }
+        egg(g,toasted,15,19.2,.65,.65);egg(g,toasted,16.6,18.7,.55,.55);
+
+        Path2D cord=new Path2D.Double();
+        cord.moveTo(12,25);cord.quadTo(20.5,26.5,27,22);
+        line(g,SCARF,1.2,cord);
+        egg(g,SCARF,20.35,25.1,2.15,2.15);
+        Path2D tassel=new Path2D.Double();
+        tassel.moveTo(21.6,26.3);tassel.quadTo(20.3,28,21,30);
+        tassel.moveTo(21.9,26.4);tassel.quadTo(22.6,28.6,23.5,29.4);
+        line(g,SCARF,.65,tassel);
+
+        Area hit=new Area(skull);hit.add(new Area(muzzle));hit.add(new Area(near));hit.add(new Area(far));
+        return hit;
+    }
+
+    private static Shape earShape(double x,double y,double swing){
+        Path2D path=new Path2D.Double();
+        path.moveTo(x-3,y);
+        path.curveTo(x+1,y-3,x+6,y-1,x+7+swing,y+5);
+        path.curveTo(x+9+swing,y+12,x+5+swing,y+16,x+2+swing,y+14);
+        path.curveTo(x-1+swing,y+12,x+1,y+5,x-3,y);
+        path.closePath();
+        return path;
     }
 
     private static void scenery(Graphics2D g,String act,double opacity){
         if(act==null||opacity<=0)return;
         g.setComposite(AlphaComposite.SrcOver.derive((float)opacity));
         if(act.equals("游泳"))egg(g,WATER,4,40,56,12);
-        if(act.equals("晒太阳"))egg(g,new Color(251,206,113),47,8,8,8);
+        if(act.equals("晒太阳"))egg(g,new Color(174,72,53,166),47,8,8,8);
         g.setComposite(AlphaComposite.SrcOver);
     }
 
@@ -290,7 +557,7 @@ class Dog {
             case "啃串" -> {stroke(g,ink,1,mouthX-9,mouthY+5,mouthX+1,mouthY);for(int i=0;i<3;i++)rect(g,toasted,mouthX-8+i*3,mouthY+3-i,3,3);}
             case "舔点心" -> egg(g,PINK,mouthX-4,mouthY+1,6,4);
             case "游泳" -> {stroke(g,MINT,2,4,46,12,47,19,46);stroke(g,WATER,2,21,47,37,47+b,54,45);rect(g,Color.WHITE,7,46,4,1);}
-            case "追球" -> {egg(g,PINK,0,42-2*b,7,7);rect(g,cream,1,44-2*b,5,1);}
+            case "叼球回来" -> {egg(g,PINK,mouthX-7,mouthY-4,8,8);rect(g,cream,mouthX-6,mouthY-2,4,1);}
             case "翻找" -> {rect(g,SCARF,3,41,9,10);rect(g,MINT,2,40,11,2);rect(g,biscuit,5,38+b,4,3);}
             case "调试" -> {rect(g,ink,2,34,12,10);rect(g,SCARF,3,35,10,7);rect(g,MINT,5,38,3,1);rect(g,ink,3,44,17,2);}
             case "健身" -> {rect(g,SCARF,10,50,34,2);rect(g,MINT,10,50,4,1);}

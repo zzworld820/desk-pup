@@ -6,12 +6,35 @@ import javax.swing.SwingUtilities;
 
 class Weather {
     String city="", condition="";
-    double temperature;
+    double temperature, windSpeed, windGust, windDirection=Double.NaN;
     long expires;
     boolean enabled, busy;
     int generation;
     void toggle(){enabled=!enabled;generation++;expires=0;if(enabled)refresh();}
     boolean current(){return enabled && System.currentTimeMillis()<expires;}
+    boolean raining(){return condition.equals("雨")||condition.equals("雷雨");}
+    boolean snowing(){return condition.equals("雪");}
+    double windPush(){
+        double strength=Math.max(windSpeed,windGust*.74);
+        if(!Double.isFinite(strength)||strength<26)return 0;
+        double horizontal=Double.isFinite(windDirection)?-Math.sin(Math.toRadians(windDirection)):.6;
+        double push=Math.max(.26,Math.abs(horizontal))*Math.min(1,.5+(strength-26)/42);
+        return Math.copySign(push,horizontal==0?1:horizontal);
+    }
+    static String condition(int code){
+        return switch(code){
+            case 0,1 -> "晴";
+            case 45,48 -> "雾";
+            case 51,53,55,56,57,61,63,65,66,67,80,81,82 -> "雨";
+            case 71,73,75,77,85,86 -> "雪";
+            case 95,96,97,99 -> "雷雨";
+            default -> "多云";
+        };
+    }
+    private static double number(JsonObject object,String key,double fallback){
+        JsonElement value=object.get(key);
+        return value!=null&&value.isJsonPrimitive()&&value.getAsJsonPrimitive().isNumber()?value.getAsDouble():fallback;
+    }
     static JsonObject get(String url)throws Exception {
         var req=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(8)).build();
         var res=HttpClient.newHttpClient().send(req,HttpResponse.BodyHandlers.ofString());
@@ -23,9 +46,17 @@ class Weather {
         busy=true;int version=generation;
         Thread t=new Thread(()->{try{
             var loc=get("https://ipwho.is/");double lat=loc.get("latitude").getAsDouble(),lon=loc.get("longitude").getAsDouble();
-            var now=get("https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&current=temperature_2m,weather_code").getAsJsonObject("current");
+            var now=get("https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&wind_speed_unit=kmh&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m").getAsJsonObject("current");
             String place=loc.get("city").getAsString();double temp=now.get("temperature_2m").getAsDouble();int code=now.get("weather_code").getAsInt();
-            SwingUtilities.invokeLater(()->{if(version==generation){city=place;temperature=temp;condition=code>=95?"雷雨":code>=71&&code<=77||code==85||code==86?"雪":code>=51?"雨":code>=45?"雾":code==0?"晴":"多云";expires=System.currentTimeMillis()+1800000;}});
+            double speed=number(now,"wind_speed_10m",0), gust=number(now,"wind_gusts_10m",0);
+            double direction=number(now,"wind_direction_10m",Double.NaN);
+            SwingUtilities.invokeLater(()->{
+                if(version==generation){
+                    city=place;temperature=temp;condition=condition(code);
+                    windSpeed=speed;windGust=gust;windDirection=direction;
+                    expires=System.currentTimeMillis()+1800000;
+                }
+            });
         }catch(Exception ignored){SwingUtilities.invokeLater(()->{if(version==generation)expires=0;});}finally{SwingUtilities.invokeLater(()->{busy=false;if(enabled&&version!=generation)refresh();});}});t.setDaemon(true);t.start();
     }
 }

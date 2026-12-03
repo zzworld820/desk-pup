@@ -45,6 +45,15 @@ final class PetMenu extends JPopupMenu {
         settings.setBorder(new EmptyBorder(7,10,7,10));
         settings.getPopupMenu().setBackground(Adoption.paper);
         settings.add(item(pet.weather.enabled?"关闭定位与天气":"开启定位与天气（IP 估算城市）",()->{pet.weather.toggle();pet.save();}));
+        JMenu christmas=new JMenu("圣诞氛围");
+        ButtonGroup choices=new ButtonGroup();
+        for(Christmas mode:Christmas.values()){
+            JRadioButtonMenuItem choice=new JRadioButtonMenuItem(mode.label,pet.christmas()==mode);
+            choice.addActionListener(e->pet.setChristmas(mode));
+            choices.add(choice);
+            christmas.add(choice);
+        }
+        settings.add(christmas);
         settings.add(item(pet.services.lan==null?"开启局域网串门":"结束串门",pet.services::toggleLan));
         settings.add(item(pet.services.web==null?"打开调试网页":"关闭调试服务",pet.services::toggleWeb));
         add(settings);
