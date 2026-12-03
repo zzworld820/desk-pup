@@ -92,7 +92,18 @@ public class Pup {
         fixedDesktopRegion="wayland".equalsIgnoreCase(System.getenv("XDG_SESSION_TYPE")) ||
                 (System.getenv("WAYLAND_DISPLAY")!=null && !System.getenv("WAYLAND_DISPLAY").isBlank());
         opaqueDesktop=Boolean.getBoolean("desk.opaque");
-        frame=new JFrame();frame.setUndecorated(true);frame.setAlwaysOnTop(true);
+        frame=new JFrame(){
+            @Override public void paint(Graphics graphics){
+                if(fixedDesktopRegion && !opaqueDesktop && getRootPane().getWidth()>0){
+                    // Window.paint clears the native surface before painting its children.
+                    // The desktop panel can replace it in a single ARGB blit.
+                    getRootPane().paint(graphics);
+                }else{
+                    super.paint(graphics);
+                }
+            }
+        };
+        frame.setUndecorated(true);frame.setAlwaysOnTop(true);
         frame.setType(Window.Type.UTILITY);
         if(!frame.getGraphicsConfiguration().getDevice().isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSLUCENT)){
             opaqueDesktop=true;
@@ -129,6 +140,12 @@ public class Pup {
                 output.dispose();
             }
         };
+        if(fixedDesktopRegion && !opaqueDesktop){
+            // The ARGB image supplies its own buffer. Swing's final SrcOver copy
+            // would leave the previous pixels in parts of the window now transparent.
+            frame.getRootPane().setDoubleBuffered(false);
+            canvas.setDoubleBuffered(false);
+        }
         canvas.setTransferHandler(new FileMeal(this));canvas.setBackground(background);canvas.setOpaque(opaqueDesktop);frame.setContentPane(canvas);frame.setSize(244,193);
         Rectangle screen=GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();frame.setLocation(screen.x+screen.width-270,screen.y+screen.height-215);
         MouseAdapter mouse=new MouseAdapter(){
@@ -144,7 +161,12 @@ public class Pup {
         canvas.addMouseListener(mouse);canvas.addMouseMotionListener(mouse);canvas.addMouseWheelListener(mouse);
         int hour=java.time.LocalTime.now().getHour();say(title+"："+(hour<6?"夜班也要休息呀。":hour<11?"早班打卡！":hour<14?"午饭时间到。":hour<18?"下午继续陪你。":"晚上好，该收工啦。"));shape();frame.setVisible(true);
         roaming=new Roaming(this);
-        new javax.swing.Timer(40,e->{roaming.step();shape();canvas.repaint();}).start();new javax.swing.Timer(1000,e->tick()).start();
+        new javax.swing.Timer(40,e->{
+            roaming.step();
+            shape();
+            if(fixedDesktopRegion && !opaqueDesktop)frame.repaint();
+            else canvas.repaint();
+        }).start();new javax.swing.Timer(1000,e->tick()).start();
     }
     private void paintPet(Graphics2D raw){
         Graphics2D g=(Graphics2D)raw.create();
@@ -172,7 +194,7 @@ public class Pup {
         // Reapplying the same native region can invalidate a translucent window.
         Area region=opaqueDesktop
                 ?new Area(new RoundRectangle2D.Double(0,0,frame.getWidth(),frame.getHeight(),24,24))
-                :new Area(new RoundRectangle2D.Double(45,49,150,138,42,42));
+                :new Area(new RoundRectangle2D.Double(36,42,168,145,18,18));
         if(hasSpeech)region.add(new Area(new RoundRectangle2D.Double(3,3,238,35,20,20)));
         frame.setShape(region);
         windowHasSpeech=hasSpeech;
