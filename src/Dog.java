@@ -1,8 +1,9 @@
 import java.awt.*;
 import java.awt.image.BufferedImage;
+import java.awt.geom.Rectangle2D;
 import java.util.Properties;
 
-/** A 64-pixel canvas, with independently posed paws, ears, muzzle and tail. */
+/** Pixel art rendered from the independently posed paws, ears, muzzle and tail. */
 class Dog {
     static final Color ink = new Color(62, 47, 49);
     private static final Color SCARF = new Color(47, 119, 112);
@@ -10,7 +11,9 @@ class Dog {
     private static final Color PINK = new Color(222, 136, 128);
     private static final Color WATER = new Color(110, 187, 201);
     private final Color coat, cream, shade, toasted, biscuit;
-    private final BufferedImage pixels = new BufferedImage(64, 58, BufferedImage.TYPE_INT_ARGB);
+    private static final int PIXEL_WIDTH=80, PIXEL_HEIGHT=75;
+    static final int DISPLAY_WIDTH=PIXEL_WIDTH*2, DISPLAY_HEIGHT=PIXEL_HEIGHT*2;
+    private final BufferedImage pixels=new BufferedImage(PIXEL_WIDTH,PIXEL_HEIGHT,BufferedImage.TYPE_INT_ARGB);
 
     Dog(Properties p) {
         coat = Color.decode(p.getProperty("coat"));
@@ -28,6 +31,10 @@ class Dog {
     private static int round(double x) { return (int)Math.round(x); }
     private static void rect(Graphics2D g, Color c, int x,int y,int w,int h) {
         g.setColor(c); g.fillRect(x,y,w,h);
+    }
+    private static void detail(Graphics2D g,Color color,double x,double y,double width,double height){
+        g.setColor(color);
+        g.fill(new Rectangle2D.Double(x,y,width,height));
     }
     private static void egg(Graphics2D g, Color c, int x,int y,int w,int h) {
         g.setColor(c); g.fillOval(x,y,w,h);
@@ -60,27 +67,39 @@ class Dog {
         };
     }
 
-    void draw(Graphics2D base,String act,double time,int look) {
-        Graphics2D g=pixels.createGraphics();
-        g.setComposite(AlphaComposite.Clear); g.fillRect(0,0,64,58);
-        g.setComposite(AlphaComposite.SrcOver);
+    private record Pose(double hip,double chest,double lift,double shift,double headX,double headY,
+                        double tilt,double ear,double gaze,double blink,double tongue,double beat,
+                        double[] feet,double[] tail) {}
+    private String active, previous;
+    private Pose current, from;
+    private double changedAt;
+    private int facing=-1;
+
+    private static double mix(double a,double b,double t){return a+(b-a)*t;}
+    private static double[] mix(double[] a,double[] b,double t){
+        double[] result=new double[a.length];
+        for(int i=0;i<result.length;i++)result[i]=mix(a[i],b[i],t);
+        return result;
+    }
+    private static Pose mix(Pose a,Pose b,double t){
+        return new Pose(mix(a.hip,b.hip,t),mix(a.chest,b.chest,t),mix(a.lift,b.lift,t),mix(a.shift,b.shift,t),
+                mix(a.headX,b.headX,t),mix(a.headY,b.headY,t),mix(a.tilt,b.tilt,t),mix(a.ear,b.ear,t),mix(a.gaze,b.gaze,t),
+                mix(a.blink,b.blink,t),mix(a.tongue,b.tongue,t),mix(a.beat,b.beat,t),
+                mix(a.feet,b.feet,t),mix(a.tail,b.tail,t));
+    }
+
+    private Pose pose(String act,double time,int look){
         Motion m=motion(act);
         double t=Math.floor(time*12)/12.0;
         double phase=t*(m==Motion.RUN?11:7), step=Math.sin(phase);
         boolean swim=m==Motion.SWIM, sleep=m==Motion.SLEEP;
         boolean moving=m==Motion.WALK || m==Motion.RUN || swim;
-        if(moving && look>0){g.translate(64,0);g.scale(-1,1);}
-        egg(g,new Color(55,47,48,45),10,49,45,4);
-        if(swim)egg(g,WATER,4,40,56,12);
-        if(act.equals("晒太阳"))egg(g,new Color(251,206,113),47,8,8,8);
-        if(m==Motion.SHIVER)g.translate(round(Math.sin(t*24)),0);
         int lift=switch(m){
             case RUN -> round(3*Math.abs(Math.sin(phase)));
             case WALK -> round(Math.abs(step));
             case JUMP -> round(9*Math.max(0,step));
             default -> 0;
         };
-        g.translate(0,-lift);
         int hip=sleep?41:swim?39:35;
         int chest=switch(m){
             case SLEEP -> 44;
@@ -92,23 +111,11 @@ class Dog {
         };
         double wag=sleep?.4: m==Motion.NUZZLE || m==Motion.GREET?4:2;
         int tip=round(wag*Math.sin(phase));
-        if(sleep)stroke(g,toasted,6,48,hip,53,hip+3,50,hip+6,43,hip+6);
-        else{
-            stroke(g,shade,6,47,hip,52,hip-2,55+tip,hip-6,54+tip,hip-10);
-            stroke(g,coat,4,48,hip-1,52,hip-3,55+tip,hip-7,54+tip,hip-10);
-            stroke(g,cream,4,55+tip,hip-8,54+tip,hip-11);
-            rect(g,cream,52+tip,hip-12,3,2);
-        }
+        double[] tail=sleep
+                ?new double[]{48,3,53,5,50,7,43,7}
+                :new double[]{47,0,52,-2,55+tip,-6,54+tip,-10};
+        double[] feet=new double[8];
         for(int side=0;side<2;side++){
-            if(side==1){
-                stroke(g,shade,15,26,chest,36,(chest+hip)/2,44,hip);
-                stroke(g,coat,14,26,chest-1,36,(chest+hip)/2-1,44,hip-1);
-                stroke(g,biscuit,3,36,(chest+hip)/2-6,43,hip-6);
-                egg(g,coat,39,hip-4,10,11);
-                rect(g,biscuit,42,hip-5,3,2);
-                rect(g,toasted,48,hip+1,2,3);
-                stroke(g,cream,5,24,chest,25,chest+4,29,chest+5);
-            }
             for(int end=0;end<2;end++){
                 boolean front=end==0;
                 int x=(front?25:44)+(side==0?3:0), y=front?chest:hip;
@@ -132,11 +139,8 @@ class Dog {
                         default -> {}
                     }
                 }
-                int kneeX=(x+footX)/2+(front?1:3),kneeY=(y+footY)/2;
-                stroke(g,side==0?shade:toasted,5,x,y+2,kneeX,kneeY,footX,footY-1);
-                if(side==1)stroke(g,coat,4,x,y+1,kneeX,kneeY,footX,footY-2);
-                rect(g,side==0?biscuit:cream,footX-3,footY-1,5,3);
-                rect(g,shade,footX-3,footY+2,4,1);
+                int index=side*4+end*2;
+                feet[index]=footX;feet[index+1]=footY;
             }
         }
         int hx=8,hy=chest-24;
@@ -151,38 +155,127 @@ class Dog {
             case BEG,GREET -> tilt=.14;
             default -> {}
         }
+        double ear=(moving||m==Motion.JUMP?2:1)*Math.sin(phase-.9);
+        double blink=sleep||m==Motion.NUZZLE||t%3.8<.15?1:0;
+        double tongue=m==Motion.PANT||m==Motion.GREET||m==Motion.EAT||m==Motion.NUZZLE?3+step:0;
+        return new Pose(hip,chest,lift,m==Motion.SHIVER?Math.sin(t*24):0,hx,hy,tilt,ear,
+                moving||sleep?0:look,blink,tongue,step,feet,tail);
+    }
+
+    void draw(Graphics2D base,String act,double time,int look) {
+        if(!act.equals(active)){
+            previous=active;
+            active=act;
+            from=current;
+            changedAt=time;
+        }
+        Motion m=motion(act);
+        if((m==Motion.WALK||m==Motion.RUN||m==Motion.SWIM)&&look!=0)facing=look;
+        double progress=Math.max(0,Math.min(1,(time-changedAt)/.36));
+        double eased=progress*progress*(3-2*progress);
+        Pose target=pose(act,time,-look*facing);
+        current=from==null||progress==1?target:mix(from,target,eased);
+
+        Graphics2D g=pixels.createGraphics();
+        g.setComposite(AlphaComposite.Clear);g.fillRect(0,0,PIXEL_WIDTH,PIXEL_HEIGHT);
+        g.setComposite(AlphaComposite.SrcOver);
+        g.scale(1.25,1.25);
+        if(facing>0){g.translate(64,0);g.scale(-1,1);}
+        egg(g,new Color(55,47,48,45),10,49,45,4);
+        scenery(g,previous,1-eased);
+        scenery(g,act,from==null?1:eased);
+        g.translate(round(current.shift),-round(current.lift));
+        int hip=round(current.hip),chest=round(current.chest);
+        int[] tail=new int[8];
+        for(int i=0;i<tail.length;i++)tail[i]=round(current.tail[i])+(i%2==1?hip:0);
+        stroke(g,shade,6,tail);
+        stroke(g,coat,4,tail);
+        egg(g,cream,tail[6]-2,tail[7]-2,4,4);
+        for(int side=0;side<2;side++){
+            if(side==1){
+                stroke(g,shade,15,26,chest,36,(chest+hip)/2,44,hip);
+                stroke(g,coat,14,26,chest-1,36,(chest+hip)/2-1,44,hip-1);
+                stroke(g,biscuit,3,36,(chest+hip)/2-6,43,hip-6);
+                egg(g,coat,39,hip-4,10,11);
+                rect(g,biscuit,42,hip-5,3,2);
+                rect(g,toasted,48,hip+1,2,3);
+                stroke(g,toasted,1,45,hip+3,47,hip+2,48,hip);
+                detail(g,biscuit,34,(chest+hip)/2-4,3.2,.8);
+                detail(g,biscuit,40,hip-3,2.4,.8);
+                stroke(g,cream,5,24,chest,25,chest+4,29,chest+5);
+            }
+            for(int end=0;end<2;end++){
+                boolean front=end==0;
+                int x=(front?25:44)+(side==0?3:0), y=front?chest:hip;
+                int index=side*4+end*2;
+                int footX=round(current.feet[index]),footY=round(current.feet[index+1]);
+                int kneeX=(x+footX)/2+(front?1:3),kneeY=(y+footY)/2;
+                stroke(g,side==0?shade:toasted,5,x,y+2,kneeX,kneeY,footX,footY-1);
+                if(side==1)stroke(g,coat,4,x,y+1,kneeX,kneeY,footX,footY-2);
+                rect(g,side==0?biscuit:cream,footX-3,footY-1,5,3);
+                rect(g,shade,footX-3,footY+2,4,1);
+                if(side==1){
+                    detail(g,toasted,footX-2.2,footY+.8,.8,1.2);
+                    detail(g,toasted,footX-.6,footY+.8,.8,1.2);
+                }
+            }
+        }
+        int hx=round(current.headX),hy=round(current.headY);
         Graphics2D head=(Graphics2D)g.create();
-        head.translate(hx,hy);head.rotate(tilt,15,17);
+        head.translate(hx,hy);head.rotate(current.tilt,15,17);
         // The near ear hangs in front of the cheek, the far ear sits behind the crown.
         egg(head,shade,1,5,9,16);egg(head,toasted,1,6,7,13);
         egg(head,shade,2,1,25,24);egg(head,coat,2,1,24,23);
         egg(head,biscuit,7,2,13,5);
         rect(head,cream,10,3,4,4);rect(head,biscuit,9,6,4,3);
+        detail(head,cream,11,7,1.6,.8);
+        detail(head,toasted,4.8,7,2.4,.8);
+        detail(head,toasted,16.8,7,2.4,.8);
         egg(head,cream,0,13,19,11);egg(head,cream,13,15,10,9);
-        int ear=round((moving||m==Motion.JUMP?2:1)*Math.sin(phase-.9));
+        int ear=round(current.ear);
         stroke(head,shade,8,24,7,25,12,23+ear,17);
         stroke(head,toasted,7,24,7,25,12,23+ear,16);
         stroke(head,coat,2,23,6,23,10);
-        boolean closed=sleep || m==Motion.NUZZLE || t%3.8<.15;
+        stroke(head,shade,1,26,10,26+ear,14,24+ear,17);
+        detail(head,biscuit,22.4,6.4,.8,2.4);
+        int eyeHeight=4-round(3*current.blink);
         int eyeY=12;
-        head.translate(!moving && !sleep ? look : 0,0);
+        head.translate(round(current.gaze),0);
         for(int x:new int[]{5,15}){
-            if(closed)stroke(head,ink,1,x-1,eyeY+1,x,eyeY+2,x+2,eyeY+1);
-            else{rect(head,ink,x,eyeY-1,3,4);rect(head,Color.WHITE,x,eyeY-1,1,1);}
+            if(eyeHeight==1)stroke(head,ink,1,x-1,eyeY+1,x,eyeY+2,x+2,eyeY+1);
+            else{
+                int top=eyeY+2-eyeHeight/2;
+                rect(head,ink,x,top,3,eyeHeight);
+                if(eyeHeight>=3)detail(head,shade,x+1.2,top+2,1.6,1.6);
+                detail(head,Color.WHITE,x,top,.8,.8);
+            }
         }
-        rect(head,ink,4,16,5,2);rect(head,shade,4,16,2,1);rect(head,ink,5,18,3,1);
+        rect(head,ink,4,16,5,2);detail(head,biscuit,4.8,16,1.6,.8);rect(head,ink,5,18,3,1);
         rect(head,ink,7,19,1,2);rect(head,ink,8,20,3,1);
-        if(m==Motion.PANT||m==Motion.GREET||m==Motion.EAT ||m==Motion.NUZZLE)
-            rect(head,PINK,9,20,3,2+round((1+step)));
-        rect(head,biscuit,15,18,3,1);rect(head,PINK,17,17,2,1);
+        if(current.tongue>=1)rect(head,PINK,9,20,3,round(current.tongue));
+        rect(head,biscuit,15,18,3,1);detail(head,PINK,17,17,2.4,.8);
+        detail(head,toasted,3,19,.8,.8);detail(head,toasted,11,18.4,.8,.8);
         stroke(head,SCARF,3,10,24,17,24,22,21);
         rect(head,SCARF,13,25,5,3);rect(head,MINT,14,25,2,1);rect(head,SCARF,14,28,2,1);
         head.dispose();
-        props(g,act,step,hx+8,hy+23);
+        if(previous!=null && progress<1){
+            g.setComposite(AlphaComposite.SrcOver.derive((float)(1-eased)));
+            props(g,previous,current.beat,hx+8,hy+23);
+        }
+        g.setComposite(AlphaComposite.SrcOver.derive(from==null?1f:(float)eased));
+        props(g,act,current.beat,hx+8,hy+23);
         g.dispose();
         Graphics2D out=(Graphics2D)base.create();
         out.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        out.drawImage(pixels,0,0,164,149,null);out.dispose();
+        out.drawImage(pixels,0,0,DISPLAY_WIDTH,DISPLAY_HEIGHT,null);out.dispose();
+    }
+
+    private static void scenery(Graphics2D g,String act,double opacity){
+        if(act==null||opacity<=0)return;
+        g.setComposite(AlphaComposite.SrcOver.derive((float)opacity));
+        if(act.equals("游泳"))egg(g,WATER,4,40,56,12);
+        if(act.equals("晒太阳"))egg(g,new Color(251,206,113),47,8,8,8);
+        g.setComposite(AlphaComposite.SrcOver);
     }
 
     private void props(Graphics2D g,String a,double beat,int mouthX,int mouthY){

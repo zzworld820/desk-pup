@@ -216,10 +216,7 @@ public class Pup {
         }
         if(ticks%90==0&&!resting)services.think();
     }
-    void item(JPopupMenu m,String label,Runnable r){JMenuItem i=m.add(label);i.setBackground(Adoption.paper);i.setForeground(Adoption.ink);i.setBorder(BorderFactory.createEmptyBorder(7,12,7,18));i.addActionListener(e->r.run());}
-    void menu(MouseEvent e){JPopupMenu m=new JPopupMenu();m.setBackground(Adoption.paper);JMenu settings=new JMenu("设置");settings.setForeground(Adoption.ink);JPopupMenu options=settings.getPopupMenu();item(options,weather.enabled?"关闭定位与天气":"开启定位与天气（IP 估算城市）",()->{weather.toggle();save();});item(m,"文件投喂说明",this::feed);item(m,"抛球",this::play);item(m,"午休",()->act("打盹","到点午休。",25));
-        item(m,"听听心里话",()->{say(line("idle"));services.think();});m.addSeparator();
-        item(options,services.lan==null?"开启局域网串门":"结束串门",services::toggleLan);
-        item(options,services.web==null?"打开调试网页":"关闭调试服务",services::toggleWeb);
-        m.add(settings);item(m,"下班退出",()->{save();System.exit(0);});m.show(canvas,e.getX(),e.getY());}
+    void menu(MouseEvent e){
+        new PetMenu(this).show(canvas,e.getX(),e.getY());
+    }
 }

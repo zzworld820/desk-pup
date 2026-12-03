@@ -26,7 +26,7 @@ class Adoption extends JPanel {
                 g.setColor(new Color(255,240,193));g.fillOval(w-97,16,48,48);
                 g.setColor(new Color(206,227,202));g.fillOval(-55,h-47,w+80,100);
                 g.setColor(new Color(181,211,184));g.fillOval(w/2,h-31,w,70);
-                g.translate(w/2-105,7);g.scale(1.23,1.23);
+                g.translate((w-Dog.DISPLAY_WIDTH)/2,h-Dog.DISPLAY_HEIGHT-9);
                 dog.draw(g,"值班",System.nanoTime()/1e9,0);g.dispose();
             }
         };
