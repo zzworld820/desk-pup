@@ -114,7 +114,8 @@ final class PetMenu extends JPopupMenu {
     }
 
     private static JComponent meter(Metric metric,int value){
-        double fraction=Math.max(0,Math.min(value,100))/100.0;
+        int full=metric==Metric.ENERGY?Pup.MAX_ENERGY:100;
+        double fraction=Math.max(0,Math.min(value,full))/(double)full;
         JComponent row=new JPanel(){
             @Override protected void paintComponent(Graphics graphics){
                 Graphics2D g=(Graphics2D)graphics.create();
@@ -133,7 +134,7 @@ final class PetMenu extends JPopupMenu {
         };
         row.setOpaque(false);
         row.setPreferredSize(new Dimension(166,20));
-        String description=metric.label+" "+value;
+        String description=metric.label+" "+value+(metric==Metric.ENERGY?"/"+full:"");
         row.setToolTipText(description);
         row.getAccessibleContext().setAccessibleName(description);
         return row;

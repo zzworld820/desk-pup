@@ -12,6 +12,7 @@ import static java.nio.file.StandardCopyOption.*;
 
 public class Pup {
     static final int DOG_X=38,DOG_Y=38;
+    static final int MAX_ENERGY=200;
     static final Path home=Path.of(System.getProperty("desk.home",System.getProperty("user.home")+"/.desk-pup"));
     static FileChannel channel;
     static FileLock lock;
@@ -31,7 +32,7 @@ public class Pup {
     private Boolean windowHasSpeech;
     private boolean opaqueDesktop;
     private boolean fixedDesktopRegion;
-    int food=75,energy=85,mood=75,affection=0,minutes=0,ticks=0,look=0;
+    int food=75,energy=MAX_ENERGY,mood=75,affection=0,minutes=0,ticks=0,look=0;
     long until, speechUntil, started=System.nanoTime();
     String action="值班", speech="",last="刚刚上班";
     final Random rng=new Random();
@@ -54,7 +55,7 @@ public class Pup {
         Path save=home.resolve("life.properties");
         if(Files.exists(save)){try(var r=Files.newBufferedReader(save)){data.load(r);}
             pack=packs.stream().filter(p->p.getProperty("id").equals(data.getProperty("id"))).findFirst().orElse(builtin);
-            title=data.getProperty("name",pack.getProperty("name"));uid=data.getProperty("uuid",UUID.randomUUID().toString());food=num("food",75);energy=num("energy",85);mood=num("mood",75);affection=num("affection",0);minutes=num("minutes",0);data.putIfAbsent("lastMealMinute",""+minutes);if(Boolean.parseBoolean(data.getProperty("weatherEnabled")))weather.toggle();save();desktop();
+            title=data.getProperty("name",pack.getProperty("name"));uid=data.getProperty("uuid",UUID.randomUUID().toString());food=num("food",75);energy=loadEnergy();mood=num("mood",75);affection=num("affection",0);minutes=num("minutes",0);data.putIfAbsent("lastMealMinute",""+minutes);if(Boolean.parseBoolean(data.getProperty("weatherEnabled")))weather.toggle();save();desktop();
         }else adopt();
     }
     Christmas christmas(){return Christmas.saved(data.getProperty("christmas"));}
@@ -79,6 +80,11 @@ public class Pup {
         save();
     }
     int num(String key,int fallback){return Integer.parseInt(data.getProperty(key,""+fallback));}
+    private int loadEnergy(){
+        int savedMax=Math.max(1,num("energyMax",100));
+        int savedEnergy=Math.max(0,Math.min(savedMax,num("energy",savedMax)));
+        return (int)Math.round(savedEnergy*(double)MAX_ENERGY/savedMax);
+    }
     boolean save(){
         for(var e:snapshot().entrySet())data.setProperty(e.getKey(),String.valueOf(e.getValue()));
         data.setProperty("id",pack.getProperty("id"));
@@ -86,7 +92,7 @@ public class Pup {
         try{try(var w=Files.newBufferedWriter(tmp)){data.store(w,"Desk Pup");}Files.move(tmp,home.resolve("life.properties"),ATOMIC_MOVE,REPLACE_EXISTING);return true;}
         catch(IOException e){System.err.println(e);say("存档写入失败，请检查目录权限。");return false;}
     }
-    Map<String,Object> snapshot(){var state=new java.util.LinkedHashMap<String,Object>(Map.of("name",title,"food",food,"energy",energy,"mood",mood,"affection",affection,"minutes",minutes,"action",action,"last",last,"speech",speech));state.put("inputScope",roaming==null?"初始化中":roaming.owner.coverage);state.put("lastDish",data.getProperty("lastDish","暂无"));state.put("ownerActivity",roaming==null?"观察中":roaming.owner.busy?"忙碌":roaming.owner.idle?"空闲":"平常");state.put("mealsToday",meals());state.put("weatherEnabled",weather.enabled);state.put("uuid",uid);state.put("hunger",Math.max(0,100-food));state.put("localTime",java.time.LocalTime.now().withNano(0).toString());state.put("weather",weather.current()?weather.city+" "+weather.condition+" "+weather.temperature+"°C":"暂无");return state;}
+    Map<String,Object> snapshot(){var state=new java.util.LinkedHashMap<String,Object>(Map.of("name",title,"food",food,"energy",energy,"mood",mood,"affection",affection,"minutes",minutes,"action",action,"last",last,"speech",speech));state.put("energyMax",MAX_ENERGY);state.put("inputScope",roaming==null?"初始化中":roaming.owner.coverage);state.put("lastDish",data.getProperty("lastDish","暂无"));state.put("ownerActivity",roaming==null?"观察中":roaming.owner.busy?"忙碌":roaming.owner.idle?"空闲":"平常");state.put("mealsToday",meals());state.put("weatherEnabled",weather.enabled);state.put("uuid",uid);state.put("hunger",Math.max(0,100-food));state.put("localTime",java.time.LocalTime.now().withNano(0).toString());state.put("weather",weather.current()?weather.city+" "+weather.condition+" "+weather.temperature+"°C":"暂无");return state;}
     void adopt(){
         JFrame f=new JFrame("工位伙伴 · 领养");f.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         Adoption view=new Adoption(packs,(choice,nickname)->{
@@ -285,14 +291,27 @@ public class Pup {
     }
     private boolean startFetch(){
         if(!ballGame.start())return false;
-        energy=Math.max(0,energy-3);
+        energy=Math.max(0,energy-1);
         mood=Math.min(100,mood+5);
         return true;
     }
     void feed(){say("拖入一个文件喂我，它会进回收站。");}
+    private void updateEnergy(){
+        if(ticks%60==0 && minutes%5==0)energy=Math.max(0,energy-1);
+        if(ticks%4==0 && (action.equals("打盹") || action.equals("晒太阳"))){
+            energy=Math.min(MAX_ENERGY,energy+4);
+        }
+    }
     void tick(){ticks++;roaming.second();if(ticks%1200==0)weather.refresh();
-        if(ticks%60==0){minutes++;if(minutes%30==0)food=Math.max(0,food-1);energy=Math.max(0,energy-1);int target=82-Math.max(0,40-food)-Math.max(0,food-90)-Math.max(0,30-energy)/2;mood+=Integer.compare(target,mood);save();}
-        if(action.equals("打盹")&&ticks%4==0)energy=Math.min(100,energy+2);
+        boolean minuteElapsed=ticks%60==0;
+        if(minuteElapsed)minutes++;
+        updateEnergy();
+        if(minuteElapsed){
+            if(minutes%30==0)food=Math.max(0,food-1);
+            int target=82-Math.max(0,40-food)-Math.max(0,food-90)-Math.max(0,30-energy)/2;
+            mood+=Integer.compare(target,mood);
+            save();
+        }
         if(ballGame.active())return;
         boolean resting=roaming.owner.busy && System.currentTimeMillis()-touched>6000;
         if(resting && (roaming.target!=null || System.currentTimeMillis()>=until)){roaming.target=null;int hour=java.time.LocalTime.now().getHour();boolean sun=weather.current() && weather.condition.equals("晴") && hour>=7 && hour<18;act(sun?"晒太阳":"打盹",null,14);}
