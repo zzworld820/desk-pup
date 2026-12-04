@@ -1,5 +1,6 @@
 import java.time.LocalDate;
 import java.time.MonthDay;
+import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 import java.util.function.IntFunction;
 
@@ -16,14 +17,17 @@ record FestivalWindow(IntFunction<LocalDate> dateInYear) {
         return new FestivalWindow(day::atYear);
     }
 
-    boolean includes(LocalDate day){
+    int distance(LocalDate day){
+        int distance=Integer.MAX_VALUE;
         int year=day.getYear();
         // An early-January festival can start in December, and vice versa.
         for(int festivalYear=year-1;festivalYear<=year+1;festivalYear++){
             LocalDate festival=dateInYear.apply(festivalYear);
-            if(!day.isBefore(festival.minusDays(DAYS_BEFORE)) &&
-                    !day.isAfter(festival.plusDays(DAYS_AFTER)))return true;
+            long offset=ChronoUnit.DAYS.between(festival,day);
+            if(offset>=-DAYS_BEFORE && offset<=DAYS_AFTER){
+                distance=Math.min(distance,(int)Math.abs(offset));
+            }
         }
-        return false;
+        return distance;
     }
 }

@@ -14,6 +14,10 @@ scripts/sign-update.sh STYLE 3 "$tmp/style" "$tmp/seed/updates/STYLE.pup"
 scripts/sign-update.sh APP 2 build/desk-pup.jar "$tmp/seed/updates/APP.pup"
 javac -cp build/desk-pup.jar -d "$tmp/classes" tests/NetworkTest.java
 run() { java -Djava.awt.headless=true -Ddesk.home="$tmp/$1" -cp "$tmp/classes:build/desk-pup.jar" NetworkTest "$1"; }
+mkdir "$tmp/drop"
+cp "$tmp/seed/updates/STYLE.pup" "$tmp/drop/形象.PUP"
+cp "$tmp/seed/updates/APP.pup" "$tmp/drop/新本领.pup"
+run drop
 run seed & seed=$!
 for ((i=0;i<150;i++)); do [[ -f "$tmp/seed/ready" ]] && break; sleep .1; done
 [[ -f "$tmp/seed/ready" ]]
@@ -36,4 +40,4 @@ jar --create --file "$tmp/probe.jar" --main-class Pup -C "$tmp/probe" Pup.class
 scripts/sign-update.sh APP 2 "$tmp/probe.jar" "$tmp/restart/works.pup"
 scripts/sign-update.sh APP 3 "$tmp/probe.jar" "$tmp/restart/fails.pup"
 run restart
-echo 'PASS: LAN discovery, privacy, signed updates, staging and rollback'
+echo 'PASS: LAN discovery, privacy, signed updates, drag-and-drop, staging and rollback'

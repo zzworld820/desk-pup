@@ -32,6 +32,20 @@ final class PetUpdates {
     static Bundle read(Path file, Kind kind) throws Exception {
         try (var in = Files.newInputStream(file)) { return verify(in,kind); }
     }
+    static Bundle readDropped(Path file) throws Exception {
+        try(var in=new BufferedInputStream(Files.newInputStream(file))){
+            in.mark(80);
+            byte[] prefix=in.readNBytes(80);
+            if(prefix.length!=80)throw new IOException("更新头不完整");
+            String kind=new String(prefix,64,5,java.nio.charset.StandardCharsets.US_ASCII);
+            in.reset();
+            return switch(kind){
+                case "APP  " -> verify(in,Kind.APP);
+                case "STYLE" -> verify(in,Kind.STYLE);
+                default -> throw new IOException("更新类型无效");
+            };
+        }
+    }
     // Wire format: 64-byte Ed25519 signature, then signed ASCII header and payload.
     static Bundle verify(InputStream in, Kind kind) throws Exception {
         byte[] sig = in.readNBytes(64);

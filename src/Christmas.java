@@ -1,24 +1,7 @@
 import java.awt.*;
-import java.time.LocalDate;
-import java.time.MonthDay;
 
-enum Christmas {
-    AUTO("随日期开启"), ON("一直开启"), OFF("关闭");
-
-    private static final FestivalWindow WINDOW=FestivalWindow.fixed(MonthDay.of(12,25));
-    final String label;
-    Christmas(String label){this.label=label;}
-
-    static Christmas saved(String value){
-        if(value!=null){
-            for(Christmas mode:values())if(mode.name().equals(value))return mode;
-        }
-        return AUTO;
-    }
-
-    boolean enabled(LocalDate date){
-        return this==ON || this==AUTO && WINDOW.includes(date);
-    }
+final class Christmas {
+    private Christmas(){}
 
     static void hat(Graphics2D g){
         g.setColor(new Color(98,42,49));

@@ -1,18 +1,13 @@
 import com.google.gson.*;
-import com.sun.net.httpserver.HttpServer;
 import javax.swing.*;
-import java.awt.Desktop;
 import java.net.*;
 import java.net.http.*;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.*;
-import java.util.concurrent.*;
 
 class Services {
     final Pup p;
     final Gson json=new Gson();
-    HttpServer web;
     PetNetwork network;
     boolean thinking;
     String ai="本地性格";
@@ -21,19 +16,14 @@ class Services {
         try{network=new PetNetwork(p);}catch(java.io.IOException e){System.err.println("局域网初始化失败 "+e);}
     }
     Map<String,Object> status(){Map<String,Object> s=new LinkedHashMap<>(p.snapshot());s.put("version",Pup.VERSION);s.put("ai",ai);if(network!=null){s.put("nearby",network.nearby.size());s.put("lan",network.visible);s.put("network",network.status);s.put("appVersion",network.updates.active);s.put("availableApp",network.updates.version(PetUpdates.Kind.APP));s.put("styleVersion",network.updates.version(PetUpdates.Kind.STYLE));}return s;}
-    void toggleWeb(){
-        if(web!=null){web.stop(0);web=null;p.say("调试台收好了。");return;}
-        try{web=HttpServer.create(new InetSocketAddress("127.0.0.1",0),4);
-            web.createContext("/",x->{try{
-                boolean api=x.getRequestURI().getPath().equals("/state");
-                FutureTask<String> state=new FutureTask<>(()->json.toJson(status()));SwingUtilities.invokeLater(state);
-                byte[] b;
-                if(api)b=state.get(3,TimeUnit.SECONDS).getBytes(StandardCharsets.UTF_8);
-                else try(var resource=Services.class.getResourceAsStream("/status.html")){b=resource.readAllBytes();}
-                x.getResponseHeaders().set("Content-Type",(api?"application/json":"text/html")+"; charset=utf-8");x.sendResponseHeaders(200,b.length);x.getResponseBody().write(b);
-            }catch(Exception ignored){}finally{x.close();}});
-            web.start();URI addr=URI.create("http://127.0.0.1:"+web.getAddress().getPort());p.say(addr.toString());if(Desktop.isDesktopSupported())Desktop.getDesktop().browse(addr);
-        }catch(Exception e){p.say(web==null?"调试端口未能打开":"调试地址 127.0.0.1:"+web.getAddress().getPort());}
+    void startDebug(){
+        String port=System.getProperty("desk.debug.port");
+        if(port==null)return;
+        try{
+            var debug=new DebugWeb(Integer.parseInt(port),this);
+            Runtime.getRuntime().addShutdownHook(new Thread(debug::close));
+            System.out.println("桌宠调试台 "+debug.address());
+        }catch(Exception e){System.err.println("调试台启动失败 "+e.getMessage());}
     }
     void think(){
         String url=System.getenv("PUP_AI_URL"),model=System.getenv("PUP_AI_MODEL");

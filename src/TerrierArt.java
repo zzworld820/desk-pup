@@ -65,7 +65,7 @@ final class TerrierArt {
     }
 
     static Shape head(Graphics2D g,double blink,double gazeX,double gazeY,double jaw,
-                      double leftEar,double rightEar,double scarf,boolean festive){
+                      double leftEar,double rightEar,double scarf,FestivalTheme festival){
         AffineTransform placement=AffineTransform.getTranslateInstance(-2,-4);
         placement.scale(32.0/42,41.5/56);
         Graphics2D face=(Graphics2D)g.create();
@@ -77,7 +77,7 @@ final class TerrierArt {
         eye(face,PUPIL_LEFT,13,18,blink,gazeX,gazeY);
         eye(face,PUPIL_RIGHT,25,22,blink,gazeX,gazeY);
         mouth(face,jaw);
-        if(festive)Christmas.hat(face);
+        festival.headwear().accept(face);
         face.dispose();
 
         Area hit=new Area(new Ellipse2D.Double(1,9,40,33));

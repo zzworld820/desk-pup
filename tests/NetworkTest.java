@@ -1,6 +1,7 @@
 import java.nio.file.*;
 import java.util.*;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
 public class NetworkTest {
     static void check(boolean yes,String reason) {if(!yes)throw new AssertionError(reason);}
@@ -14,7 +15,47 @@ public class NetworkTest {
         try(var in=Pup.class.getResourceAsStream("/dog.properties")){p.pack.load(new java.io.InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8));}
         p.packs.add(p.pack);p.canvas=new JPanel();p.services=new Services(p);return p;
     }
+    static void dropUpdates() throws Exception {
+        Pup p=pet();
+        var drop=new FileMeal(p);
+        var updates=p.services.network.updates;
+        Path style=Pup.home.resolve("形象.PUP");
+        Path app=Pup.home.resolve("新本领.pup");
+        Path installer=Pup.home.resolve("DeskPup-Windows-x64 (1).exe");
+        Path corrupt=Pup.home.resolve("损坏.pup");
+        byte[] original=Files.readAllBytes(style);
+        byte[] broken=original.clone();
+        broken[broken.length-1]^=1;
+        Files.write(corrupt,broken);
+        Files.createFile(installer);
+        SwingUtilities.invokeAndWait(()->check(!drop.handleUpdateDrop(Pup.home.resolve("普通.txt")),"普通文件被识别成更新"));
+        verifyDrop(drop,installer,"这是安装包");
+        verifyDrop(drop,corrupt,"验包失败");
+        check(updates.version(PetUpdates.Kind.STYLE)==0,"接受了篡改的形象包");
+        verifyDrop(drop,style,"换好新衣服");
+        check("classic".equals(p.pack.getProperty("art")),"拖入形象后没有应用");
+        verifyDrop(drop,style,"版本更旧");
+        verifyDrop(drop,app,"右键确认");
+        check(updates.version(PetUpdates.Kind.APP)==2,"未暂存拖入的功能包");
+        check(!Files.exists(updates.dir.resolve("active.pup")),"功能包在确认前被启动");
+        check(Arrays.equals(original,Files.readAllBytes(style)) && Files.isRegularFile(app)
+              && Files.isRegularFile(installer) && Files.isRegularFile(corrupt),"原包未保留");
+        check(p.meals()==0,"更新包被计作喂食");
+    }
+
+    static void verifyDrop(FileMeal handler,Path file,String response) throws Exception {
+        SwingUtilities.invokeAndWait(()->check(handler.handleUpdateDrop(file),"更新拖入未被接受"));
+        await(()->{
+            var matched=new java.util.concurrent.atomic.AtomicBoolean();
+            try{
+                SwingUtilities.invokeAndWait(()->matched.set(handler.p.speech.contains(response)));
+                return matched.get();
+            }catch(Exception failed){throw new AssertionError(failed);}
+        },"缺少反馈："+response);
+    }
+
     static void run(String mode)throws Exception{
+        if(mode.equals("drop")){dropUpdates();return;}
         if(mode.equals("restart")){
             var updates=new PetUpdates(Pup.home);
             updates.activate(PetUpdates.read(Pup.home.resolve("works.pup"),PetUpdates.Kind.APP));
