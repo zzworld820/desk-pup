@@ -39,6 +39,7 @@ final class PetMenu extends JPopupMenu {
         add(item("让它午休",()->pet.act("打盹","到点午休。",25)));
         add(item("听心里话",()->{pet.say(pet.line("idle"));pet.services.think();}));
         add(item("喂食说明",pet::feed));
+        add(item("写信",pet::writeLetter));
         addSeparator();
         JMenu settings=new JMenu("设置");
         settings.setForeground(Adoption.ink);

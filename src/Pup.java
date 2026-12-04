@@ -27,6 +27,7 @@ public class Pup {
     JFrame frame;
     JPanel canvas;
     Services services;
+    private LetterDesk letterDesk;
     private Boolean windowHasSpeech;
     private boolean opaqueDesktop;
     private boolean fixedDesktopRegion;
@@ -93,6 +94,12 @@ public class Pup {
         });
         f.setContentPane(view);f.getRootPane().setDefaultButton(view.adopt);
         f.pack();f.setMinimumSize(f.getSize());f.setLocationRelativeTo(null);f.setVisible(true);view.name.requestFocusInWindow();
+    }
+    void writeLetter(){
+        if(letterDesk==null || !letterDesk.isDisplayable()){
+            letterDesk=new LetterDesk(this);
+            letterDesk.setVisible(true);
+        }else letterDesk.toFront();
     }
     void say(String line){speech=line;speechUntil=System.currentTimeMillis()+5200;}
     void act(String pose,String line,int seconds){
