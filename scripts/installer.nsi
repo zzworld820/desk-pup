@@ -53,6 +53,9 @@ removeShortcut:
 Delete "$SMPROGRAMS\Desk Pup\Desk Pup.lnk"
 RMDir "$SMPROGRAMS\Desk Pup"
 removeFiles:
+ReadRegStr $1 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "DeskPup"
+StrCmp $1 '$\"$INSTDIR\DeskPup.exe$\"' 0 +2
+DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "DeskPup"
 Delete "$INSTDIR\DeskPup.exe"
 Delete "$INSTDIR\desk-pup.jar"
 Delete "$INSTDIR\release.pup"

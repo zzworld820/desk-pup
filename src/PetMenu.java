@@ -52,6 +52,7 @@ final class PetMenu extends JPopupMenu {
             int version=net.updates.version(PetUpdates.Kind.APP);
             if(version>net.updates.active)add(item("升级到版本 "+version,pet::applyUpdate));
         }
+        if(AutoStart.supported())settings.add(autoStartItem(pet));
         JMenuItem currentVersion=new JMenuItem("当前版本  "+Pup.VERSION);
         currentVersion.setEnabled(false);
         settings.add(currentVersion);
@@ -64,6 +65,29 @@ final class PetMenu extends JPopupMenu {
         JMenuItem exit=item("下班退出",()->{pet.save();System.exit(0);});
         exit.setForeground(MUTED);
         add(exit);
+    }
+
+    private static JMenuItem autoStartItem(Pup pet){
+        var choice=new JCheckBoxMenuItem("登录后自动启动");
+        choice.setForeground(Adoption.ink);
+        try{
+            choice.setSelected(AutoStart.enabled());
+        }catch(java.io.IOException|LinkageError failure){
+            choice.setEnabled(false);
+            choice.setToolTipText("暂时无法读取系统登录项");
+        }
+        choice.addActionListener(e->{
+            boolean enable=choice.isSelected();
+            try{
+                AutoStart.setEnabled(enable);
+                pet.say(enable?"下次登录我会自己来。":"好，下次你来开门。");
+            }catch(java.io.IOException|LinkageError failure){
+                choice.setSelected(!enable);
+                pet.say("暂时没能更改自动启动。");
+                System.err.println(failure.getMessage());
+            }
+        });
+        return choice;
     }
 
     private enum Metric {
