@@ -62,6 +62,9 @@ final class PetMenu extends JPopupMenu {
             if(version>net.updates.active)add(item("升级到版本 "+version,pet::applyUpdate));
         }
         settings.add(item(pet.services.web==null?"打开调试网页":"关闭调试服务",pet.services::toggleWeb));
+        JMenuItem currentVersion=new JMenuItem("当前版本  "+Pup.VERSION);
+        currentVersion.setEnabled(false);
+        settings.add(currentVersion);
         add(settings);
         JPanel divider=new JPanel();
         divider.setBackground(LINE);

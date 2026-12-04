@@ -13,6 +13,7 @@ import static java.nio.file.StandardCopyOption.*;
 public class Pup {
     static final int DOG_X=38,DOG_Y=38;
     static final int MAX_ENERGY=200;
+    static final String VERSION=readVersion();
     static final Path home=Path.of(System.getProperty("desk.home",System.getProperty("user.home")+"/.desk-pup"));
     static FileChannel channel;
     static FileLock lock;
@@ -36,6 +37,12 @@ public class Pup {
     long until, speechUntil, started=System.nanoTime();
     String action="值班", speech="",last="刚刚上班";
     final Random rng=new Random();
+    private static String readVersion(){
+        try(var resource=Pup.class.getResourceAsStream("/desk-pup-version.txt")){
+            if(resource!=null)return new String(resource.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8).strip();
+        }catch(IOException error){System.err.println("读取应用版本失败："+error.getMessage());}
+        return "开发版";
+    }
     public static void main(String[] args)throws Exception {
         Files.createDirectories(home);
         if(PetUpdates.launchActive())return;

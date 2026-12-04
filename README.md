@@ -4,7 +4,7 @@
 
 ## 安装与领养
 
-打开 dist 中对应的安装包。Windows x64 安装时可以选择目录，默认为 `%LOCALAPPDATA%\DeskPup`，安装后从开始菜单打开 Desk Pup。macOS Apple Silicon 打开磁盘映像，把 Desk Pup 拖进 Applications。Ubuntu/Debian x86-64 可运行 `sudo apt install ./dist/DeskPup-Linux-amd64.deb`，然后从应用菜单打开工位小狗。Windows 和 macOS 包为未签名开发版。Linux 桌面需要 X11 或 XWayland。
+打开 dist 中对应的安装包。Windows x64 安装时可以选择目录，默认为 `%LOCALAPPDATA%\DeskPup`，安装结束时可直接启动工位小狗。之后可从开始菜单打开 Desk Pup，或双击安装目录里的 `DeskPup.exe`。这两个入口都使用安装包自带的 Java。macOS Apple Silicon 打开磁盘映像，把 Desk Pup 拖进 Applications。Ubuntu/Debian x86-64 可运行 `sudo apt install ./dist/DeskPup-Linux-amd64.deb`，然后从应用菜单打开工位小狗。Windows 和 macOS 包为未签名开发版。Linux 桌面需要 X11 或 XWayland。
 
 首次启动选中馒头，填写名字，再点击「领养这位伙伴」。每个系统用户有一个领养位。存档在 ~/.desk-pup/life.properties，每分钟及右键下班时保存。程序退出期间状态暂停。饱食、精力、心情、亲密度和累计上班时间会保留。
 
@@ -24,6 +24,10 @@
 右键「设置 → 圣诞氛围」可选择随日期开启、一直开启或关闭。自动模式从本地日期 12 月 5 日至次年 1 月 4 日显示圣诞帽，包含首尾两天。开启后，程序每隔随机一到两小时安排一次雪橇，等小狗打盹或晒太阳时经过当前屏幕。设置会随存档保存。
 
 新增节日时可以复用 `FestivalWindow`。固定日期用 `FestivalWindow.fixed(MonthDay)`，日期每年变化的节日传入一个按公历年份返回节日当天的函数。所有节日从节日前 20 天开始，节日后第 10 天结束。
+
+## Windows 本地升级
+
+右键小狗选择「下班退出」，再运行手上的新版 Windows 安装包，选择原安装目录覆盖安装。若旧版安装在 `D:\DeskPup`，首次升级要手动选回这个目录。新版安装器会记住安装位置。完成后从开始菜单打开 Desk Pup，在「设置 → 当前版本」确认版本号。宠物存档与安装目录分开，覆盖安装会保留领养状态和信件。
 
 ## 人格和扩展
 
@@ -61,6 +65,8 @@ scripts/sign-update.sh APP 2 build/desk-pup.jar ~/.desk-pup/updates/APP.pup
 右键「打开调试网页」会临时监听 127.0.0.1 的空闲端口并打开浏览器。网页展示状态、当前动作、台词、附近伙伴数量、串门开关和更新版本和模型状态。/state 提供 JSON。右键「关闭调试服务」或下班退出可释放端口。默认关闭。
 
 ## 构建
+
+打包前在根目录的 `VERSION` 写入产品版本号，例如 `0.1.2`。应用设置、调试页和各平台安装包使用这个版本号。局域网更新包仍使用发布签名中的整数版本。
 
 需要 Bash、JDK 17+、curl。运行 `scripts/build.sh` 编译，然后用 `java -jar build/desk-pup.jar` 启动。脚本将 Gson 及其元数据打入 jar。各安装包内含运行时。
 

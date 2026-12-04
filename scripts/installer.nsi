@@ -1,14 +1,26 @@
 Unicode true
 !include "MUI2.nsh"
-Name "Desk Pup"
+!ifndef PRODUCT_VERSION
+  !error "请通过 scripts/package.sh windows 构建安装包"
+!endif
+Name "Desk Pup ${PRODUCT_VERSION}"
+VIProductVersion "${PRODUCT_VERSION}.0"
+VIAddVersionKey /LANG=2052 "ProductName" "工位小狗"
+VIAddVersionKey /LANG=2052 "FileDescription" "工位小狗安装程序"
+VIAddVersionKey /LANG=2052 "FileVersion" "${PRODUCT_VERSION}"
+VIAddVersionKey /LANG=2052 "ProductVersion" "${PRODUCT_VERSION}"
 OutFile "../dist/DeskPup-Windows-x64.exe"
 InstallDir "$LOCALAPPDATA\DeskPup"
+InstallDirRegKey HKCU "Software\DeskPup" "InstallDir"
 RequestExecutionLevel user
 
 !define MUI_DIRECTORYPAGE_TEXT_TOP "请选择工位小狗的安装文件夹。可以直接输入路径，也可以点「浏览」。"
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE CheckInstallFolder
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
+!define MUI_FINISHPAGE_RUN "$INSTDIR\DeskPup.exe"
+!define MUI_FINISHPAGE_RUN_TEXT "启动工位小狗"
+!insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "SimpChinese"
 
@@ -24,14 +36,24 @@ FunctionEnd
 
 Section
 SetOutPath "$INSTDIR"
+SetOverwrite on
 File /r "../build/windows/*"
 CreateDirectory "$SMPROGRAMS\Desk Pup"
-CreateShortcut "$SMPROGRAMS\Desk Pup\Desk Pup.lnk" "$INSTDIR\runtime\bin\javaw.exe" '-jar "$INSTDIR\desk-pup.jar"'
+CreateShortcut "$SMPROGRAMS\Desk Pup\Desk Pup.lnk" "$INSTDIR\DeskPup.exe"
 WriteUninstaller "$INSTDIR\Uninstall.exe"
+WriteRegStr HKCU "Software\DeskPup" "InstallDir" "$INSTDIR"
 SectionEnd
 Section "Uninstall"
+ReadRegStr $0 HKCU "Software\DeskPup" "InstallDir"
+StrCmp $0 "" removeShortcut
+StrCmp $0 "$INSTDIR" 0 removeFiles
+DeleteRegValue HKCU "Software\DeskPup" "InstallDir"
+DeleteRegKey /ifempty HKCU "Software\DeskPup"
+removeShortcut:
 Delete "$SMPROGRAMS\Desk Pup\Desk Pup.lnk"
 RMDir "$SMPROGRAMS\Desk Pup"
+removeFiles:
+Delete "$INSTDIR\DeskPup.exe"
 Delete "$INSTDIR\desk-pup.jar"
 Delete "$INSTDIR\release.pup"
 RMDir /r "$INSTDIR\runtime"

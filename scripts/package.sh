@@ -2,6 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ "${SKIP_BUILD:-0}" != 1 ]]; then scripts/build.sh; fi
+version=$(cat VERSION)
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'VERSION 必须使用 主版本.次版本.修订号' >&2; exit 2; }
 copy_app() {
  cp build/desk-pup.jar "$1/"
  if [[ -n "${DESK_PUP_RELEASE_BUNDLE:-}" ]]; then
@@ -19,14 +21,15 @@ linux)
  printf '#!/bin/sh\nexec /opt/desk-pup/runtime/bin/java -jar /opt/desk-pup/desk-pup.jar "$@"\n' > "$root/usr/bin/desk-pup"
  chmod +x "$root/usr/bin/desk-pup"
  printf '[Desktop Entry]\nType=Application\nName=Desk Pup\nName[zh_CN]=工位小狗\nExec=desk-pup\nCategories=Game;\n' > "$root/usr/share/applications/desk-pup.desktop"
- printf 'Package: desk-pup\nVersion: 0.1.0\nArchitecture: amd64\nMaintainer: Desk Pup Team\nDepends: libc6, libx11-6, libxext6, libxi6, libxrender1, libxtst6, libfreetype6, fontconfig\nDescription: Animated desktop dog companion\n' > "$root/DEBIAN/control"
+ printf 'Package: desk-pup\nVersion: %s\nArchitecture: amd64\nMaintainer: Desk Pup Team\nDepends: libc6, libx11-6, libxext6, libxi6, libxrender1, libxtst6, libfreetype6, fontconfig\nDescription: Animated desktop dog companion\n' "$version" > "$root/DEBIAN/control"
  dpkg-deb --root-owner-group -Zgzip --build "$root" dist/DeskPup-Linux-amd64.deb;;
 windows)
  scripts/runtime.sh windows
  mkdir -p build/windows
  if [ ! -d build/windows/runtime ]; then unzip -qo build/win.zip -d build/windows; mv build/windows/jdk-*-jre build/windows/runtime; fi
  copy_app build/windows
- "${MAKENSIS:-makensis}" scripts/installer.nsi;;
+ "${MAKENSIS:-makensis}" scripts/launcher.nsi
+ "${MAKENSIS:-makensis}" "-DPRODUCT_VERSION=$version" scripts/installer.nsi;;
 mac)
  scripts/runtime.sh mac
  app="build/mac/Desk Pup.app/Contents"
@@ -39,9 +42,9 @@ cd "$(dirname "$0")/../Resources" || exit 1
 exec ./runtime/bin/java -Xdock:name="Desk Pup" -jar desk-pup.jar
 LAUNCH
  chmod +x "$app/MacOS/DeskPup"
- cat > "$app/Info.plist" <<'PLIST'
+ cat > "$app/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
-<plist version="1.0"><dict><key>CFBundleExecutable</key><string>DeskPup</string><key>CFBundleIdentifier</key><string>local.deskpup.pet</string><key>CFBundleName</key><string>Desk Pup</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>0.1.0</string></dict></plist>
+<plist version="1.0"><dict><key>CFBundleExecutable</key><string>DeskPup</string><key>CFBundleIdentifier</key><string>local.deskpup.pet</string><key>CFBundleName</key><string>Desk Pup</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>$version</string><key>CFBundleShortVersionString</key><string>$version</string></dict></plist>
 PLIST
  ln -sfn /Applications build/mac/Applications
  if command -v hdiutil >/dev/null; then hdiutil create -ov -srcfolder build/mac -format UDZO dist/DeskPup-macOS-arm64.dmg; else

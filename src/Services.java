@@ -20,7 +20,7 @@ class Services {
     Services(Pup p){this.p=p;
         try{network=new PetNetwork(p);}catch(java.io.IOException e){System.err.println("局域网初始化失败 "+e);}
     }
-    Map<String,Object> status(){Map<String,Object> s=new LinkedHashMap<>(p.snapshot());s.put("ai",ai);if(network!=null){s.put("nearby",network.nearby.size());s.put("lan",network.visible);s.put("network",network.status);s.put("appVersion",network.updates.active);s.put("availableApp",network.updates.version(PetUpdates.Kind.APP));s.put("styleVersion",network.updates.version(PetUpdates.Kind.STYLE));}return s;}
+    Map<String,Object> status(){Map<String,Object> s=new LinkedHashMap<>(p.snapshot());s.put("version",Pup.VERSION);s.put("ai",ai);if(network!=null){s.put("nearby",network.nearby.size());s.put("lan",network.visible);s.put("network",network.status);s.put("appVersion",network.updates.active);s.put("availableApp",network.updates.version(PetUpdates.Kind.APP));s.put("styleVersion",network.updates.version(PetUpdates.Kind.STYLE));}return s;}
     void toggleWeb(){
         if(web!=null){web.stop(0);web=null;p.say("调试台收好了。");return;}
         try{web=HttpServer.create(new InetSocketAddress("127.0.0.1",0),4);
