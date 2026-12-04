@@ -6,6 +6,7 @@ import javax.swing.plaf.basic.BasicMenuItemUI;
 
 final class PetMenu extends JPopupMenu {
     private static final Color LINE=new Color(223,234,225);
+    private static final Color STATUS_BG=new Color(240,246,238);
     private static final Color MUTED=new Color(81,101,92);
     private static final Color HIGHLIGHT=new Color(229,242,230);
 
@@ -13,8 +14,8 @@ final class PetMenu extends JPopupMenu {
         setBackground(Adoption.paper);
         setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(LINE),new EmptyBorder(6,6,6,6)));
         JPanel status=new JPanel(new BorderLayout(0,9));
-        status.setBackground(Adoption.paper);
-        status.setBorder(new EmptyBorder(9,9,10,9));
+        status.setBackground(STATUS_BG);
+        status.setBorder(new EmptyBorder(11,11,12,11));
 
         JPanel header=new JPanel(new BorderLayout(12,0));
         header.setOpaque(false);
@@ -24,27 +25,25 @@ final class PetMenu extends JPopupMenu {
         header.add(title,BorderLayout.WEST);
         JLabel action=new JLabel("正在"+pet.action,SwingConstants.RIGHT);
         action.setForeground(MUTED);
+        action.setFont(action.getFont().deriveFont(Font.PLAIN,12f));
         header.add(action,BorderLayout.CENTER);
         status.add(header,BorderLayout.NORTH);
 
-        JPanel meters=new JPanel(new GridLayout(1,3,10,0));
+        JPanel meters=new JPanel(new GridLayout(3,1,0,5));
         meters.setOpaque(false);
-        meters.add(meter("饱食",pet.food,100,new Color(164,107,65)));
-        meters.add(meter("心情",pet.mood,100,new Color(63,126,104)));
-        meters.add(meter("精力",pet.energy,100,new Color(69,113,144)));
+        meters.add(meter(Metric.FOOD,pet.food));
+        meters.add(meter(Metric.MOOD,pet.mood));
+        meters.add(meter(Metric.ENERGY,pet.energy));
         status.add(meters,BorderLayout.CENTER);
         add(status);
 
-        add(item("陪它玩球",pet::play));
-        add(item("让它午休",()->pet.act("打盹","到点午休。",25)));
-        add(item("听心里话",()->{pet.say(pet.line("idle"));pet.services.think();}));
-        add(item("喂食说明",pet::feed));
+        add(Box.createVerticalStrut(5));
         add(item("写信",pet::writeLetter));
-        addSeparator();
         JMenu settings=new JMenu("设置");
         settings.setForeground(Adoption.ink);
         settings.setBorder(new EmptyBorder(7,10,7,10));
         settings.getPopupMenu().setBackground(Adoption.paper);
+        settings.add(item("喂食说明",pet::feed));
         settings.add(item(pet.weather.enabled?"关闭定位与天气":"开启定位与天气（IP 估算城市）",()->{pet.weather.toggle();pet.save();}));
         JMenu christmas=new JMenu("圣诞氛围");
         ButtonGroup choices=new ButtonGroup();
@@ -64,31 +63,80 @@ final class PetMenu extends JPopupMenu {
         }
         settings.add(item(pet.services.web==null?"打开调试网页":"关闭调试服务",pet.services::toggleWeb));
         add(settings);
-        add(item("下班退出",()->{pet.save();System.exit(0);}));
+        JPanel divider=new JPanel();
+        divider.setBackground(LINE);
+        divider.setPreferredSize(new Dimension(1,1));
+        divider.setMaximumSize(new Dimension(Integer.MAX_VALUE,1));
+        add(divider);
+        JMenuItem exit=item("下班退出",()->{pet.save();System.exit(0);});
+        exit.setForeground(MUTED);
+        add(exit);
     }
 
-    private static JPanel meter(String label,int value,int full,Color color){
-        JPanel meter=new JPanel(new BorderLayout(0,5));
-        meter.setOpaque(false);
-        JLabel caption=new JLabel(label+" "+value);
-        caption.setForeground(MUTED);
-        caption.setFont(caption.getFont().deriveFont(12f));
-        meter.add(caption,BorderLayout.NORTH);
-        JComponent track=new JComponent(){
+    private enum Metric {
+        FOOD("饱食度",new Color(164,107,65)),
+        MOOD("心情",new Color(63,126,104)),
+        ENERGY("精力",new Color(69,113,144));
+
+        final String label;
+        final Color color;
+
+        Metric(String label,Color color){
+            this.label=label;
+            this.color=color;
+        }
+
+        void paintIcon(Graphics2D g){
+            g.setStroke(new BasicStroke(1.5f,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
+            switch(this){
+                case FOOD -> {
+                    var bowl=new java.awt.geom.Path2D.Double();
+                    bowl.moveTo(2,8);
+                    bowl.lineTo(16,8);
+                    bowl.quadTo(15,15,9,15);
+                    bowl.quadTo(3,15,2,8);
+                    g.draw(bowl);
+                    g.drawLine(6,17,12,17);
+                    g.drawLine(6,5,6,4);
+                    g.drawLine(9,4,9,2);
+                    g.drawLine(12,5,12,4);
+                }
+                case MOOD -> {
+                    g.drawOval(2,2,14,14);
+                    g.fillOval(6,6,2,2);
+                    g.fillOval(10,6,2,2);
+                    g.drawArc(6,8,6,5,190,160);
+                }
+                case ENERGY -> g.fillPolygon(
+                        new int[]{10,3,8,7,15,10},new int[]{1,10,10,17,7,7},6);
+            }
+        }
+    }
+
+    private static JComponent meter(Metric metric,int value){
+        double fraction=Math.max(0,Math.min(value,100))/100.0;
+        JComponent row=new JPanel(){
             @Override protected void paintComponent(Graphics graphics){
                 Graphics2D g=(Graphics2D)graphics.create();
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
-                int width=getWidth(),height=getHeight();
+                int trackX=28;
+                int trackWidth=Math.max(0,getWidth()-trackX);
+                double trackY=(getHeight()-6)/2.0;
                 g.setColor(LINE);
-                g.fill(new RoundRectangle2D.Double(0,0,width,height,height,height));
-                g.setColor(color);
-                g.fill(new RoundRectangle2D.Double(0,0,width*Math.min(value,full)/(double)full,height,height,height));
+                g.fill(new RoundRectangle2D.Double(trackX,trackY,trackWidth,6,6,6));
+                g.setColor(metric.color);
+                g.fill(new RoundRectangle2D.Double(trackX,trackY,trackWidth*fraction,6,6,6));
+                g.translate(1,(getHeight()-18)/2.0);
+                metric.paintIcon(g);
                 g.dispose();
             }
         };
-        track.setPreferredSize(new Dimension(62,5));
-        meter.add(track,BorderLayout.CENTER);
-        return meter;
+        row.setOpaque(false);
+        row.setPreferredSize(new Dimension(166,20));
+        String description=metric.label+" "+value;
+        row.setToolTipText(description);
+        row.getAccessibleContext().setAccessibleName(description);
+        return row;
     }
 
     private static JMenuItem item(String label,Runnable action){
