@@ -2,12 +2,20 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ "${SKIP_BUILD:-0}" != 1 ]]; then scripts/build.sh; fi
+copy_app() {
+ cp build/desk-pup.jar "$1/"
+ if [[ -n "${DESK_PUP_RELEASE_BUNDLE:-}" ]]; then
+   cp "$DESK_PUP_RELEASE_BUNDLE" "$1/release.pup"
+ elif [[ -f "$1/release.pup" ]]; then
+   rm "$1/release.pup"
+ fi
+}
 case "${1:-}" in
 linux)
  root=build/debian
  mkdir -p "$root"/{DEBIAN,opt/desk-pup,usr/bin,usr/share/applications}
  test -d "$root/opt/desk-pup/runtime" || jlink --add-modules java.desktop,java.net.http,jdk.httpserver,jdk.crypto.ec,jdk.localedata --strip-debug --no-header-files --no-man-pages --output "$root/opt/desk-pup/runtime"
- cp build/desk-pup.jar "$root/opt/desk-pup"
+ copy_app "$root/opt/desk-pup"
  printf '#!/bin/sh\nexec /opt/desk-pup/runtime/bin/java -jar /opt/desk-pup/desk-pup.jar "$@"\n' > "$root/usr/bin/desk-pup"
  chmod +x "$root/usr/bin/desk-pup"
  printf '[Desktop Entry]\nType=Application\nName=Desk Pup\nName[zh_CN]=工位小狗\nExec=desk-pup\nCategories=Game;\n' > "$root/usr/share/applications/desk-pup.desktop"
@@ -17,14 +25,14 @@ windows)
  scripts/runtime.sh windows
  mkdir -p build/windows
  if [ ! -d build/windows/runtime ]; then unzip -qo build/win.zip -d build/windows; mv build/windows/jdk-*-jre build/windows/runtime; fi
- cp build/desk-pup.jar build/windows/
+ copy_app build/windows
  "${MAKENSIS:-makensis}" scripts/installer.nsi;;
 mac)
  scripts/runtime.sh mac
  app="build/mac/Desk Pup.app/Contents"
  mkdir -p "$app"/{MacOS,Resources}
  if [ ! -d "$app/Resources/runtime" ]; then mkdir -p build/mac-runtime; tar xzf build/mac.tgz -C build/mac-runtime; mv build/mac-runtime/jdk-*-jre/Contents/Home "$app/Resources/runtime"; fi
- cp build/desk-pup.jar "$app/Resources/"
+ copy_app "$app/Resources"
  cat > "$app/MacOS/DeskPup" <<'LAUNCH'
 #!/bin/sh
 cd "$(dirname "$0")/../Resources" || exit 1

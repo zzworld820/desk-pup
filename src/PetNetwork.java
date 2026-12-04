@@ -1,0 +1,144 @@
+import java.io.*;
+import java.net.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.concurrent.*;
+import javax.swing.SwingUtilities;
+
+final class PetNetwork {
+    static final int DISCOVERY_PORT=42734;
+    static final long EXPIRY=65_000;
+    record Profile(UUID id,String name,String art,String coat,String cream,long seen) {}
+    final Pup pet;
+    final PetUpdates updates;
+    final Map<UUID,Profile> nearby=new ConcurrentHashMap<>();
+    final UUID session=UUID.randomUUID();
+    final InetAddress group=InetAddress.getByName("239.192.72.34");
+    volatile boolean visible;
+    volatile long searchingUntil;
+    volatile String status="正在连接局域网";
+    private volatile MulticastSocket socket;
+    private volatile int port;
+    private volatile String appearance;
+    private final Set<PetUpdates.Kind> downloading=ConcurrentHashMap.newKeySet();
+    private final Map<PetUpdates.Kind,Long> retryAfter=new ConcurrentHashMap<>();
+    PetNetwork(Pup pet) throws IOException {
+        this.pet=pet;
+        updates=new PetUpdates(Pup.home);
+        visible=Boolean.parseBoolean(pet.data.getProperty("social"));
+        updateAppearance();
+    }
+    void updateAppearance() {
+        appearance=pet.pack.getProperty("art","classic")+" "+pet.pack.getProperty("coat")+" "+pet.pack.getProperty("cream");
+    }
+    static void background(String name,Runnable task) {
+        Thread t=new Thread(task,name); t.setDaemon(true); t.start();
+    }
+    void start() { background("pet-discovery",()->{
+        while(true) {
+            try(var tcp=new ServerSocket(0,4);var udp=new MulticastSocket(null)) {
+                port=tcp.getLocalPort();
+                udp.setReuseAddress(true); udp.bind(new InetSocketAddress(DISCOVERY_PORT));
+                udp.setTimeToLive(1); udp.joinGroup(group); udp.setSoTimeout(1000);
+                socket=udp; status="局域网已就绪";
+                background("pet-update-server",()->serve(tcp));
+                send("PUP2 SYNC");
+                long next=0,lastReply=0,lastSync=0;
+                byte[] buffer=new byte[512];
+                while(true) {
+                    long now=System.currentTimeMillis();
+                    if(now>=next){ announce(); next=now+20000; }
+                    nearby.values().removeIf(p->now-p.seen()>EXPIRY);
+                    var packet=new DatagramPacket(buffer,buffer.length);
+                    try {udp.receive(packet);} catch(SocketTimeoutException e){continue;}
+                    String msg=new String(buffer,0,packet.getLength(),StandardCharsets.UTF_8);
+                    if(msg.equals("PUP2 FIND") && visible && now-lastReply>800) { profile();lastReply=now; }
+                    else if(msg.equals("PUP2 SYNC") && now-lastSync>800){announce();lastSync=now;}
+                    else receive(msg,packet.getAddress(),now);
+                }
+            } catch(IOException e) {
+                socket=null; status="等待可用的局域网"; nearby.clear();
+                try {Thread.sleep(10000);} catch(InterruptedException done){return;}
+            }
+        }
+    }); }
+    private void send(String msg) {
+        var udp=socket;if(udp==null)return;
+        byte[] b=msg.getBytes(StandardCharsets.UTF_8);
+        try {udp.send(new DatagramPacket(b,b.length,group,DISCOVERY_PORT));} catch(IOException ignored){}
+    }
+    boolean socketReady(){return socket!=null;}
+    void find() { searchingUntil=System.currentTimeMillis()+5000; send("PUP2 FIND"); }
+    void toggle() {
+        visible=!visible; pet.data.setProperty("social",String.valueOf(visible));pet.save();
+        if(visible){profile();find();} else {send("PUP2 BYE "+pet.uid);nearby.clear();searchingUntil=0;}
+    }
+    private void profile(){
+        if(visible)send("PUP2 PET "+pet.uid+" "+Base64.getUrlEncoder().encodeToString(pet.title.getBytes(StandardCharsets.UTF_8))+" "+appearance);
+    }
+    void announce(){
+        var app=updates.get(PetUpdates.Kind.APP);var style=updates.get(PetUpdates.Kind.STYLE);
+        send("PUP2 UPDATE "+session+" "+port+" "+(app==null?0:app.version())+" "+(style==null?0:style.version()));
+        profile();
+    }
+    private void receive(String msg,InetAddress address,long now) {
+        String[] f=msg.split(" ");
+        if(f.length<3 || !f[0].equals("PUP2"))return;
+        try {
+            UUID id=UUID.fromString(f[2]);
+            if(f[1].equals("UPDATE") && f.length==6 && !session.equals(id)) {
+                int remote=Integer.parseInt(f[3]);
+                if(remote<1 || remote>65535)return;
+                fetch(PetUpdates.Kind.APP,Integer.parseInt(f[4]),address,remote);
+                fetch(PetUpdates.Kind.STYLE,Integer.parseInt(f[5]),address,remote);
+            }
+            if(id.toString().equals(pet.uid))return;
+            if(f[1].equals("BYE"))nearby.remove(id);
+            if(f[1].equals("PET") && f.length==7 && (visible||now<searchingUntil)) {
+                String name=new String(Base64.getUrlDecoder().decode(f[3]),StandardCharsets.UTF_8);
+                if(name.isBlank()||name.length()>24||name.chars().anyMatch(Character::isISOControl)||
+                    !f[5].matches("#[a-fA-F0-9]{6}")||!f[6].matches("#[a-fA-F0-9]{6}")||
+                    (nearby.size()>=128&&!nearby.containsKey(id)))return;
+                var previous=nearby.put(id,new Profile(id,name,f[4],f[5],f[6],now));
+                if(previous==null && visible) SwingUtilities.invokeLater(()->{if(visible)pet.act("迎客","隔壁工位的"+name+"来啦！",5);});
+            }
+        } catch(IllegalArgumentException ignored){}
+    }
+    private void serve(ServerSocket server) {
+        while(!server.isClosed()) {
+            try(var client=server.accept()){
+                client.setSoTimeout(1500);
+                int request=client.getInputStream().read();
+                if(request!=1 && request!=2)continue;
+                var bundle=updates.get(request==1?PetUpdates.Kind.APP:PetUpdates.Kind.STYLE);
+                if(bundle!=null) {
+                    var timeout=DEADLINES.schedule(()->close(client),15,TimeUnit.SECONDS);
+                    try {client.getOutputStream().write(bundle.wire());} finally {timeout.cancel(false);}
+                }
+            }catch(IOException ignored){}
+        }
+    }
+    private static final ScheduledThreadPoolExecutor DEADLINES=new ScheduledThreadPoolExecutor(1,r->{Thread t=new Thread(r,"pet-update-timeout");t.setDaemon(true);return t;});
+    static {DEADLINES.setRemoveOnCancelPolicy(true);}
+    private static void close(Socket s){try{s.close();}catch(IOException ignored){}}
+    private void fetch(PetUpdates.Kind kind,int version,InetAddress address,int port) {
+        if(version<=updates.version(kind)||System.currentTimeMillis()<retryAfter.getOrDefault(kind,0L)||!downloading.add(kind))return;
+        background("pet-download",()->{
+            try(var s=new Socket()) {
+                var timeout=DEADLINES.schedule(()->close(s),20,TimeUnit.SECONDS);
+                try {
+                    s.connect(new InetSocketAddress(address,port),2500);s.setSoTimeout(5000);
+                    s.getOutputStream().write(kind==PetUpdates.Kind.APP?1:2);
+                    var bundle=PetUpdates.verify(s.getInputStream(),kind);
+                    if(bundle.version()!=version)throw new IOException();
+                    if(updates.accept(bundle)) SwingUtilities.invokeLater(()->{
+                        if(kind==PetUpdates.Kind.STYLE)pet.refreshStyle();
+                        else pet.say("新本领到啦，右键可以升级。");
+                        announce();
+                    });
+                } finally {timeout.cancel(false);}
+            }catch(Exception ignored){retryAfter.put(kind,System.currentTimeMillis()+5000);}
+            finally{downloading.remove(kind);}
+        });
+    }
+}

@@ -54,7 +54,13 @@ final class PetMenu extends JPopupMenu {
             christmas.add(choice);
         }
         settings.add(christmas);
-        settings.add(item(pet.services.lan==null?"开启局域网串门":"结束串门",pet.services::toggleLan));
+        PetNetwork net=pet.services.network;
+        if(net!=null){
+            settings.add(item(net.visible?"关闭串门":"开启局域网串门",net::toggle));
+            add(item("附近的宠物",()->NearbyPets.open(pet)));
+            int version=net.updates.version(PetUpdates.Kind.APP);
+            if(version>net.updates.active)add(item("升级到版本 "+version,pet::applyUpdate));
+        }
         settings.add(item(pet.services.web==null?"打开调试网页":"关闭调试服务",pet.services::toggleWeb));
         add(settings);
         add(item("下班退出",()->{pet.save();System.exit(0);}));

@@ -13,12 +13,14 @@ class Services {
     final Pup p;
     final Gson json=new Gson();
     HttpServer web;
-    MulticastSocket lan;
+    PetNetwork network;
     boolean thinking;
-    String ai="本地性格", peer="暂无";
-    final String id;
-    Services(Pup p){this.p=p;id=p.uid;}
-    Map<String,Object> status(){Map<String,Object> s=new LinkedHashMap<>(p.snapshot());s.put("ai",ai);s.put("peer",peer);s.put("lan",lan!=null);return s;}
+    String ai="本地性格";
+
+    Services(Pup p){this.p=p;
+        try{network=new PetNetwork(p);}catch(java.io.IOException e){System.err.println("局域网初始化失败 "+e);}
+    }
+    Map<String,Object> status(){Map<String,Object> s=new LinkedHashMap<>(p.snapshot());s.put("ai",ai);if(network!=null){s.put("nearby",network.nearby.size());s.put("lan",network.visible);s.put("network",network.status);s.put("appVersion",network.updates.active);s.put("availableApp",network.updates.version(PetUpdates.Kind.APP));s.put("styleVersion",network.updates.version(PetUpdates.Kind.STYLE));}return s;}
     void toggleWeb(){
         if(web!=null){web.stop(0);web=null;p.say("调试台收好了。");return;}
         try{web=HttpServer.create(new InetSocketAddress("127.0.0.1",0),4);
@@ -33,27 +35,6 @@ class Services {
             web.start();URI addr=URI.create("http://127.0.0.1:"+web.getAddress().getPort());p.say(addr.toString());if(Desktop.isDesktopSupported())Desktop.getDesktop().browse(addr);
         }catch(Exception e){p.say(web==null?"调试端口未能打开":"调试地址 127.0.0.1:"+web.getAddress().getPort());}
     }
-    void toggleLan(){
-        if(lan!=null){lan.close();lan=null;peer="暂无";p.say("串门结束。");return;}
-        try{
-            InetAddress group=InetAddress.getByName("239.192.72.34");
-            MulticastSocket socket=new MulticastSocket(null);lan=socket;socket.setReuseAddress(true);socket.bind(new InetSocketAddress(42734));socket.setTimeToLive(1);socket.joinGroup(group);
-            Thread listener=new Thread(()->{try{
-                socket.setSoTimeout(1000);long next=0,replyAfter=0;
-                while(!socket.isClosed()){
-                    if(System.currentTimeMillis()>next){send(socket,group,"hello");next=System.currentTimeMillis()+20000;}
-                    byte[] b=new byte[128];DatagramPacket packet=new DatagramPacket(b,b.length);
-                    try{socket.receive(packet);}catch(SocketTimeoutException e){continue;}
-                    String[] fields=new String(b,0,packet.getLength(),StandardCharsets.US_ASCII).split(" ");
-                    if(fields.length!=3||!fields[0].equals("PUP1")||fields[1].equals(id)||!fields[1].matches("[a-f0-9-]{36}")||!Set.of("hello","wag").contains(fields[2]))continue;
-                    if(System.currentTimeMillis()<replyAfter)continue;replyAfter=System.currentTimeMillis()+4000;
-                    if(fields[2].equals("hello"))send(socket,group,"wag");
-                    SwingUtilities.invokeLater(()->{if(lan==socket){peer=packet.getAddress().getHostAddress();p.act("迎客","隔壁工位，你也来打卡啦！",5);}});
-                }
-            }catch(Exception e){SwingUtilities.invokeLater(()->{if(lan==socket){socket.close();lan=null;p.say("串门连接已断开。");}});}});listener.setDaemon(true);listener.start();p.say("去找附近的伙伴啦。");
-        }catch(Exception e){if(lan!=null)lan.close();lan=null;p.say("当前网络无法串门。");}
-    }
-    void send(MulticastSocket s,InetAddress group,String act)throws Exception{byte[] b=("PUP1 "+id+" "+act).getBytes(StandardCharsets.US_ASCII);s.send(new DatagramPacket(b,b.length,group,42734));}
     void think(){
         String url=System.getenv("PUP_AI_URL"),model=System.getenv("PUP_AI_MODEL");
         if(url==null||model==null||thinking)return;

@@ -36,8 +36,9 @@ public class Pup {
     final Random rng=new Random();
     public static void main(String[] args)throws Exception {
         Files.createDirectories(home);
+        if(PetUpdates.launchActive())return;
         channel=FileChannel.open(home.resolve("instance.lock"),StandardOpenOption.CREATE,StandardOpenOption.WRITE);
-        lock=channel.tryLock();if(lock==null)return;
+        lock=Boolean.getBoolean("desk.wait.lock")?channel.lock():channel.tryLock();if(lock==null)return;
         SwingUtilities.invokeLater(()->{try{new Pup().open();}catch(Exception e){JOptionPane.showMessageDialog(null,e.toString());System.exit(1);}});
     }
     void open()throws Exception{
@@ -77,12 +78,12 @@ public class Pup {
         save();
     }
     int num(String key,int fallback){return Integer.parseInt(data.getProperty(key,""+fallback));}
-    void save(){
+    boolean save(){
         for(var e:snapshot().entrySet())data.setProperty(e.getKey(),String.valueOf(e.getValue()));
         data.setProperty("id",pack.getProperty("id"));
         Path tmp=home.resolve("life.tmp");
-        try{try(var w=Files.newBufferedWriter(tmp)){data.store(w,"Desk Pup");}Files.move(tmp,home.resolve("life.properties"),ATOMIC_MOVE,REPLACE_EXISTING);}
-        catch(IOException e){System.err.println(e);say("存档写入失败，请检查目录权限。");}
+        try{try(var w=Files.newBufferedWriter(tmp)){data.store(w,"Desk Pup");}Files.move(tmp,home.resolve("life.properties"),ATOMIC_MOVE,REPLACE_EXISTING);return true;}
+        catch(IOException e){System.err.println(e);say("存档写入失败，请检查目录权限。");return false;}
     }
     Map<String,Object> snapshot(){var state=new java.util.LinkedHashMap<String,Object>(Map.of("name",title,"food",food,"energy",energy,"mood",mood,"affection",affection,"minutes",minutes,"action",action,"last",last,"speech",speech));state.put("inputScope",roaming==null?"初始化中":roaming.owner.coverage);state.put("lastDish",data.getProperty("lastDish","暂无"));state.put("ownerActivity",roaming==null?"观察中":roaming.owner.busy?"忙碌":roaming.owner.idle?"空闲":"平常");state.put("mealsToday",meals());state.put("weatherEnabled",weather.enabled);state.put("uuid",uid);state.put("hunger",Math.max(0,100-food));state.put("localTime",java.time.LocalTime.now().withNano(0).toString());state.put("weather",weather.current()?weather.city+" "+weather.condition+" "+weather.temperature+"°C":"暂无");return state;}
     void adopt(){
@@ -202,6 +203,37 @@ public class Pup {
             else canvas.repaint();
         }).start();
         new javax.swing.Timer(1000,e->tick()).start();
+        if(services.network!=null){refreshStyle();services.network.start();}
+    }
+    void refreshStyle(){
+        var b=services.network.updates.get(PetUpdates.Kind.STYLE);
+        if(b==null)return;
+        try {
+            Properties styled=new Properties();
+            styled.putAll(packs.stream().filter(x->x.getProperty("id").equals(pack.getProperty("id"))).findFirst().orElseThrow());
+            styled.putAll(PetUpdates.style(b.payload()));
+            dog=new Dog(styled);pack=styled;services.network.updateAppearance();canvas.repaint();
+        } catch(IOException invalid){say("这件新衣暂时穿不了。");}
+    }
+    boolean upgrading;
+    long leavingAt;
+    void applyUpdate(){
+        var updates=services.network.updates;
+        var b=updates.get(PetUpdates.Kind.APP);
+        if(upgrading || b==null || b.version()<=updates.active || !save())return;
+        upgrading=true;leavingAt=System.nanoTime();
+        act("伸懒腰","我回家学个新本领，一会儿见！",4);
+        javax.swing.Timer leave=new javax.swing.Timer(1700,e->{
+            try {
+                Path launcher=PetUpdates.launcher();
+                updates.activate(b);
+                frame.setVisible(false);
+                // Keep the life lock until the replacement process has started.
+                PetUpdates.launch(launcher,"-Ddesk.wait.lock=true");
+                System.exit(0);
+            } catch(Exception failed){updates.undoActivation(b.version());upgrading=false;frame.setVisible(true);say("升级稍后再试，我先陪你。");}
+        });
+        leave.setRepeats(false);leave.start();
     }
     private void paintPet(Graphics2D raw){
         Graphics2D g=(Graphics2D)raw.create();
@@ -217,6 +249,10 @@ public class Pup {
             }
             g.drawString(message,(244-metrics.stringWidth(message))/2,25);
         }
+        float opacity=1f;
+        if(upgrading)opacity=(float)Math.max(0,Math.min(1,(1.7-(System.nanoTime()-leavingAt)/1e9)/.8));
+        else if(Boolean.getBoolean("desk.wait.lock"))opacity=(float)Math.min(1,(System.nanoTime()-started)/8e8);
+        g.setComposite(AlphaComposite.SrcOver.derive(opacity));
         g.translate(DOG_X,DOG_Y);
         dog.draw(g,action,(System.nanoTime()-started)/1e9,look,ballGame==null?null:ballGame.gazeTarget(),
                 Ambience.at(java.time.LocalTime.now(),weather),christmas().enabled(java.time.LocalDate.now()));
