@@ -1,51 +1,24 @@
 import java.awt.*;
 import java.awt.geom.Line2D;
-import java.time.LocalTime;
 
-record Ambience(Color light,Color shade,float direction,boolean rain,boolean snow,double wind) {
-    private record Key(double hour,Color light,Color shade,float direction){}
-    private static final Key[] DAY={
-        new Key(0,new Color(169,204,255,55),new Color(41,57,114,96),1),
-        new Key(4.5,new Color(169,204,255,55),new Color(41,57,114,96),1),
-        new Key(6.5,new Color(255,190,129,102),new Color(102,66,110,43),-1),
-        new Key(9,new Color(255,230,166,62),new Color(109,79,96,25),-.5f),
-        new Key(12,new Color(255,245,192,83),new Color(114,88,74,22),0),
-        new Key(15,new Color(255,225,166,64),new Color(112,78,92,28),.47f),
-        new Key(17.5,new Color(255,155,105,104),new Color(117,65,109,61),1),
-        new Key(20,new Color(187,199,255,57),new Color(60,59,123,84),1),
-        new Key(24,new Color(169,204,255,55),new Color(41,57,114,96),1)
-    };
+record Ambience(boolean rain,boolean snow,double wind) {
+    private static final Ambience STILL=new Ambience(false,false,0);
+    private static final Color CLOUD_LIGHT=new Color(201,223,250,68);
+    private static final Color CLOUD_SHADE=new Color(84,110,145,65);
 
-    static Ambience at(LocalTime time,Weather weather){
-        boolean current=weather!=null&&weather.current();
-        double hour=time.toSecondOfDay()/3600.0;
-        int index=0;
-        while(hour>=DAY[index+1].hour)index++;
-        Key a=DAY[index],b=DAY[index+1];
-        double t=(hour-a.hour)/(b.hour-a.hour);
-        t=t*t*(3-2*t);
-        Color high=mix(a.light,b.light,t), low=mix(a.shade,b.shade,t);
-        boolean rain=current&&weather.raining(),snow=current&&weather.snowing();
-        if(rain||snow){
-            high=mix(high,new Color(201,223,250,68),.74);
-            low=mix(low,new Color(84,110,145,65),.66);
-        }
-        return new Ambience(high,low,(float)(a.direction+(b.direction-a.direction)*t),
-                rain,snow,current?weather.windPush():0);
+    static Ambience forWeather(Weather weather){
+        if(weather==null||!weather.current())return STILL;
+        boolean rain=weather.raining(),snow=weather.snowing();
+        double wind=weather.windPush();
+        return rain||snow||wind!=0?new Ambience(rain,snow,wind):STILL;
     }
-
-    private static Color mix(Color a,Color b,double t){
-        return new Color(channel(a.getRed(),b.getRed(),t),channel(a.getGreen(),b.getGreen(),t),
-                channel(a.getBlue(),b.getBlue(),t),channel(a.getAlpha(),b.getAlpha(),t));
-    }
-    private static int channel(int a,int b,double t){return (int)Math.round(a+(b-a)*t);}
 
     void tint(Graphics2D source,int width,int height){
+        if(!rain&&!snow)return;
         Graphics2D g=(Graphics2D)source.create();
         g.setComposite(AlphaComposite.SrcAtop);
-        float shift=direction*width*.35f;
-        g.setPaint(new GradientPaint(width*.47f+shift,height*.1f,light,
-                width*.54f-shift,height*.87f,shade));
+        g.setPaint(new GradientPaint(width*.47f,height*.1f,CLOUD_LIGHT,
+                width*.54f,height*.87f,CLOUD_SHADE));
         g.fillRect(0,0,width,height);
         g.dispose();
     }

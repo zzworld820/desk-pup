@@ -6,6 +6,7 @@ import java.awt.image.BufferedImage;
 import java.io.*;
 import java.nio.channels.*;
 import java.nio.file.*;
+import java.time.LocalTime;
 import java.util.*;
 import java.util.List;
 import static java.nio.file.StandardCopyOption.*;
@@ -21,6 +22,7 @@ public class Pup {
     private BallGame ballGame;
     private PlayMoments moments;
     private final DogDrag drag=new DogDrag();
+    private final DayTransition dayTransition=new DayTransition();
     private SantaSleigh sleigh;
     private FestivalTheme festival=FestivalTheme.NONE;
     final Weather weather=new Weather();
@@ -306,7 +308,11 @@ public class Pup {
             if(fixedDesktopRegion && !opaqueDesktop)frame.repaint();
             else canvas.repaint();
         }).start();
-        new javax.swing.Timer(1000,e->tick()).start();
+        dayTransition.update(LocalTime.now(),System.nanoTime());
+        new javax.swing.Timer(1000,e->{
+            dayTransition.update(LocalTime.now(),System.nanoTime());
+            tick();
+        }).start();
         if(services.network!=null){refreshStyle();services.network.start();}
         services.startDebug();
     }
@@ -401,7 +407,8 @@ public class Pup {
         if(moments.hideOffset()!=0)body.clipRect(34,38,172,149);
         body.translate(DOG_X+moments.hideOffset(),DOG_Y);
         dog.draw(body,action,(now-started)/1e9,look,ballGame!=null&&ballGame.active()?ballGame.gazeTarget():moments.focus(),
-                Ambience.at(java.time.LocalTime.now(),weather),festival,drag.pose(now),ballGame==null?null:ballGame.accessory());
+                Ambience.forWeather(weather),festival,drag.pose(now),ballGame==null?null:ballGame.accessory());
+        dayTransition.paint(body,now);
         body.dispose();
         moments.paint(g,now);
         g.dispose();
