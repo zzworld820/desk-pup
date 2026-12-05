@@ -18,7 +18,7 @@ final class TerrierArt {
     private static final BufferedImage EAR_LEFT=piece(WATCH,FLOP), EAR_RIGHT=piece(WATCH,PERK);
     private static final BufferedImage PUPIL_LEFT=piece(WATCH,EYE_LEFT), PUPIL_RIGHT=piece(WATCH,EYE_RIGHT);
     private static final BufferedImage SCARF_TIP=piece(WATCH,polygon(7,42,35,42,35,56,7,56));
-    private static final BufferedImage HEAD=prepareHead();
+    private static final BufferedImage HEAD=prepareHead(true), BARE_HEAD=prepareHead(false);
     private static final Color INK=new Color(62,43,31);
     private static final Color INNER_MOUTH=new Color(139,68,55);
     private static final Color TONGUE=new Color(229,126,112);
@@ -38,7 +38,7 @@ final class TerrierArt {
         return part;
     }
 
-    private static BufferedImage prepareHead(){
+    private static BufferedImage prepareHead(boolean scarf){
         var result=new BufferedImage(42,56,BufferedImage.TYPE_INT_ARGB);
         var g=result.createGraphics();g.drawImage(WATCH,0,0,null);
         g.setComposite(AlphaComposite.Clear);
@@ -46,6 +46,7 @@ final class TerrierArt {
         g.fill(polygon(0,11, 4,8, 10,6, 12,7, 11,11, 7,17, 5,21, 0,22));
         g.fill(polygon(23,0, 42,0, 42,13, 37,13, 32,9, 28,6, 23,7));
         g.fillRect(0,44,42,12);
+        if(!scarf)g.fill(polygon(9,40,14,39,18,42,23,42,30,38,36,34,40,35,35,46,8,46));
         g.dispose();
         for(int y=15;y<26;y++)for(int x=10;x<30;x++){
             if(EYE_LEFT.contains(x+.5,y+.5)){
@@ -64,14 +65,23 @@ final class TerrierArt {
         }catch(IOException e){throw new ExceptionInInitializerError(e);}
     }
 
-    static Shape head(Graphics2D g,double blink,double gazeX,double gazeY,double jaw,
-                      double leftEar,double rightEar,double scarf,FestivalTheme festival){
+    static AffineTransform headPlacement(){
         AffineTransform placement=AffineTransform.getTranslateInstance(-2,-4);
         placement.scale(32.0/42,41.5/56);
+        return placement;
+    }
+
+    static void scarfItem(Graphics2D g){
+        g.drawImage(SCARF_TIP,1,7,29,23,8,42,36,56,null);
+    }
+
+    static Shape head(Graphics2D g,double blink,double gazeX,double gazeY,double jaw,
+                      double leftEar,double rightEar,double scarf,FestivalTheme festival,boolean wearingScarf){
+        AffineTransform placement=headPlacement();
         Graphics2D face=(Graphics2D)g.create();
         face.transform(placement);
-        face.drawImage(HEAD,0,0,null);
-        face.drawImage(SCARF_TIP,AffineTransform.getRotateInstance(scarf,22,42),null);
+        face.drawImage(wearingScarf?HEAD:BARE_HEAD,0,0,null);
+        if(wearingScarf)face.drawImage(SCARF_TIP,AffineTransform.getRotateInstance(scarf,22,42),null);
         ear(face,EAR_LEFT,12,9,leftEar);
         ear(face,EAR_RIGHT,27,7,rightEar);
         eye(face,PUPIL_LEFT,13,18,blink,gazeX,gazeY);

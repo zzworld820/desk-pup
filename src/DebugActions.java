@@ -10,6 +10,8 @@ final class DebugActions {
     DebugActions(Pup pet){
         add("pet","互动","摸头",()->{pet.pet();return true;});
         add("fetch","互动","玩球",pet::startFetch);
+        add("throw-hat","互动","丢帽子",()->pet.previewAccessory(BallGame.Accessory.HAT));
+        add("throw-scarf","互动","丢围巾",()->pet.previewAccessory(BallGame.Accessory.SCARF));
         add("five","互动","击掌",()->preview(pet.moments()::highFive));
         add("bubbles","互动","吹泡泡",()->preview(()->{
             pet.act("值班",null,1);

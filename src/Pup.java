@@ -33,6 +33,7 @@ public class Pup {
     JPanel canvas;
     Services services;
     private LetterDesk letterDesk;
+    private MailDirectory mailDirectory;
     private Boolean windowHasSpeech;
     private boolean opaqueDesktop;
     private boolean fixedDesktopRegion;
@@ -112,6 +113,14 @@ public class Pup {
             letterDesk.setVisible(true);
         }else letterDesk.toFront();
     }
+    void openMailDirectory(){
+        if(services.mailbox==null){say("暂时打不开邮件目录。");return;}
+        if(mailDirectory==null || !mailDirectory.isDisplayable()){
+            mailDirectory=new MailDirectory(this);
+            mailDirectory.setVisible(true);
+        }else mailDirectory.toFront();
+    }
+
     void say(String line){speech=line;speechUntil=System.currentTimeMillis()+5200;}
     void act(String pose,String line,int seconds){
         if(ballGame!=null)ballGame.cancel();
@@ -185,7 +194,7 @@ public class Pup {
         canvas.setTransferHandler(new FileMeal(this));canvas.setBackground(background);canvas.setOpaque(opaqueDesktop);frame.setContentPane(canvas);frame.setSize(244,193);
         Rectangle screen=GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();frame.setLocation(screen.x+screen.width-270,screen.y+screen.height-215);
         MouseAdapter mouse=new MouseAdapter(){
-            Point press,origin;DogDrag.Grip grip;boolean dragging;long stroked;double travel;int prevX;
+            Point press,origin;DogDrag.Grip grip;BallGame.Accessory accessory;boolean dragging;long stroked;double travel;int prevX;
             javax.swing.Timer pendingGesture;
             void cancelGesture(){
                 if(pendingGesture!=null)pendingGesture.stop();
@@ -204,7 +213,9 @@ public class Pup {
                 if(!SwingUtilities.isLeftMouseButton(e)||upgrading)return;
                 press=e.getLocationOnScreen();
                 origin=frame.getLocation();
-                grip=dog.gripAt(e.getX()-DOG_X-moments.hideOffset(),e.getY()-DOG_Y);
+                int x=e.getX()-DOG_X-moments.hideOffset(),y=e.getY()-DOG_Y;
+                accessory=ballGame.active()||moments.active()?null:dog.accessoryAt(x,y);
+                grip=dog.gripAt(x,y);
                 dragging=false;
             }
 
@@ -213,12 +224,17 @@ public class Pup {
                 Point pointer=e.getLocationOnScreen();
                 long now=System.nanoTime();
                 if(dragging){
-                    drag.move(pointer,now);
+                    if(ballGame.holding())ballGame.moveHeld(pointer);
+                    else drag.move(pointer,now);
                     return;
                 }
                 if(pointer.distance(press)<=5)return;
                 dragging=true;
                 cancelGesture();
+                if(accessory!=null&&ballGame.hold(accessory,festival,pointer)){
+                    setPose("歪头",null,3);
+                    return;
+                }
                 act("被抱起来",null,2);
                 drag.start(grip,origin,pointer,press,now);
             }
@@ -226,6 +242,10 @@ public class Pup {
             public void mouseReleased(MouseEvent e){
                 if(!SwingUtilities.isLeftMouseButton(e))return;
                 press=null;
+                if(ballGame.holding()){
+                    ballGame.throwHeld(e.getLocationOnScreen(),System.nanoTime());
+                    return;
+                }
                 if(!drag.held())return;
                 drag.release(System.nanoTime());
                 setPose("站稳",null,2);
@@ -330,6 +350,16 @@ public class Pup {
         return true;
     }
 
+    boolean previewAccessory(BallGame.Accessory accessory){
+        if(accessory==BallGame.Accessory.HAT&&festival==FestivalTheme.NONE)return false;
+        act("歪头",null,2);
+        Point from=dog.accessoryPoint(accessory);
+        from.translate(frame.getX()+DOG_X,frame.getY()+DOG_Y);
+        if(!ballGame.hold(accessory,festival,from))return false;
+        Point to=new Point(from.x-115,from.y-50);
+        return ballGame.throwHeld(to,System.nanoTime());
+    }
+
     boolean previewDrag(DogDrag.Part part,int dx,int dy){
         DogDrag.Grip grip=dog.previewGrip(part);
         if(grip==null)return false;
@@ -371,7 +401,7 @@ public class Pup {
         if(moments.hideOffset()!=0)body.clipRect(34,38,172,149);
         body.translate(DOG_X+moments.hideOffset(),DOG_Y);
         dog.draw(body,action,(now-started)/1e9,look,ballGame!=null&&ballGame.active()?ballGame.gazeTarget():moments.focus(),
-                Ambience.at(java.time.LocalTime.now(),weather),festival,drag.pose(now));
+                Ambience.at(java.time.LocalTime.now(),weather),festival,drag.pose(now),ballGame==null?null:ballGame.accessory());
         body.dispose();
         moments.paint(g,now);
         g.dispose();

@@ -96,9 +96,9 @@ class Dog {
     private static Motion motion(String a) {
         return switch(a) {
             case "散步" -> Motion.WALK;
-            case "追球","跑步","叼球回来" -> Motion.RUN;
+            case "追球","跑步","叼球回来","追帽子","追围巾","叼帽子回来","叼围巾回来" -> Motion.RUN;
             case "盯着球","盯落叶","看雪花" -> Motion.WATCH;
-            case "捡球" -> Motion.FETCH;
+            case "捡球","捡帽子","捡围巾" -> Motion.FETCH;
             case "用爪按球" -> Motion.TRAP;
             case "跳起来接球","扑泡泡","扑落叶","接雪花" -> Motion.CATCH;
             case "用鼻子推球" -> Motion.NUDGE;
@@ -111,7 +111,7 @@ class Dog {
             case "健身" -> Motion.PUSHUP;
             case "调试" -> Motion.TAP;
             case "蹭手" -> Motion.NUZZLE;
-            case "迎客" -> Motion.GREET;
+            case "迎客","戴帽子","系围巾" -> Motion.GREET;
             case "歪头","围观","探头" -> Motion.PEEK;
             case "左爪击掌","右爪击掌","双爪击掌" -> Motion.HIGH_FIVE;
             case "吹泡泡" -> Motion.PUFF;
@@ -132,7 +132,8 @@ class Dog {
     private Pose current, blended, from;
     private double changedAt;
     private int facing=-1;
-    private Shape headHit,bodyHit;
+    private Shape headHit,bodyHit,hatHit,scarfHit;
+    private boolean wearingHat,wearingScarf;
     private final Point2D[] paws=new Point2D[4];
     private Shape tailHit;
     private Point2D nose;
@@ -180,6 +181,34 @@ class Dog {
         if(shape==null)return null;
         var bounds=shape.getBounds2D();
         return new DogDrag.Grip(part,-1,new Point(round(bounds.getCenterX()),round(bounds.getCenterY())));
+    }
+
+    BallGame.Accessory accessoryAt(int x,int y){
+        if(wearingHat&&hatHit!=null&&hatHit.contains(x,y))return BallGame.Accessory.HAT;
+        if(wearingScarf&&scarfHit!=null&&scarfHit.contains(x,y))return BallGame.Accessory.SCARF;
+        return null;
+    }
+
+    Point accessoryPoint(BallGame.Accessory item){
+        Shape part=item==BallGame.Accessory.HAT?hatHit:scarfHit;
+        if(part==null)return nose();
+        var bounds=part.getBounds2D();
+        return new Point(round(bounds.getCenterX()),round(bounds.getCenterY()));
+    }
+
+    void paintAccessory(Graphics2D raw,BallGame.Accessory item,FestivalTheme theme){
+        Graphics2D g=(Graphics2D)raw.create();
+        if(item==BallGame.Accessory.HAT){
+            g.translate(-9,7);
+            theme.headwear().accept(g);
+        }else if(terrier){
+            TerrierArt.scarfItem(g);
+        }else{
+            g.translate(-6,-15);
+            g.scale(1.1,1.1);
+            drawScarf(g);
+        }
+        g.dispose();
     }
 
     private static Shape displayShape(AffineTransform transform,Shape shape){
@@ -378,6 +407,13 @@ class Dog {
 
     void draw(Graphics2D base,String act,double time,int look,Point focus,Ambience air,
               FestivalTheme festival,DogDrag.Pose carry) {
+        draw(base,act,time,look,focus,air,festival,carry,null);
+    }
+
+    void draw(Graphics2D base,String act,double time,int look,Point focus,Ambience air,
+              FestivalTheme festival,DogDrag.Pose carry,BallGame.Accessory removed) {
+        wearingHat=festival!=FestivalTheme.NONE && removed!=BallGame.Accessory.HAT;
+        wearingScarf=removed!=BallGame.Accessory.SCARF;
         if(!act.equals(active)){
             previous=active;
             active=act;
@@ -459,11 +495,12 @@ class Dog {
         if(terrier){
             double gust=air==null?0:air.wind()*(.73+.27*Math.sin(time*7))*-facing;
             face=TerrierArt.head(head,current.blink,current.gaze,current.gazeY,current.jaw,
-                    current.leftEar+gust*.29,current.rightEar+gust*.20,gust*.34,festival);
+                    current.leftEar+gust*.29,current.rightEar+gust*.20,gust*.34,
+                    wearingHat?festival:FestivalTheme.NONE,wearingScarf);
         }
         else{
-            face=drawHead(head,current);
-            if(festival!=FestivalTheme.NONE){
+            face=drawHead(head,current,wearingScarf);
+            if(wearingHat){
                 Graphics2D hat=(Graphics2D)head.create();
                 hat.translate(2,-4);hat.scale(.76,.74);
                 festival.headwear().accept(hat);hat.dispose();
@@ -471,6 +508,11 @@ class Dog {
         }
         placement.concatenate(headPose);
         headHit=displayShape(placement,face);
+        AffineTransform accessories=new AffineTransform(placement);
+        accessories.concatenate(terrier?TerrierArt.headPlacement():new AffineTransform(.76,0,0,.74,2,-4));
+        hatHit=displayShape(accessories,new Ellipse2D.Double(10,1,29,16));
+        scarfHit=terrier?displayShape(accessories,new Ellipse2D.Double(11,39,24,16))
+                :displayShape(placement,new Ellipse2D.Double(12,23,16,8));
         nose=placement.transform(new Point2D.Double(5.5,terrier?17:19),null);
         head.dispose();
         Point2D mouth=headPose.transform(new Point2D.Double(9,terrier?20:22),null);
@@ -555,7 +597,7 @@ class Dog {
         }
     }
 
-    private Shape drawHead(Graphics2D g,Pose pose){
+    private Shape drawHead(Graphics2D g,Pose pose,boolean scarf){
         double ear=pose.ear;
         Shape far=earShape(3,7,.3*ear);
         fur(g,far,shade,toasted);
@@ -632,6 +674,12 @@ class Dog {
         }
         egg(g,toasted,15,19.2,.65,.65);egg(g,toasted,16.6,18.7,.55,.55);
 
+        if(scarf)drawScarf(g);
+        Area hit=new Area(skull);hit.add(new Area(muzzle));hit.add(new Area(near));hit.add(new Area(far));
+        return hit;
+    }
+
+    private static void drawScarf(Graphics2D g){
         Path2D cord=new Path2D.Double();
         cord.moveTo(12,25);cord.quadTo(20.5,26.5,27,22);
         line(g,SCARF,1.2,cord);
@@ -641,8 +689,6 @@ class Dog {
         tassel.moveTo(21.9,26.4);tassel.quadTo(22.6,28.6,23.5,29.4);
         line(g,SCARF,.65,tassel);
 
-        Area hit=new Area(skull);hit.add(new Area(muzzle));hit.add(new Area(near));hit.add(new Area(far));
-        return hit;
     }
 
     private static Shape earShape(double x,double y,double swing){

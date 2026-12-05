@@ -39,6 +39,7 @@ final class PetMenu extends JPopupMenu {
 
         add(Box.createVerticalStrut(5));
         add(item("写信",pet::writeLetter));
+        add(item("邮件目录",pet::openMailDirectory));
         JMenu settings=new JMenu("设置");
         settings.setForeground(Adoption.ink);
         settings.setBorder(new EmptyBorder(7,10,7,10));

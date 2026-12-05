@@ -4,6 +4,9 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 public class NetworkTest {
+    private static final int BASE=PetUpdates.BASE_VERSION;
+    private static final int NEXT=BASE+1;
+    private static final int NEWEST=BASE+2;
     static void check(boolean yes,String reason) {if(!yes)throw new AssertionError(reason);}
     static void await(java.util.function.BooleanSupplier condition,String reason)throws Exception {
         for(int i=0;i<260;i++){if(condition.getAsBoolean())return;Thread.sleep(100);}
@@ -36,7 +39,7 @@ public class NetworkTest {
         check("classic".equals(p.pack.getProperty("art")),"拖入形象后没有应用");
         verifyDrop(drop,style,"版本更旧");
         verifyDrop(drop,app,"右键确认");
-        check(updates.version(PetUpdates.Kind.APP)==2,"未暂存拖入的功能包");
+        check(updates.version(PetUpdates.Kind.APP)==NEXT,"未暂存拖入的功能包");
         check(!Files.exists(updates.dir.resolve("active.pup")),"功能包在确认前被启动");
         check(Arrays.equals(original,Files.readAllBytes(style)) && Files.isRegularFile(app)
               && Files.isRegularFile(installer) && Files.isRegularFile(corrupt),"原包未保留");
@@ -61,26 +64,47 @@ public class NetworkTest {
             updates.activate(PetUpdates.read(Pup.home.resolve("works.pup"),PetUpdates.Kind.APP));
             updates.activate(PetUpdates.read(Pup.home.resolve("fails.pup"),PetUpdates.Kind.APP));
             check(PetUpdates.launchActive(),"失败后未启动前一版本");
-            check(Files.readString(Pup.home.resolve("started")).equals("2"),"恢复版本不正确");
-            check(PetUpdates.read(updates.dir.resolve("active.pup"),PetUpdates.Kind.APP).version()==2,"恢复结果未持久化");
+            check(Files.readString(Pup.home.resolve("started")).equals(Integer.toString(NEXT)),"恢复版本不正确");
+            check(PetUpdates.read(updates.dir.resolve("active.pup"),PetUpdates.Kind.APP).version()==NEXT,"恢复结果未持久化");
             return;
         }
         Pup p=pet();PetNetwork n=p.services.network;
         if(mode.equals("seed")){
-            check(n.updates.version(PetUpdates.Kind.STYLE)==3 && n.updates.version(PetUpdates.Kind.APP)==2,"签名种子包加载失败");
-            n.visible=true;n.start();await(n::socketReady,"组播未就绪");
+            check(n.updates.version(PetUpdates.Kind.STYLE)==3 && n.updates.version(PetUpdates.Kind.APP)==NEXT,"签名种子包加载失败");
+            check(!n.visible,"提供方默认关闭串门");
+            n.start();await(n::socketReady,"组播未就绪");
             Files.createFile(Pup.home.resolve("ready"));
+            await(()->Files.exists(Pup.home.resolve("publish-newer")),"接收方未领到第一批更新");
+            check(!n.visible,"更新前提供方意外开启串门");
+            check(n.updates.accept(PetUpdates.read(Pup.home.resolve("newer-style.pup"),PetUpdates.Kind.STYLE)),"未加载新版形象");
+            check(n.updates.accept(PetUpdates.read(Pup.home.resolve("newer-app.pup"),PetUpdates.Kind.APP)),"未加载新版功能");
+            n.announce();
+            await(()->Files.exists(Pup.home.resolve("enable-social")),"接收方未缓存新版本");
+            n.visible=true;
+            n.announce();
             while(!Files.exists(Pup.home.resolve("finish"))){
                 check(n.nearby.isEmpty(),"关闭串门的伙伴泄露了身份");Thread.sleep(150);
             }
             return;
         }
+        check(!n.visible,"接收方默认关闭串门");
         n.start();await(n::socketReady,"组播未就绪");
         await(()->n.updates.version(PetUpdates.Kind.STYLE)==3,"未自动领取形象更新");
         await(()->"classic".equals(p.pack.getProperty("art")),"未自动应用形象");
-        await(()->n.updates.version(PetUpdates.Kind.APP)==2,"未暂存功能包");
-        check(n.updates.active==1&&!Files.exists(n.updates.dir.resolve("active.pup")),"功能包提前应用");
+        await(()->n.updates.version(PetUpdates.Kind.APP)==NEXT,"未暂存功能包");
+        check(n.updates.active==BASE&&!Files.exists(n.updates.dir.resolve("active.pup")),"功能包提前应用");
+        check(Files.exists(n.updates.file(PetUpdates.Kind.APP)),"功能包缓存未写入磁盘");
         check(n.nearby.isEmpty(),"关闭串门时记录了附近名单");
+        var oldApp=n.updates.get(PetUpdates.Kind.APP);
+        Path seed=Pup.home.resolveSibling("seed");
+        Files.createFile(seed.resolve("publish-newer"));
+        await(()->n.updates.version(PetUpdates.Kind.STYLE)==4,"双方关闭串门时未收到更新形象");
+        await(()->"#B16B49".equals(p.pack.getProperty("coat")),"新版形象未自动应用");
+        await(()->n.updates.version(PetUpdates.Kind.APP)==NEWEST,"双方关闭串门时未缓存最新功能");
+        check(!n.visible && n.nearby.isEmpty(),"自动更新影响了串门状态");
+        check(n.updates.active==BASE && !Files.exists(n.updates.dir.resolve("active.pup")),"新功能包未经同意即生效");
+        check(!n.updates.accept(oldApp),"新缓存被旧包覆盖");
+        Files.createFile(seed.resolve("enable-social"));
         n.find();await(()->n.nearby.values().stream().anyMatch(x->x.name().equals("伙伴甲")),"单次搜索失败");
         var bundle=n.updates.get(PetUpdates.Kind.APP);
         check(!n.updates.accept(bundle),"重复版本未忽略");
@@ -88,11 +112,12 @@ public class NetworkTest {
         try {PetUpdates.verify(new java.io.ByteArrayInputStream(broken),PetUpdates.Kind.APP);throw new AssertionError("接受了篡改包");}
         catch(java.security.SignatureException expected){}
         n.updates.activate(bundle);
-        check(PetUpdates.read(n.updates.dir.resolve("active.pup"),PetUpdates.Kind.APP).version()==2,"未激活功能包");
-        n.updates.undoActivation(2);
+        check(PetUpdates.read(n.updates.dir.resolve("active.pup"),PetUpdates.Kind.APP).version()==NEWEST,"未激活功能包");
+        n.updates.undoActivation(NEWEST);
         check(!Files.exists(n.updates.dir.resolve("active.pup")),"未恢复内置版");
     }
     public static void main(String[] args){
+        if(args[0].equals("versions")){System.out.println(NEXT+" "+NEWEST);return;}
         try{run(args[0]);System.exit(0);}catch(Throwable error){error.printStackTrace();System.exit(1);}
     }
 }

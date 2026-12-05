@@ -1,12 +1,19 @@
 import java.awt.*;
+import java.awt.geom.Area;
 import java.awt.geom.Ellipse2D;
+import java.awt.image.BufferedImage;
 import javax.swing.*;
 import java.util.ArrayList;
 import java.util.Random;
 
 /** A fetch round stays inside a single display's usable area. */
 final class BallGame {
-    enum Stage { WATCH, CHASE, PICK_UP, RETURN, DROP }
+    enum Stage { HELD, WATCH, CHASE, PICK_UP, RETURN, DROP }
+    enum Accessory {
+        HAT("帽子"), SCARF("围巾");
+        final String label;
+        Accessory(String label){this.label=label;}
+    }
     private enum Catch { SCOOP, PAW, LEAP }
     private enum Finish { WAG, NUDGE, HOP }
     private static final int BALL_SIZE=19;
@@ -20,15 +27,68 @@ final class BallGame {
     private double chaseSeconds;
     private long since;
     private Stage stage;
+    private Accessory accessory;
+    private FestivalTheme hatTheme=FestivalTheme.NONE;
+    private Point releasePoint;
+    private Accessory windowAccessory;
+    private BufferedImage accessorySprite;
 
     BallGame(Pup pet){this.pet=pet;}
 
     boolean active(){return stage!=null;}
+    Accessory accessory(){return accessory;}
+    boolean holding(){return stage==Stage.HELD;}
+
+    boolean hold(Accessory item,FestivalTheme theme,Point pointer){
+        if(active() || (item==Accessory.HAT && theme==FestivalTheme.NONE))return false;
+        start=pet.frame.getLocation();
+        if(workArea()==null)return false;
+        accessory=item;
+        hatTheme=theme;
+        stage=Stage.HELD;
+        moveHeld(pointer);
+        return true;
+    }
+
+    void moveHeld(Point pointer){
+        Rectangle work=workArea();
+        if(!holding()||work==null)return;
+        releasePoint=boundedPoint(pointer,work);
+        showBall(releasePoint.x,releasePoint.y);
+    }
+
+    boolean throwHeld(Point pointer,long now){
+        if(!holding())return false;
+        Rectangle work=workArea();
+        if(work==null){cancel();return false;}
+        moveHeld(pointer);
+        int facing=pointer.x<start.x+pet.frame.getWidth()/2?-1:1;
+        int x=releasePoint.x-mouth(facing),y=releasePoint.y-161;
+        destination=new Point(Math.max(work.x,Math.min(work.x+work.width-pet.frame.getWidth(),x)),
+                Math.max(work.y,Math.min(work.y+work.height-pet.frame.getHeight(),y)));
+        direction=facing;
+        chaseSeconds=.65+start.distance(destination)/285.0;
+        pet.look=direction;
+        pet.roaming.target=null;
+        enter(Stage.CHASE,now);
+        return true;
+    }
+
+    private Rectangle workArea(){
+        var bounds=new Rectangle(start,pet.frame.getSize());
+        return pet.roaming.screens.stream().filter(area->area.contains(bounds)).findFirst().orElse(null);
+    }
+
+    private static Point boundedPoint(Point point,Rectangle work){
+        int x=Math.max(work.x+15,Math.min(work.x+work.width-15,point.x));
+        int y=Math.max(work.y+15,Math.min(work.y+work.height-15,point.y));
+        return new Point(x,y);
+    }
 
     Point gazeTarget(){
         if(ball==null||!ball.isVisible())return null;
-        return new Point(ball.getX()+BALL_SIZE/2-pet.frame.getX()-Pup.DOG_X,
-                ball.getY()+BALL_SIZE/2-pet.frame.getY()-Pup.DOG_Y);
+        return new Point(ball.getX()+ball.getWidth()/2-pet.frame.getX()-Pup.DOG_X,
+                ball.getY()+ball.getHeight()/2-pet.frame.getY()-Pup.DOG_Y);
     }
 
     boolean start(){
@@ -89,13 +149,20 @@ final class BallGame {
 
     void cancel(){
         stage=null;
+        accessory=null;
+        windowAccessory=null;
         if(ball!=null)ball.setVisible(false);
     }
 
     private void enter(Stage next,long now){
         stage=next;
         since=now;
+        if(accessory!=null){
+            enterAccessory(next);
+            return;
+        }
         switch(next){
+            case HELD -> {}
             case WATCH -> pet.setPose("盯着球","来，扔给我！",15);
             case CHASE -> pet.setPose("追球",null,15);
             case PICK_UP -> pet.setPose(switch(pickup){
@@ -119,15 +186,69 @@ final class BallGame {
         }
     }
 
+    private void enterAccessory(Stage next){
+        String item=accessory.label;
+        switch(next){
+            case CHASE -> pet.setPose("追"+item,"哎，我的"+item+"！",15);
+            case PICK_UP -> pet.setPose("捡"+item,null,15);
+            case RETURN -> {
+                pet.look=-direction;
+                pet.setPose("叼"+item+"回来",null,15);
+            }
+            case DROP -> pet.setPose(accessory==Accessory.HAT?"戴帽子":"系围巾","自己戴好啦！",3);
+            default -> {}
+        }
+    }
+
+    private void stepAccessory(long now,double time){
+        switch(stage){
+            case CHASE -> {
+                double flight=Math.min(1,time/.38);
+                showBall(lerp(releasePoint.x,destination.x+mouth(direction),flight),
+                        lerp(releasePoint.y,destination.y+161,flight)-(int)(13*Math.sin(Math.PI*flight)));
+                double run=Math.max(0,Math.min(1,(time-.12)/chaseSeconds));
+                move(start,destination,smooth(run));
+                if(run>=1)enter(Stage.PICK_UP,now);
+            }
+            case PICK_UP -> {if(time>=.45)enter(Stage.RETURN,now);}
+            case RETURN -> {
+                double run=Math.min(1,time/(chaseSeconds+.1));
+                move(destination,start,smooth(run));
+                carryProp(0);
+                if(run>=1)enter(Stage.DROP,now);
+            }
+            case DROP -> {
+                carryProp(Math.min(1,time/.52));
+                if(time>=.65){
+                    String pose=accessory==Accessory.HAT?"戴帽子":"系围巾";
+                    pet.act(pose,null,2);
+                }
+            }
+            default -> {}
+        }
+    }
+
+    private void carryProp(double lift){
+        Point from=pet.dog.nose(),to=pet.dog.accessoryPoint(accessory);
+        showBall(pet.frame.getX()+Pup.DOG_X+lerp(from.x,to.x,lift),
+                pet.frame.getY()+Pup.DOG_Y+lerp(from.y,to.y,lift));
+    }
+
     void step(long now){
         if(stage==null)return;
+        if(stage==Stage.HELD){
+            if(workArea()==null)cancel();
+            return;
+        }
         if(!pet.roaming.usable.contains(new Rectangle(destination,pet.frame.getSize())) ||
                 !pet.roaming.usable.contains(new Rectangle(start,pet.frame.getSize()))){
             pet.act("值班",null,4);
             return;
         }
         double t=(now-since)/1e9;
+        if(accessory!=null){stepAccessory(now,t);return;}
         switch(stage){
+            case HELD -> {}
             case WATCH -> {if(t>=.65)enter(Stage.CHASE,now);}
             case CHASE -> {
                 double flight=Math.min(1,t/.86);
@@ -178,23 +299,53 @@ final class BallGame {
             ball.setFocusableWindowState(false);
             ball.setAutoRequestFocus(false);
             ball.setAlwaysOnTop(true);
-            ball.setSize(BALL_SIZE,BALL_SIZE);
-            if(ball.getGraphicsConfiguration().getDevice().isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSPARENT)){
-                ball.setShape(new Ellipse2D.Double(0,0,BALL_SIZE,BALL_SIZE));
-            }
             ball.setContentPane(new JPanel(){
-                @Override protected void paintComponent(Graphics g){
-                    g.setColor(BALL_RED);
-                    g.fillRect(0,0,getWidth(),getHeight());
-                    g.setColor(new Color(252,209,182));
-                    g.fillRect(4,5,9,3);
-                    g.setColor(new Color(171,74,91));
-                    g.fillRect(4,14,12,3);
+                @Override protected void paintComponent(Graphics raw){
+                    if(accessory!=null){
+                        super.paintComponent(raw);
+                        raw.drawImage(accessorySprite,0,0,null);
+                        return;
+                    }
+                    raw.setColor(BALL_RED);
+                    raw.fillRect(0,0,getWidth(),getHeight());
+                    raw.setColor(new Color(252,209,182));
+                    raw.fillRect(4,5,9,3);
+                    raw.setColor(new Color(171,74,91));
+                    raw.fillRect(4,14,12,3);
                 }
             });
         }
-        Point next=new Point(x-BALL_SIZE/2,y-BALL_SIZE/2);
+        int size=accessory==null?BALL_SIZE:30;
+        if(ball.getWidth()!=size || windowAccessory!=accessory){
+            windowAccessory=accessory;
+            ball.setSize(size,size);
+            accessorySprite=accessory==null?null:new BufferedImage(size,size,BufferedImage.TYPE_INT_ARGB);
+            if(accessorySprite!=null){
+                var graphics=accessorySprite.createGraphics();
+                pet.dog.paintAccessory(graphics,accessory,hatTheme);
+                graphics.dispose();
+            }
+            if(ball.getGraphicsConfiguration().getDevice().isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSPARENT)){
+                ball.setShape(accessorySprite==null?new Ellipse2D.Double(0,0,size,size):silhouette(accessorySprite));
+            }
+        }
+        Point next=new Point(x-size/2,y-size/2);
         if(!next.equals(ball.getLocation()))ball.setLocation(next);
         if(!ball.isVisible())ball.setVisible(true);
+        ball.repaint();
     }
+    private static Shape silhouette(BufferedImage image){
+        Area shape=new Area();
+        for(int y=0;y<image.getHeight();y++){
+            int x=0;
+            while(x<image.getWidth()){
+                if((image.getRGB(x,y)>>>24)==0){x++;continue;}
+                int start=x++;
+                while(x<image.getWidth()&&(image.getRGB(x,y)>>>24)!=0)x++;
+                shape.add(new Area(new Rectangle(start,y,x-start,1)));
+            }
+        }
+        return shape;
+    }
+
 }

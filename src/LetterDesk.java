@@ -18,6 +18,7 @@ final class LetterDesk extends JDialog {
     private static final Color MUTED = new Color(87, 106, 94);
     private static final Color WAX = new Color(166, 76, 62);
     private final Pup pet;
+    private final Dog stationeryDog;
     private final Path mailbox = Pup.home.resolve("letters");
     private final JTextField to = new JTextField();
     private final JTextArea letter = new JTextArea() {
@@ -42,6 +43,7 @@ final class LetterDesk extends JDialog {
     private final Timer autosave = new Timer(500, e -> saveDraft());
     private final Timer animation = new Timer(33, e -> animate());
     private final String originalDate;
+    private final UUID messageId;
     private long lastStroke;
     private long sealedAt;
     private String recipient;
@@ -50,7 +52,14 @@ final class LetterDesk extends JDialog {
     LetterDesk(Pup pet) {
         super(pet.frame, "给朋友写信", false);
         this.pet = pet;
+        stationeryDog=new Dog(pet.pack);
         var draft = readDraft();
+        UUID storedId=parseId(draft.getProperty("messageId",""));
+        if(storedId!=null && pet.services.mailbox!=null && pet.services.mailbox.containsOutgoing(storedId)){
+            draft=new Properties();
+            storedId=null;
+        }
+        messageId=storedId==null?UUID.randomUUID():storedId;
         originalDate = draft.getProperty("date", LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy 年 M 月 d 日")));
         to.setText(draft.getProperty("to", ""));
         letter.setText(draft.getProperty("body", ""));
@@ -124,7 +133,17 @@ final class LetterDesk extends JDialog {
         to.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, RULE));
         address.add(label, BorderLayout.WEST);
         address.add(to);
-        header.add(address, BorderLayout.SOUTH);
+        to.setToolTipText("填写对方完整宠物 ID 寄信，也可以只写名字并存于本机");
+        JButton choose=new JButton("选附近的宠物");
+        choose.addActionListener(e->chooseRecipient());
+        address.add(choose,BorderLayout.EAST);
+        JPanel recipientRow=new JPanel(new BorderLayout(0,4));
+        recipientRow.setOpaque(false);
+        recipientRow.add(address);
+        JLabel help=new JLabel("填宠物 ID 就能寄信。只写名字时，信留在本机。");
+        help.setForeground(MUTED);
+        recipientRow.add(help,BorderLayout.SOUTH);
+        header.add(recipientRow, BorderLayout.SOUTH);
         sheet.add(header, BorderLayout.NORTH);
 
         letter.setOpaque(false);
@@ -191,8 +210,43 @@ final class LetterDesk extends JDialog {
         autosave.restart();
     }
 
+    private record Choice(PetNetwork.Profile profile) {
+        @Override public String toString(){return profile.name()+" · "+profile.id();}
+    }
+
+    private void chooseRecipient(){
+        var net=pet.services.network;
+        if(net==null){
+            status.setText("找不到附近的宠物，可以手动填写 ID。");
+            return;
+        }
+        net.find();
+        var choices=net.nearby.values().stream().sorted(java.util.Comparator.comparing(PetNetwork.Profile::name))
+                .map(Choice::new).toArray(Choice[]::new);
+        if(choices.length==0){
+            status.setText("正在找附近伙伴，稍后重试或直接填 ID。");
+            return;
+        }
+        var choice=(Choice)JOptionPane.showInputDialog(this,"请选择收信宠物","附近的宠物",
+                JOptionPane.PLAIN_MESSAGE,null,choices,choices[0]);
+        if(choice!=null)to.setText(choice.profile().id().toString());
+    }
+
+    private static UUID parseId(String text){
+        try{
+            UUID id=UUID.fromString(text.strip());
+            return id.toString().equalsIgnoreCase(text.strip())?id:null;
+        }catch(IllegalArgumentException invalid){return null;}
+    }
+
     private void updateSeal() {
-        seal.setEnabled(!to.getText().isBlank() && !letter.getText().isBlank());
+        UUID recipientId=parseId(to.getText());
+        boolean mailable=recipientId!=null;
+        seal.setText(mailable?"封好并寄出":"封好信件");
+        seal.setEnabled(!to.getText().isBlank() && !letter.getText().isBlank()
+                && (!mailable || (!recipientId.toString().equals(pet.uid)
+                        && letter.getText().length()<=PetMail.BODY_LIMIT)));
+        seal.setToolTipText(mailable?"可寄给其他宠物，正文最多 "+PetMail.BODY_LIMIT+" 字":null);
     }
 
     private Properties readDraft() {
@@ -210,6 +264,7 @@ final class LetterDesk extends JDialog {
     private void write(Path target) throws IOException {
         Files.createDirectories(mailbox);
         var message = new Properties();
+        message.setProperty("messageId",messageId.toString());
         message.setProperty("to", to.getText().strip());
         message.setProperty("from", pet.title);
         message.setProperty("date", originalDate);
@@ -239,26 +294,43 @@ final class LetterDesk extends JDialog {
     private void seal() {
         if (!seal.isEnabled()) return;
         autosave.stop();
-        Path target = mailbox.resolve("letter-" + UUID.randomUUID() + ".properties");
-        Path draft = mailbox.resolve("draft.properties");
+        UUID recipientId=parseId(to.getText());
+        String recipientName=to.getText().strip();
+        if(recipientId!=null && pet.services.network!=null){
+            var profile=pet.services.network.nearby.get(recipientId);
+            if(profile!=null)recipientName=profile.name();
+        }
+        var box=pet.services.mailbox;
+        var message=new PetMail.Letter(messageId,UUID.fromString(pet.uid),recipientId,
+                pet.title,recipientName,originalDate,letter.getText());
+        Path draft=mailbox.resolve("draft.properties");
         try {
-            write(draft);
-            Files.move(draft, target, StandardCopyOption.ATOMIC_MOVE);
+            if(recipientId==null){
+                write(draft);
+                Files.move(draft,mailbox.resolve("letter-"+messageId+".properties"),StandardCopyOption.ATOMIC_MOVE);
+                if(box!=null)box.addLocal(message);
+            }else{
+                if(box==null)throw new IOException("信箱暂不可用");
+                box.queue(message);
+                try{Files.deleteIfExists(draft);}catch(IOException keepDraft){
+                    System.err.println("无法清理已入发件箱的草稿 "+keepDraft.getMessage());
+                }
+            }
         } catch (IOException error) {
-            status.setText("封信保存失败，请检查存档目录");
+            status.setText("封信保存失败，请检查存档目录。");
             return;
         }
         dirty = false;
-        recipient = to.getText().strip();
+        recipient=recipientName;
         sealedAt = System.nanoTime();
         JPanel footer = (JPanel) seal.getParent();
         footer.remove(seal);
         footer.add(done, BorderLayout.EAST);
         footer.revalidate();footer.repaint();
         layout.show(pages, "envelope");
-        status.setText("信已封好，存于本机");
+        status.setText(recipientId==null?"信已封好，存于本机":"已放入发件箱，等待投递回执");
         done.requestFocusInWindow();
-        pet.say("盖了爪印，这封信收好啦。");
+        pet.say(recipientId==null?"盖了爪印，这封信收好啦。":"盖好爪印啦，我等它来收信。");
     }
 
     private void close() {
@@ -285,7 +357,7 @@ final class LetterDesk extends JDialog {
             Graphics2D dog = (Graphics2D) g.create();
             dog.translate(middle - 112, 0);
             dog.scale(.8, .8);
-            pet.dog.draw(dog, sealedAt != 0 ? "蹭手" : writing ? "调试" : "值班", now, 1);
+            stationeryDog.draw(dog, sealedAt != 0 ? "蹭手" : writing ? "调试" : "值班", now, 1);
             dog.dispose();
             g.setColor(PAPER);
             g.fillRoundRect(middle + 15, 67, 92, 41, 7, 7);

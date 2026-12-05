@@ -11,6 +11,7 @@ final class PetNetwork {
     record Profile(UUID id,String name,String art,String coat,String cream,long seen) {}
     final Pup pet;
     final PetUpdates updates;
+    final LanMail mail;
     final Map<UUID,Profile> nearby=new ConcurrentHashMap<>();
     final UUID session=UUID.randomUUID();
     final InetAddress group=InetAddress.getByName("239.192.72.34");
@@ -22,9 +23,15 @@ final class PetNetwork {
     private volatile String appearance;
     private final Set<PetUpdates.Kind> downloading=ConcurrentHashMap.newKeySet();
     private final Map<PetUpdates.Kind,Long> retryAfter=new ConcurrentHashMap<>();
-    PetNetwork(Pup pet) throws IOException {
+    PetNetwork(Pup pet,Mailbox mailbox) throws IOException {
         this.pet=pet;
         updates=new PetUpdates(Pup.home);
+        LanMail transport=null;
+        if(mailbox!=null)try{transport=new LanMail(this,mailbox);}
+        catch(IOException|java.security.GeneralSecurityException|IllegalArgumentException failure){
+            System.err.println("局域网邮件初始化失败 "+failure.getMessage());
+        }
+        mail=transport;
         visible=Boolean.parseBoolean(pet.data.getProperty("social"));
         updateAppearance();
     }
@@ -49,6 +56,7 @@ final class PetNetwork {
                     long now=System.currentTimeMillis();
                     if(now>=next){ announce(); next=now+20000; }
                     nearby.values().removeIf(p->now-p.seen()>EXPIRY);
+                    if(mail!=null)mail.retry(now);
                     var packet=new DatagramPacket(buffer,buffer.length);
                     try {udp.receive(packet);} catch(SocketTimeoutException e){continue;}
                     String msg=new String(buffer,0,packet.getLength(),StandardCharsets.UTF_8);
@@ -58,6 +66,7 @@ final class PetNetwork {
                 }
             } catch(IOException e) {
                 socket=null; status="等待可用的局域网"; nearby.clear();
+                if(mail!=null)mail.clear();
                 try {Thread.sleep(10000);} catch(InterruptedException done){return;}
             }
         }
@@ -71,10 +80,12 @@ final class PetNetwork {
     void find() { searchingUntil=System.currentTimeMillis()+5000; send("PUP2 FIND"); }
     void toggle() {
         visible=!visible; pet.data.setProperty("social",String.valueOf(visible));pet.save();
-        if(visible){profile();find();} else {send("PUP2 BYE "+pet.uid);nearby.clear();searchingUntil=0;}
+        if(visible){profile();find();} else {send("PUP2 BYE "+pet.uid);nearby.clear();searchingUntil=0;if(mail!=null)mail.clear();}
     }
     private void profile(){
-        if(visible)send("PUP2 PET "+pet.uid+" "+Base64.getUrlEncoder().encodeToString(pet.title.getBytes(StandardCharsets.UTF_8))+" "+appearance);
+        if(!visible)return;
+        send("PUP2 PET "+pet.uid+" "+Base64.getUrlEncoder().encodeToString(pet.title.getBytes(StandardCharsets.UTF_8))+" "+appearance);
+        if(mail!=null)send(mail.announcement(port));
     }
     void announce(){
         var app=updates.get(PetUpdates.Kind.APP);var style=updates.get(PetUpdates.Kind.STYLE);
@@ -93,7 +104,12 @@ final class PetNetwork {
                 fetch(PetUpdates.Kind.STYLE,Integer.parseInt(f[5]),address,remote);
             }
             if(id.toString().equals(pet.uid))return;
-            if(f[1].equals("BYE"))nearby.remove(id);
+            if(f[1].equals("BYE")){
+                nearby.remove(id);
+                if(mail!=null)mail.remove(id);
+            }
+            if(f[1].equals("MAIL") && f.length==5 && mail!=null)
+                mail.observe(id,address,Integer.parseInt(f[3]),f[4],now);
             if(f[1].equals("PET") && f.length==7 && (visible||now<searchingUntil)) {
                 String name=new String(Base64.getUrlDecoder().decode(f[3]),StandardCharsets.UTF_8);
                 if(name.isBlank()||name.length()>24||name.chars().anyMatch(Character::isISOControl)||
@@ -109,6 +125,11 @@ final class PetNetwork {
             try(var client=server.accept()){
                 client.setSoTimeout(1500);
                 int request=client.getInputStream().read();
+                if(request==LanMail.REQUEST && mail!=null){
+                    var timeout=DEADLINES.schedule(()->close(client),5,TimeUnit.SECONDS);
+                    try{mail.receive(client);}finally{timeout.cancel(false);}
+                    continue;
+                }
                 if(request!=1 && request!=2)continue;
                 var bundle=updates.get(request==1?PetUpdates.Kind.APP:PetUpdates.Kind.STYLE);
                 if(bundle!=null) {
