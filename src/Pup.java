@@ -25,9 +25,15 @@ public class Pup {
     private final DayTransition dayTransition=new DayTransition();
     private SantaSleigh sleigh;
     private FestivalTheme festival=FestivalTheme.NONE;
+    private final PetHome petHome=new PetHome(home);
+    private FestivalTheme requestedHomeTheme;
+    private boolean updatingHome;
+    private int nextHomeReminder=180;
     final Weather weather=new Weather();
     String title,uid; long touched=System.currentTimeMillis();
     final Properties data=new Properties();
+    private final Map<String,String> lastLines=new HashMap<>();
+    private String nextMealPose;
     final List<Properties> packs=new ArrayList<>();
     Properties pack;
     Dog dog;
@@ -41,6 +47,7 @@ public class Pup {
     private boolean fixedDesktopRegion;
     int food=75,energy=MAX_ENERGY,mood=75,affection=0,minutes=0,ticks=0,look=0;
     long until, speechUntil, started=System.nanoTime();
+    private long ambientSpeechAfter;
     String action="值班", speech="",last="刚刚上班";
     final Random rng=new Random();
     private static String readVersion(){
@@ -79,11 +86,26 @@ public class Pup {
         int count=meals()+1;
         data.setProperty("mealDay",today());data.setProperty("mealCount",""+count);
         data.setProperty("lastMealMinute",""+minutes);
-        if(count>=8)act("歪头","够了够了，直接丢垃圾桶里吧！",8);
+        touched=System.currentTimeMillis();
+        if(roaming!=null)roaming.target=null;
+        if(count>=8 || food>=120)act("摇头拒餐",line("mealFull"),4);
         else{
             food=Math.min(120,food+6+(int)(2*Math.log1p(size/1024.0)));
-            var meal=Cuisine.from(name);data.setProperty("lastDish",meal.dish());
-            act(meal.pose(),meal.dish()+"！"+meal.line(),6);
+            var meal=Cuisine.from(name);
+            data.setProperty("lastDish",meal.dish());
+            String key="mealMemory."+meal.category();
+            switch(data.getProperty(key,"0")){
+                case "1" -> {
+                    act("摇尾巴等饭",meal.dish()+"！"+line("mealKnown"),1);
+                    data.setProperty(key,"2");
+                }
+                case "2" -> act("蹦跶迎饭",meal.dish()+"！"+line("mealFavorite"),1);
+                default -> {
+                    act("闻闻食物",meal.dish()+"！"+meal.line(),1);
+                    data.setProperty(key,"1");
+                }
+            }
+            nextMealPose=meal.pose();
         }
         save();
     }
@@ -123,6 +145,52 @@ public class Pup {
         }else mailDirectory.toFront();
     }
 
+    boolean hasHome(){return petHome.exists();}
+
+    void createHome(){updateHome(true);}
+
+    void openHome(){
+        try{
+            if(!hasHome())throw new IOException("找不到小狗的家");
+            if(Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN))
+                Desktop.getDesktop().open(petHome.directory().toFile());
+            else if(System.getProperty("os.name").equals("Linux"))
+                new ProcessBuilder("xdg-open",petHome.directory().toString()).start();
+            else throw new IOException("系统没有提供打开文件夹的操作");
+        }catch(IOException | UnsupportedOperationException failure){
+            say("暂时打不开小屋，试试桌面快捷方式。");
+        }
+    }
+
+    private void updateHome(boolean create){
+        if(updatingHome)return;
+        updatingHome=true;
+        FestivalTheme theme=festival;
+        requestedHomeTheme=theme;
+        new SwingWorker<PetHome.Result,Void>(){
+            @Override protected PetHome.Result doInBackground()throws Exception{
+                return petHome.update(title,theme,create);
+            }
+            @Override protected void done(){
+                try{
+                    var result=get();
+                    if(create)say(switch(result){
+                        case READY -> "我有家啦，门牌就在桌面！";
+                        case DEFAULT_ICON -> "家建好啦，屋标暂时换不了。";
+                        case DIRECTORY_ONLY -> "家建好啦，在状态里打开吧。";
+                    });
+                }catch(InterruptedException interrupted){
+                    Thread.currentThread().interrupt();
+                }catch(java.util.concurrent.ExecutionException failure){
+                    System.err.println("小狗的家："+failure.getCause());
+                    if(create)say(hasHome()?"家在，桌面门牌暂时没建好。":"暂时没能建好小屋。");
+                }finally{
+                    updatingHome=false;
+                }
+            }
+        }.execute();
+    }
+
     void say(String line){speech=line;speechUntil=System.currentTimeMillis()+5200;}
     void act(String pose,String line,int seconds){
         if(ballGame!=null)ballGame.cancel();
@@ -130,8 +198,28 @@ public class Pup {
         drag.cancel();
         setPose(pose,line,seconds);
     }
-    void setPose(String pose,String line,int seconds){action=pose;last=pose;until=System.currentTimeMillis()+seconds*1000L;if(line!=null)say(line);}
-    String line(String key){String[] lines=pack.getProperty(key).split("\\|");return lines[rng.nextInt(lines.length)];}
+    void setPose(String pose,String line,int seconds){nextMealPose=null;action=pose;last=pose;until=System.currentTimeMillis()+seconds*1000L;if(line!=null)say(line);}
+    boolean continueMeal(long now){
+        if(nextMealPose==null || now<until)return false;
+        setPose(nextMealPose,null,5);
+        return true;
+    }
+    String line(String key){
+        var lines=Arrays.stream(pack.getProperty(key).split("\\|")).map(String::strip).filter(s->!s.isEmpty()).distinct().toList();
+        if(lines.isEmpty())return "...";
+        int previous=lines.indexOf(lastLines.getOrDefault(key,""));
+        int choice=previous>=0 && lines.size()>1
+                ?(previous+1+rng.nextInt(lines.size()-1))%lines.size():rng.nextInt(lines.size());
+        String selected=lines.get(choice);
+        lastLines.put(key,selected);
+        return selected;
+    }
+    private String ambientLine(String key){
+        long now=System.currentTimeMillis();
+        if(showSpeech() || now<ambientSpeechAfter)return null;
+        ambientSpeechAfter=now+45_000;
+        return line(key);
+    }
     void desktop(){
         festival=FestivalTheme.forDate(java.time.LocalDate.now());
         moments=new PlayMoments(this);
@@ -286,11 +374,13 @@ public class Pup {
                     pet();stroked=System.currentTimeMillis();travel=0;
                 }
             }
-            public void mouseEntered(MouseEvent e){long now=System.currentTimeMillis();boolean greet=now-touched>15000;touched=now;if(greet&&!ballGame.active()&&!moments.active()&&!drag.active()){roaming.target=null;act("歪头",roaming.owner.busy?"忙累了吗？我陪你歇会儿。":affection>=16?"你来啦。今天累不累？":"找我呀？",4);}}
-            public void mouseWheelMoved(MouseWheelEvent e){cancelGesture();act("蹦跶","收到！活动一下。",3);}
+            public void mouseEntered(MouseEvent e){long now=System.currentTimeMillis();boolean greet=now-touched>15000;touched=now;if(greet&&!ballGame.active()&&!moments.active()&&!drag.active()&&!upgrading){roaming.target=null;act("歪头",line(roaming.owner.busy?"greetBusy":affection>=16?"greetClose":"greet"),4);}}
+            public void mouseWheelMoved(MouseWheelEvent e){cancelGesture();act("蹦跶",line("wheel"),3);}
         };
         canvas.addMouseListener(mouse);canvas.addMouseMotionListener(mouse);canvas.addMouseWheelListener(mouse);
-        int hour=java.time.LocalTime.now().getHour();say(title+"："+(hour<6?"夜班也要休息呀。":hour<11?"早班打卡！":hour<14?"午饭时间到。":hour<18?"下午继续陪你。":"晚上好，该收工啦。"));shape();frame.setVisible(true);
+        int hour=LocalTime.now().getHour();
+        say(line(hour<6?"lateNight":hour<11?"morning":hour<14?"noon":hour<18?"afternoon":"evening"));
+        shape();frame.setVisible(true);
         roaming=new Roaming(this);
         ballGame=new BallGame(this);
         sleigh=new SantaSleigh(new Random());
@@ -403,10 +493,12 @@ public class Pup {
         else if(Boolean.getBoolean("desk.wait.lock"))opacity=(float)Math.min(1,(System.nanoTime()-started)/8e8);
         g.setComposite(AlphaComposite.SrcOver.derive(opacity));
         long now=System.nanoTime();
+        double elapsed=(now-started)/1e9;
+        ChristmasSnow.paint(g,festival,elapsed);
         Graphics2D body=(Graphics2D)g.create();
         if(moments.hideOffset()!=0)body.clipRect(34,38,172,149);
         body.translate(DOG_X+moments.hideOffset(),DOG_Y);
-        dog.draw(body,action,(now-started)/1e9,look,ballGame!=null&&ballGame.active()?ballGame.gazeTarget():moments.focus(),
+        dog.draw(body,action,elapsed,look,ballGame!=null&&ballGame.active()?ballGame.gazeTarget():moments.focus(),
                 Ambience.forWeather(weather),festival,drag.pose(now),ballGame==null?null:ballGame.accessory());
         dayTransition.paint(body,now);
         body.dispose();
@@ -426,7 +518,7 @@ public class Pup {
         frame.setShape(region);
         windowHasSpeech=hasSpeech;
     }
-    void pet(){touched=System.currentTimeMillis();affection=Math.min(100,affection+1);mood=Math.min(100,mood+2);act("蹭手",affection>15?"熟悉的手，续摸五分钟。":"嘿嘿，摸头算福利。",4);}
+    void pet(){touched=System.currentTimeMillis();affection=Math.min(100,affection+1);mood=Math.min(100,mood+2);act("蹭手",line(affection>15?"petClose":"pet"),4);}
     void play(){
         touched=System.currentTimeMillis();
         if(!startFetch()&&!ballGame.active())say("这儿有点挤，找块空地再扔吧。");
@@ -447,6 +539,8 @@ public class Pup {
         }
     }
     void tick(){festival=FestivalTheme.forDate(java.time.LocalDate.now());ticks++;roaming.second();if(ticks%1200==0)weather.refresh();
+        boolean hasHome=hasHome();
+        if(hasHome && requestedHomeTheme!=festival && !upgrading)updateHome(false);
         boolean minuteElapsed=ticks%60==0;
         if(minuteElapsed)minutes++;
         updateEnergy();
@@ -457,14 +551,21 @@ public class Pup {
             save();
         }
         if(ballGame.active()||moments.active()||drag.active()||upgrading)return;
+        if(continueMeal(System.currentTimeMillis()))return;
         boolean resting=roaming.owner.busy && System.currentTimeMillis()-touched>6000;
+        if(!hasHome && !updatingHome && !roaming.owner.busy && !showSpeech() && ticks>=nextHomeReminder
+                && MenuSelectionManager.defaultManager().getSelectedPath().length==0){
+            say(line("askForHome"));
+            nextHomeReminder=ticks+15*60;
+            ambientSpeechAfter=System.currentTimeMillis()+45_000;
+        }
         if(resting && (roaming.target!=null || System.currentTimeMillis()>=until)){roaming.target=null;int hour=java.time.LocalTime.now().getHour();boolean sun=weather.current() && weather.condition.equals("晴") && hour>=7 && hour<18;act(sun?"晒太阳":"打盹",null,14);}
         else if(System.currentTimeMillis()>=until){
-            if(shouldForage()){data.setProperty("forageDay",today());food=Math.min(120,food+8);save();act("翻找","去废纸篓翻翻……找到点心啦。",8);}
-            else if(food<30 && meals()==0)act("讨饭","饭点到了吗？",12);
-            else if(energy<35)act("打盹","申请闭眼休息。",18);
-            else if(weather.current()&&ticks%5==0&&(weather.temperature<=8||weather.temperature>=28||weather.raining())){boolean cold=weather.temperature<=8;act(cold?"哆嗦":weather.temperature>=28?"出汗":"歪头",cold?"冷得爪爪都缩起来啦。":weather.temperature>=28?"好热，想吹风扇。":"听，外面在下雨。",8);}
-            else if(!moments.maybeStart(System.nanoTime()) && !roaming.start() && ticks%3==0){String[] poses=roaming.owner.idle?new String[]{"游泳","健身","追球","调试","伸懒腰"}:new String[]{"值班","伸懒腰","打盹","歪头"};String pose=poses[rng.nextInt(poses.length)];if(pose.equals("追球")){if(!startFetch())act("值班",null,5);}else act(pose,rng.nextInt(3)==0?line("idle"):null,10);}
+            if(shouldForage()){data.setProperty("forageDay",today());food=Math.min(120,food+8);save();act("翻找",ambientLine("forage"),8);}
+            else if(food<30 && meals()==0)act("讨饭",ambientLine("hungry"),12);
+            else if(energy<35)act("打盹",ambientLine("tired"),18);
+            else if(weather.current()&&ticks%5==0&&(weather.temperature<=8||weather.temperature>=28||weather.raining())){boolean cold=weather.temperature<=8;act(cold?"哆嗦":weather.temperature>=28?"出汗":"歪头",ambientLine(cold?"cold":weather.temperature>=28?"hot":"rain"),8);}
+            else if(!moments.maybeStart(System.nanoTime()) && !roaming.start() && ticks%3==0){String[] poses=roaming.owner.idle?new String[]{"游泳","健身","追球","调试","伸懒腰"}:new String[]{"值班","伸懒腰","打盹","歪头"};String pose=poses[rng.nextInt(poses.length)];if(pose.equals("追球")){if(!startFetch())act("值班",null,5);}else act(pose,rng.nextInt(3)==0?ambientLine("idle"):null,10);}
         }
         if(ticks%90==0&&!resting)services.think();
     }

@@ -92,7 +92,7 @@ class Dog {
         line(g,opacity(ink,23),.32,new Line2D.Double(40,52.1,49,51.6));
     }
 
-    private enum Motion { REST,WALK,RUN,JUMP,SLEEP,STRETCH,SWIM,PUSHUP,TAP,NUZZLE,GREET,PEEK,BEG,DIG,EAT,SHIVER,PANT,WATCH,FETCH,RELEASE,TRAP,CATCH,NUDGE,VICTORY,HIGH_FIVE,PUFF }
+    private enum Motion { REST,WALK,RUN,JUMP,SLEEP,STRETCH,SWIM,PUSHUP,TAP,NUZZLE,GREET,PEEK,BEG,DIG,EAT,SHIVER,PANT,WATCH,FETCH,RELEASE,TRAP,CATCH,NUDGE,VICTORY,HIGH_FIVE,PUFF,SNIFF,REFUSE }
     private static Motion motion(String a) {
         return switch(a) {
             case "散步" -> Motion.WALK;
@@ -103,8 +103,8 @@ class Dog {
             case "跳起来接球","扑泡泡","扑落叶","接雪花" -> Motion.CATCH;
             case "用鼻子推球" -> Motion.NUDGE;
             case "捡到球蹦跶" -> Motion.VICTORY;
-            case "放球摇尾巴" -> Motion.RELEASE;
-            case "蹦跶" -> Motion.JUMP;
+            case "放球摇尾巴","摇尾巴等饭" -> Motion.RELEASE;
+            case "蹦跶","蹦跶迎饭" -> Motion.JUMP;
             case "打盹","晒太阳" -> Motion.SLEEP;
             case "伸懒腰" -> Motion.STRETCH;
             case "游泳" -> Motion.SWIM;
@@ -119,6 +119,8 @@ class Dog {
             case "翻找" -> Motion.DIG;
             case "哆嗦" -> Motion.SHIVER;
             case "出汗" -> Motion.PANT;
+            case "闻闻食物" -> Motion.SNIFF;
+            case "摇头拒餐" -> Motion.REFUSE;
             case "干饭","啃串","拉面","卷饼","拌菜","舔点心" -> Motion.EAT;
             default -> Motion.REST;
         };
@@ -308,6 +310,8 @@ class Dog {
             case EAT,DIG -> {hy+=4+round(2*step);tilt=-.15-.08*step;}
             case SLEEP -> {hx+=1;hy+=3;tilt=-.16;}
             case PEEK -> tilt=.17+.05*Math.sin(t*2);
+            case SNIFF -> {hx-=3;hy+=3+round(Math.sin(elapsed*18));tilt=-.18;}
+            case REFUSE -> {hx+=3+round(2*Math.sin(elapsed*11));hy-=2;tilt=.24*Math.sin(elapsed*11);}
             case STRETCH -> tilt=-.15;
             case NUZZLE -> {hx+=round(2*step);tilt=.12*step;}
             case RUN,JUMP -> tilt=.07*step;
@@ -333,6 +337,8 @@ class Dog {
             case NUZZLE -> {leftEar=-.16+.10*step;rightEar=.17+.08*step;jaw=.28+.19*step;}
             case SLEEP -> {leftEar=-.21+.025*step;rightEar=.19-.025*step;gaze=gazeY=jaw=0;}
             case PEEK -> {leftEar=.15;rightEar=-.13;gazeY=-.65;jaw=.13;}
+            case SNIFF -> {leftEar=.13;rightEar=-.08;gaze=-1;gazeY=.85;jaw=.04;}
+            case REFUSE -> {leftEar=-.20;rightEar=.16;gaze=.95;jaw=.03;}
             case REST -> {gaze=look==0?.9*Math.sin(t*1.2):look;jaw=.40+.36*Math.sin(t*2);}
             default -> {}
         }

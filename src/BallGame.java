@@ -163,7 +163,7 @@ final class BallGame {
         }
         switch(next){
             case HELD -> {}
-            case WATCH -> pet.setPose("盯着球","来，扔给我！",15);
+            case WATCH -> pet.setPose("盯着球",pet.line("ballWatch"),15);
             case CHASE -> pet.setPose("追球",null,15);
             case PICK_UP -> pet.setPose(switch(pickup){
                 case SCOOP -> "捡球";
@@ -177,9 +177,9 @@ final class BallGame {
             }
             case DROP -> {
                 switch(finish){
-                    case WAG -> pet.setPose("放球摇尾巴","捡回来啦！再来一次？",15);
-                    case NUDGE -> pet.setPose("用鼻子推球","给你，往那边扔！",15);
-                    case HOP -> pet.setPose("捡到球蹦跶","看我接住啦！",15);
+                    case WAG -> pet.setPose("放球摇尾巴",pet.line("ballReturn"),15);
+                    case NUDGE -> pet.setPose("用鼻子推球",pet.line("ballNudge"),15);
+                    case HOP -> pet.setPose("捡到球蹦跶",pet.line("ballCatch"),15);
                 }
                 showBall(start.x+mouth(-direction),start.y+161);
             }

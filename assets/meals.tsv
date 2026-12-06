@@ -1,20 +1,20 @@
-# extensions | dish | action | reaction
+# extensions | dish | action | reaction | optional shared memory category
 txt|白米饭|干饭|米香刚刚好。
 md rst|卷边薄饼|卷饼|这张饼还能翻页！
-c|指针串烧|啃串|一根签子一块肉！
-cpp cxx cc c++|千层焗面|拉面|每一层都有馅！
-h hpp hxx|夹心口袋饼|卷饼|头文件包住馅啦！
+c|指针串烧|啃串|一根签子一块肉！|code
+cpp cxx cc c++|千层焗面|拉面|每一层都有馅！|code
+h hpp hxx|夹心口袋饼|卷饼|头文件包住馅啦！|code
 html htm|网页三明治|卷饼|标签把菜夹好了！
 css scss sass less|彩虹沙拉|拌菜|这盘配色我喜欢！
-js jsx mjs cjs|跳跳糖|蹦跶|啪嗒，在舌尖跳舞！
-ts tsx|方块布丁|舔点心|切得整整齐齐！
-py pyw|螺旋意面|拉面|卷起来一大口！
-rs|铁板肉串|啃串|外脆里嫩！
-go|双拼饭团|干饭|两口一起开动！
-java kt kts|拿铁奶冻|舔点心|奶泡沾鼻尖啦！
-cs fs swift dart|奶酪焗饭|干饭|奶酪拉丝啦！
-sh bash zsh ps1 bat cmd|快炒面|拉面|一锅就出餐！
-rb php lua r ipynb|什锦炒饭|干饭|每口一个新花样！
+js jsx mjs cjs|跳跳糖|蹦跶|啪嗒，在舌尖跳舞！|code
+ts tsx|方块布丁|舔点心|切得整整齐齐！|code
+py pyw|螺旋意面|拉面|卷起来一大口！|code
+rs|铁板肉串|啃串|外脆里嫩！|code
+go|双拼饭团|干饭|两口一起开动！|code
+java kt kts|拿铁奶冻|舔点心|奶泡沾鼻尖啦！|code
+cs fs swift dart|奶酪焗饭|干饭|奶酪拉丝啦！|code
+sh bash zsh ps1 bat cmd|快炒面|拉面|一锅就出餐！|code
+rb php lua r ipynb|什锦炒饭|干饭|每口一个新花样！|code
 json yaml yml toml ini xml|拼盘沙拉|拌菜|配料都摆齐了！
 sql db sqlite csv tsv|格子华夫饼|卷饼|格格都有料！
 xls xlsx ods|算盘珠面|拉面|数一颗吃一颗！

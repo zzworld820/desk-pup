@@ -1,0 +1,241 @@
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.concurrent.TimeUnit;
+
+final class PetHome {
+    private static final String OS=System.getProperty("os.name");
+    private static final String MANAGED="DeskPup";
+    enum Result { READY, DEFAULT_ICON, DIRECTORY_ONLY }
+
+    private final Path directory,icons;
+
+    PetHome(Path data){
+        Path root=data.toAbsolutePath().normalize();
+        directory=root.resolve("小狗的家");
+        icons=root.resolve("home-icons");
+    }
+
+    Path directory(){return directory;}
+    boolean exists(){return Files.isDirectory(directory,LinkOption.NOFOLLOW_LINKS);}
+
+    Result update(String nickname,FestivalTheme theme,boolean create)throws IOException,InterruptedException{
+        if(create)Files.createDirectories(directory);
+        if(!exists())throw new IOException("找不到小狗的家");
+
+        String label=shortcutName(nickname);
+        byte[] png=HomeIcon.png(theme);
+        Files.createDirectories(icons);
+        Path icon=icons.resolve(theme.homeIcon()+".png");
+        PetUpdates.replace(icon,png);
+        if(OS.startsWith("Windows")){
+            Path ico=icons.resolve(theme.homeIcon()+".ico");
+            PetUpdates.replace(ico,HomeIcon.ico(png));
+            applyWindowsFolderIcon(ico);
+            return nativeResult(windows(label,ico,create));
+        }
+
+        Path desktop;
+        try{desktop=Roaming.directory();}
+        catch(InterruptedException interrupted){throw interrupted;}
+        catch(Exception failure){throw new IOException("无法查找桌面目录",failure);}
+        if(!Files.isDirectory(desktop))return Result.DIRECTORY_ONLY;
+        if(OS.startsWith("Mac"))return macResult(new ProcessBuilder(
+                "/usr/bin/osascript","-l","JavaScript","-e",MAC,desktop.toString(),
+                directory.toString(),icon.toString(),label,create?"yes":"no"));
+        if(OS.equals("Linux")){
+            Path link=desktopSymlink(desktop,directory,label,create);
+            if(link==null)return Result.DIRECTORY_ONLY;
+            return decorateLinux(link,icon)?Result.READY:Result.DEFAULT_ICON;
+        }
+        return Result.DIRECTORY_ONLY;
+    }
+
+    private static Result nativeResult(int status)throws IOException{
+        return switch(status){
+            case 0 -> Result.READY;
+            case 2 -> Result.DIRECTORY_ONLY;
+            case 3 -> Result.DEFAULT_ICON;
+            default -> throw new IOException("系统没能设置桌面快捷方式");
+        };
+    }
+
+    static String shortcutName(String nickname){
+        String safe=nickname.replaceAll("[\\p{Cntrl}<>:\"/\\\\|?*]","_").strip();
+        return (safe.isBlank()?"小狗":safe)+"的家";
+    }
+
+    static Path desktopSymlink(Path desktop,Path directory,String label,boolean create)throws IOException{
+        try(var entries=Files.newDirectoryStream(desktop)){
+            for(Path entry:entries){
+                if(!Files.isSymbolicLink(entry))continue;
+                try{
+                    Path target=desktop.resolve(Files.readSymbolicLink(entry)).normalize();
+                    if(target.equals(directory))return entry;
+                }catch(NoSuchFileException removed){
+                    // The desktop entry may be renamed while the directory is being scanned.
+                }
+            }
+        }
+        if(!create)return null;
+        for(int i=1;i<=100;i++){
+            Path candidate=desktop.resolve(i==1?label:label+" ("+i+")");
+            try{return Files.createSymbolicLink(candidate,directory);}
+            catch(FileAlreadyExistsException occupied){/* Leave the existing item alone. */}
+        }
+        throw new IOException("桌面上已经有太多同名项目");
+    }
+
+    private boolean decorateLinux(Path link,Path icon)throws IOException,InterruptedException{
+        Path settings=directory.resolve(".directory");
+        boolean managed=ownSettings(settings,StandardCharsets.UTF_8,"# "+MANAGED);
+        if(managed){
+            String value=icon.toString().replace("\\","\\\\").replace("\n","\\n");
+            PetUpdates.replace(settings,("# "+MANAGED+"\n[Desktop Entry]\nIcon="+value+"\n")
+                    .getBytes(StandardCharsets.UTF_8));
+        }
+        // Nautilus and desktop extensions can have separate metadata for the link and target.
+        boolean metadataSet=false;
+        for(Path path:new Path[]{directory,link}){
+            try{
+                if(run(new ProcessBuilder("gio","set","-n",path.toString(),"metadata::custom-icon",
+                        icon.toUri().toASCIIString()))==0)metadataSet=true;
+            }
+            catch(IOException unavailable){break;}
+        }
+        return metadataSet || managed && java.util.Arrays.asList(
+                System.getenv().getOrDefault("XDG_CURRENT_DESKTOP","").split(":")).contains("KDE");
+    }
+
+    private void applyWindowsFolderIcon(Path icon)throws IOException{
+        Path settings=directory.resolve("desktop.ini");
+        if(!ownSettings(settings,StandardCharsets.UTF_16,"; "+MANAGED))return;
+        if(Files.exists(settings,LinkOption.NOFOLLOW_LINKS)){
+            Files.setAttribute(settings,"dos:hidden",false);
+            Files.setAttribute(settings,"dos:system",false);
+        }
+        String contents="; "+MANAGED+"\r\n[.ShellClassInfo]\r\nIconResource="+icon+",0\r\n";
+        byte[] body=contents.getBytes(StandardCharsets.UTF_16LE);
+        byte[] file=new byte[body.length+2];
+        file[0]=(byte)0xff;file[1]=(byte)0xfe;
+        System.arraycopy(body,0,file,2,body.length);
+        PetUpdates.replace(settings,file);
+        Files.setAttribute(settings,"dos:hidden",true);
+        Files.setAttribute(settings,"dos:system",true);
+        Files.setAttribute(directory,"dos:readonly",true);
+    }
+
+    private static boolean ownSettings(Path path,java.nio.charset.Charset charset,String marker)throws IOException{
+        if(Files.notExists(path,LinkOption.NOFOLLOW_LINKS))return true;
+        if(!Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS))return false;
+        try(var reader=Files.newBufferedReader(path,charset)){
+            return marker.equals(reader.readLine());
+        }catch(java.nio.charset.CharacterCodingException foreign){
+            return false;
+        }
+    }
+
+    private int windows(String label,Path icon,boolean create)throws IOException,InterruptedException{
+        var process=new ProcessBuilder("powershell.exe","-NoProfile","-NonInteractive","-Command",WINDOWS);
+        process.environment().put("DESKPUP_HOME_TARGET",directory.toString());
+        process.environment().put("DESKPUP_HOME_LABEL",label);
+        process.environment().put("DESKPUP_HOME_ICON",icon.toString());
+        process.environment().put("DESKPUP_HOME_CREATE",create?"yes":"no");
+        return run(process);
+    }
+
+    private static int run(ProcessBuilder builder)throws IOException,InterruptedException{
+        var process=builder.redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                .redirectError(ProcessBuilder.Redirect.DISCARD).start();
+        return await(process);
+    }
+
+    private static Result macResult(ProcessBuilder builder)throws IOException,InterruptedException{
+        var process=builder.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+        if(await(process)!=0)throw new IOException("访达没能设置桌面替身");
+        return switch(new String(process.getInputStream().readAllBytes(),StandardCharsets.UTF_8).strip()){
+            case "ready" -> Result.READY;
+            case "directory" -> Result.DIRECTORY_ONLY;
+            case "default" -> Result.DEFAULT_ICON;
+            default -> throw new IOException("访达返回了未知的替身状态");
+        };
+    }
+
+    private static int await(Process process)throws IOException,InterruptedException{
+        try{
+            if(!process.waitFor(12,TimeUnit.SECONDS))throw new IOException("系统设置图标超时");
+            return process.exitValue();
+        }finally{
+            if(process.isAlive())process.destroyForcibly();
+        }
+    }
+
+    private static final String WINDOWS="""
+        $ErrorActionPreference = 'Stop'
+        $target = $env:DESKPUP_HOME_TARGET
+        $desktop = [Environment]::GetFolderPath('DesktopDirectory')
+        if (!$desktop -or !(Test-Path -LiteralPath $desktop -PathType Container)) { exit 2 }
+        $shell = New-Object -ComObject WScript.Shell
+        $link = $null
+        foreach ($item in Get-ChildItem -LiteralPath $desktop -Filter '*.lnk' -File) {
+            try {
+                $candidate = $shell.CreateShortcut($item.FullName)
+                if ($candidate.TargetPath -eq $target) { $link = $candidate; break }
+            } catch { }
+        }
+        if (!$link) {
+            if ($env:DESKPUP_HOME_CREATE -ne 'yes') { exit 2 }
+            for ($i = 1; $i -le 100; $i++) {
+                $name = $env:DESKPUP_HOME_LABEL
+                if ($i -ne 1) { $name += " ($i)" }
+                $path = Join-Path $desktop ($name + '.lnk')
+                if (!(Test-Path -LiteralPath $path)) { $link = $shell.CreateShortcut($path); break }
+            }
+            if (!$link) { exit 1 }
+            $link.TargetPath = $target
+        }
+        $link.IconLocation = $env:DESKPUP_HOME_ICON + ',0'
+        $link.Save()
+        exit 0
+        """;
+
+    private static final String MAC="""
+        ObjC.import('AppKit');
+        function run(args) {
+            var desktop=args[0], target=args[1], png=args[2], label=args[3];
+            var manager=$.NSFileManager.defaultManager;
+            var files=ObjC.deepUnwrap(manager.contentsOfDirectoryAtPathError(desktop,null));
+            if (!files) throw Error('Desktop directory unavailable');
+            var targetURL=$.NSURL.fileURLWithPath(target);
+            var link=null;
+            for (var i=0;i<files.length;i++) {
+                var path=desktop+'/'+files[i];
+                var url=$.NSURL.fileURLWithPath(path);
+                var isAlias=Ref();
+                if (!url.getResourceValueForKeyError(isAlias,$.NSURLIsAliasFileKey,null)
+                        || !ObjC.unwrap(isAlias[0])) continue;
+                var resolved=$.NSURL.URLByResolvingAliasFileAtURLOptionsError(url,768,null);
+                if (ObjC.unwrap(resolved) && ObjC.unwrap(resolved.path) === target) { link=path; break; }
+            }
+            if (!link && args[4]==='yes') {
+                var bookmark=targetURL.bookmarkDataWithOptionsIncludingResourceValuesForKeysRelativeToURLError(
+                        1024,null,null,null);
+                for (var n=1;n<=100;n++) {
+                    var base=desktop+'/'+label+(n===1?'':' ('+n+')');
+                    if (!manager.fileExistsAtPath(base) && !manager.fileExistsAtPath(base+'.alias')) {
+                        link=base+'.alias';
+                        if (!$.NSURL.writeBookmarkDataToURLOptionsError(
+                                  bookmark,$.NSURL.fileURLWithPath(link),0,null)) throw Error('Alias creation failed');
+                        break;
+                    }
+                }
+                if (!link) throw Error('No free alias name');
+            }
+            var workspace=$.NSWorkspace.sharedWorkspace;
+            var image=$.NSImage.alloc.initWithContentsOfFile(png);
+            var folderIcon=workspace.setIconForFileOptions(image,target,0);
+            var linkIcon=link && workspace.setIconForFileOptions(image,link,0);
+            return !link?'directory':folderIcon && linkIcon?'ready':'default';
+        }
+        """;
+}

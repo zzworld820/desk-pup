@@ -35,6 +35,16 @@ final class PetMenu extends JPopupMenu {
         meters.add(meter(Metric.MOOD,pet.mood));
         meters.add(meter(Metric.ENERGY,pet.energy));
         status.add(meters,BorderLayout.CENTER);
+        boolean hasHome=pet.hasHome();
+        JButton home=new JButton(hasHome?"打开小狗的家":"给小狗建个家");
+        home.setForeground(Adoption.ink);
+        home.setBackground(Adoption.paper);
+        home.addActionListener(e->{
+            MenuSelectionManager.defaultManager().clearSelectedPath();
+            if(hasHome)pet.openHome();
+            else pet.createHome();
+        });
+        status.add(home,BorderLayout.SOUTH);
         add(status);
 
         add(Box.createVerticalStrut(5));
@@ -45,6 +55,7 @@ final class PetMenu extends JPopupMenu {
         settings.setBorder(new EmptyBorder(7,10,7,10));
         settings.getPopupMenu().setBackground(Adoption.paper);
         settings.add(item("喂食说明",pet::feed));
+        if(hasHome)settings.add(item("修复小狗家的桌面快捷方式",pet::createHome));
         settings.add(item(pet.weather.enabled?"关闭定位与天气":"开启定位与天气（IP 估算城市）",()->{pet.weather.toggle();pet.save();}));
         PetNetwork net=pet.services.network;
         if(net!=null){
