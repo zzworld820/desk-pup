@@ -85,6 +85,12 @@ public class Pup {
     int meals(){return today().equals(data.getProperty("mealDay"))?num("mealCount",0):0;}
     boolean shouldForage(){return meals()==0 && minutes-num("lastMealMinute",0)>=1440 && !today().equals(data.getProperty("forageDay"));}
     void acceptFile(String name,long size){
+        acceptMeal(Cuisine.from(name),6+(int)(2*Math.log1p(size/1024.0)));
+    }
+    void acceptFolder(){
+        acceptMeal(Cuisine.FOLDER,12);
+    }
+    private void acceptMeal(Cuisine meal,int portion){
         int count=meals()+1;
         data.setProperty("mealDay",today());data.setProperty("mealCount",""+count);
         data.setProperty("lastMealMinute",""+minutes);
@@ -92,8 +98,7 @@ public class Pup {
         if(roaming!=null)roaming.target=null;
         if(count>=8 || food>=120)act("摇头拒餐",line("mealFull"),4);
         else{
-            food=Math.min(120,food+6+(int)(2*Math.log1p(size/1024.0)));
-            var meal=Cuisine.from(name);
+            food=Math.min(120,food+portion);
             data.setProperty("lastDish",meal.dish());
             String key="mealMemory."+meal.category();
             switch(data.getProperty(key,"0")){
@@ -436,6 +441,7 @@ public class Pup {
         if(services.network!=null){refreshStyle();services.network.start();}
         services.startDebug();
     }
+    int appliedStyleVersion;
     void refreshStyle(){
         var b=services.network.updates.get(PetUpdates.Kind.STYLE);
         if(b==null)return;
@@ -443,7 +449,8 @@ public class Pup {
             Properties styled=new Properties();
             styled.putAll(packs.stream().filter(x->x.getProperty("id").equals(pack.getProperty("id"))).findFirst().orElseThrow());
             styled.putAll(PetUpdates.style(b.payload()));
-            dog=new Dog(styled);pack=styled;services.network.updateAppearance();canvas.repaint();
+            dog=new Dog(styled);pack=styled;appliedStyleVersion=b.version();
+            services.network.updateAppearance();canvas.repaint();
         } catch(IOException invalid){say("这件新衣暂时穿不了。");}
     }
     boolean upgrading;
@@ -562,7 +569,7 @@ public class Pup {
         mood=Math.min(100,mood+5);
         return true;
     }
-    void feed(){say("拖入一个文件喂我，它会进回收站。");}
+    void feed(){say("拖入一个文件或文件夹喂我，它会进回收站。");}
     private void updateEnergy(){
         if(ticks%60==0 && minutes%5==0)energy=Math.max(0,energy-1);
         if(ticks%4==0 && (action.equals("打盹") || action.equals("晒太阳"))){

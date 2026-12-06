@@ -20,7 +20,13 @@ public class NetworkTest {
     }
     static void dropUpdates() throws Exception {
         Pup p=pet();
-        var drop=new FileMeal(p);
+        var drop=new FileMeal(p){
+            @Override boolean moveToTrash(java.io.File file)throws java.io.IOException{
+                Files.move(file.toPath(),Pup.home.resolve("trash").resolve(file.getName()));
+                return true;
+            }
+        };
+        Files.createDirectory(Pup.home.resolve("trash"));
         var updates=p.services.network.updates;
         Path style=Pup.home.resolve("形象.PUP");
         Path app=Pup.home.resolve("新本领.pup");
@@ -37,13 +43,21 @@ public class NetworkTest {
         check(updates.version(PetUpdates.Kind.STYLE)==0,"接受了篡改的形象包");
         verifyDrop(drop,style,"换好新衣服");
         check("classic".equals(p.pack.getProperty("art")),"拖入形象后没有应用");
-        verifyDrop(drop,style,"版本更旧");
+        check(Arrays.equals(original,Files.readAllBytes(style)),"首次换装应保留原包");
+        verifyDrop(drop,updates.file(PetUpdates.Kind.STYLE),"留着备用");
+        verifyDrop(drop,style,"升级布丁");
+        check(!Files.exists(style) && Files.exists(Pup.home.resolve("trash").resolve(style.getFileName())),
+              "再次拖入已生效的形象包应移入回收站");
         verifyDrop(drop,app,"右键确认");
         check(updates.version(PetUpdates.Kind.APP)==NEXT,"未暂存拖入的功能包");
         check(!Files.exists(updates.dir.resolve("active.pup")),"功能包在确认前被启动");
-        check(Arrays.equals(original,Files.readAllBytes(style)) && Files.isRegularFile(app)
-              && Files.isRegularFile(installer) && Files.isRegularFile(corrupt),"原包未保留");
-        check(p.meals()==0,"更新包被计作喂食");
+        verifyDrop(drop,app,"已暂存");
+        check(Files.isRegularFile(app) && Files.isRegularFile(installer) && Files.isRegularFile(corrupt),"原包未保留");
+        check(p.meals()==1,"待重启的更新包被计作喂食");
+        updates.active=NEXT;
+        verifyDrop(drop,app,"升级布丁");
+        check(p.meals()==2 && !Files.exists(app) && Files.exists(Pup.home.resolve("trash").resolve(app.getFileName())),
+              "再次拖入已生效的功能包应移入回收站");
     }
 
     static void verifyDrop(FileMeal handler,Path file,String response) throws Exception {

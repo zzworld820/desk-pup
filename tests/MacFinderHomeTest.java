@@ -18,6 +18,10 @@ public class MacFinderHomeTest {
         checkContained(before,0,0);
         checkContained(before,1,1);
 
+        var oversized=MacFinderHome.walkingArea(new Rectangle(100,70,1100,720),160,List.of(screen));
+        check(oversized.x+oversized.width<=100+160+624 && oversized.y+oversized.height<=70+52+416,
+                "the dog should stay within the artwork when Finder has extra space");
+
         var resized=MacFinderHome.walkingArea(new Rectangle(100,70,520,420),160,List.of(screen));
         check(resized.width<before.width && resized.height<before.height,
                 "shrinking the window should reduce the floor");
@@ -41,13 +45,26 @@ public class MacFinderHomeTest {
         try(var artwork=MacFinderHome.class.getResourceAsStream("/finder-home.jpg")){
             check(artwork!=null && ImageIO.read(artwork).getWidth()==624,"packaged Finder background");
         }
-        var home=Files.createTempDirectory("deskpup-room-test-");
+        var data=Files.createTempDirectory("deskpup-room-test-");
+        var home=Files.createDirectory(data.resolve("小狗的家"));
         var installed=MacFinderHome.installArtwork(home);
-        check(installed.equals(home.resolve(".desk-pup-room/finder-home.jpg")) &&
-                ImageIO.read(installed.toFile()).getWidth()==624,"persistent folder-local Finder background");
+        check(installed.equals(data.resolve("home-artwork/finder-home.jpg")) &&
+                ImageIO.read(installed.toFile()).getWidth()==624,"Finder background should live outside the room");
+        var legacy=Files.createDirectory(home.resolve(".desk-pup-room"));
+        Files.copy(installed,legacy.resolve("finder-home.jpg"));
+        MacFinderHome.removeLegacyArtwork(home,installed);
+        check(!Files.exists(legacy),"remove the legacy folder when it only contains generated artwork");
+        Files.createDirectory(legacy);
+        Files.copy(installed,legacy.resolve("finder-home.jpg"));
+        var note=Files.writeString(legacy.resolve("留言.txt"),"留在家里");
+        MacFinderHome.removeLegacyArtwork(home,installed);
+        check(Files.readString(note).equals("留在家里"),"keep personal files during artwork migration");
+        Files.delete(note);
+        Files.delete(legacy);
         Files.delete(installed);
         Files.delete(installed.getParent());
         Files.delete(home);
+        Files.delete(data);
         check(MacFinderHome.class.getResource("/finder-home.applescript")!=null,"packaged Finder helper");
         System.out.println("MacFinderHomeTest passed");
     }

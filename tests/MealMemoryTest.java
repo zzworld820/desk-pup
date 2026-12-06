@@ -34,6 +34,15 @@ public class MealMemoryTest {
         reopened.acceptFile("new.txt",1024);
         check(reopened.action.equals("闻闻食物"),"a new category should start with a sniff");
 
+        Pup folderPet=pet(pack);
+        folderPet.food=20;
+        folderPet.acceptFolder();
+        check(folderPet.food==32 && folderPet.meals()==1,"a folder should count as one fixed-size meal");
+        check("什锦火锅".equals(folderPet.data.getProperty("lastDish")),"a folder should have its own dish");
+        check(folderPet.continueMeal(folderPet.until) && folderPet.action.equals("干饭"),"a folder should play the eating animation");
+        folderPet.acceptFolder();
+        check(folderPet.action.equals("摇尾巴等饭"),"folders should share meal memory");
+
         reopened.food=120;
         reopened.acceptFile("full.png",1024);
         check(reopened.action.equals("摇头拒餐"),"a full pet should refuse food");

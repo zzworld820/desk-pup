@@ -2,6 +2,7 @@ import com.sun.jna.Library;
 import com.sun.jna.Native;
 import java.awt.Color;
 import java.awt.Desktop;
+import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GraphicsDevice;
@@ -10,8 +11,6 @@ import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.desktop.AppReopenedListener;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -19,6 +18,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JWindow;
 import javax.swing.SwingUtilities;
@@ -26,6 +26,7 @@ import javax.swing.SwingWorker;
 
 final class MacFinderHome {
     static final int WIDTH=104, HEIGHT=116;
+    private static final int ROOM_WIDTH=624, ROOM_HEIGHT=416, TOOLBAR_HEIGHT=52;
     private static final long WALK_IN=TimeUnit.MILLISECONDS.toNanos(1050);
     private static final long POLL_INTERVAL=TimeUnit.MILLISECONDS.toNanos(450);
     private static final long RETRY_INTERVAL=TimeUnit.SECONDS.toNanos(3);
@@ -79,7 +80,13 @@ final class MacFinderHome {
         pet.act("歪头","我去开小屋的门。",3);
         var enter=new SwingWorker<FinderBounds,Void>(){
             @Override protected FinderBounds doInBackground()throws Exception{
-                return readFinder("enter",installArtwork(directory),45);
+                Path artwork=installArtwork(directory);
+                FinderBounds room=readFinder("enter",artwork,45);
+                if(room!=null && room.decorApplied()){
+                    try{removeLegacyArtwork(directory,artwork);}
+                    catch(IOException failure){System.err.println("清理旧小屋背景："+failure);}
+                }
+                return room;
             }
             @Override protected void done(){
                 if(state!=State.PREPARING || probe!=this)return;
@@ -263,20 +270,17 @@ final class MacFinderHome {
                 pet.dog.draw(animal,now<walkUntil?"散步":"打盹",
                         (now-roomSince)/1e9,direction,null,null,(FestivalTheme)getClientProperty("festival"));
                 animal.dispose();
-                g.setColor(new Color(250,241,219,230));
-                g.fillRoundRect(25,94,54,20,14,14);
-                g.setColor(Dog.ink);
-                String label="出来";
-                g.drawString(label,(WIDTH-g.getFontMetrics().stringWidth(label))/2,109);
                 g.dispose();
             }
         };
-        painter.setName("叫小狗出来");
-        painter.addMouseListener(new MouseAdapter(){
-            @Override public void mousePressed(MouseEvent e){
-                if(SwingUtilities.isLeftMouseButton(e) && e.getY()>=94 && e.getX()>=25 && e.getX()<=79)comeOut();
-            }
-        });
+        painter.setLayout(null);
+        JButton exit=new JButton("出来");
+        exit.setFont(new Font(Font.DIALOG,Font.PLAIN,12));
+        exit.setFocusable(false);
+        exit.setToolTipText("叫小狗出来");
+        exit.addActionListener(event->comeOut());
+        exit.setBounds(17,91,70,24);
+        painter.add(exit);
         sprite.setContentPane(painter);
         sprite.setSize(WIDTH,HEIGHT);
     }
@@ -292,7 +296,7 @@ final class MacFinderHome {
     }
 
     static Path installArtwork(Path directory)throws IOException{
-        Path decorations=Files.createDirectories(directory.resolve(".desk-pup-room"));
+        Path decorations=Files.createDirectories(directory.toAbsolutePath().getParent().resolve("home-artwork"));
         if(!Files.isDirectory(decorations,java.nio.file.LinkOption.NOFOLLOW_LINKS))
             throw new IOException("小屋背景目录无效");
         Path artwork=decorations.resolve("finder-home.jpg");
@@ -300,8 +304,19 @@ final class MacFinderHome {
         return artwork;
     }
 
+    static void removeLegacyArtwork(Path directory,Path artwork)throws IOException{
+        Path legacy=directory.resolve(".desk-pup-room");
+        if(!Files.isDirectory(legacy,java.nio.file.LinkOption.NOFOLLOW_LINKS))return;
+        Path picture=legacy.resolve("finder-home.jpg");
+        if(Files.isRegularFile(picture,java.nio.file.LinkOption.NOFOLLOW_LINKS) && Files.mismatch(picture,artwork)==-1)
+            Files.deleteIfExists(picture);
+        try{Files.deleteIfExists(legacy);}
+        catch(java.nio.file.DirectoryNotEmptyException occupied){/* Keep any other files in the old folder. */}
+    }
+
     private FinderBounds readFinder(String request,Path artwork,int timeout)throws IOException,InterruptedException{
-        var builder=new ProcessBuilder("/usr/bin/osascript","-",directory.toString(),request);
+        var builder=new ProcessBuilder("/usr/bin/osascript","-",directory.toString(),request,
+                Integer.toString(ROOM_WIDTH),Integer.toString(ROOM_HEIGHT),Integer.toString(TOOLBAR_HEIGHT));
         if(artwork!=null)builder.command().add(artwork.toString());
         var process=builder.redirectErrorStream(true).start();
         try{
@@ -341,8 +356,10 @@ final class MacFinderHome {
 
     static Rectangle walkingArea(Rectangle frame,int sidebar,List<Rectangle> screens){
         int left=Math.min(sidebar,frame.width)+10;
-        int top=Math.max(68,frame.height/3);
-        var room=new Rectangle(frame.x+left,frame.y+top,frame.width-left-12,frame.height-top-28);
+        int width=Math.min(ROOM_WIDTH,frame.width-Math.min(sidebar,frame.width));
+        int height=Math.min(ROOM_HEIGHT,frame.height-TOOLBAR_HEIGHT);
+        int top=TOOLBAR_HEIGHT+Math.max(0,height/3);
+        var room=new Rectangle(frame.x+left,frame.y+top,width-22,TOOLBAR_HEIGHT+height-top-28);
         Rectangle best=null;
         for(Rectangle screen:screens){
             Rectangle visible=room.intersection(screen);

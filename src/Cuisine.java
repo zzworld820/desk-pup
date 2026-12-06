@@ -3,6 +3,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 record Cuisine(String category,String dish,String pose,String line){
+    static final Cuisine FOLDER=new Cuisine("folder","什锦火锅","干饭","热腾腾的一锅，开吃啦！");
     private static final Cuisine DEFAULT=new Cuisine("other","家常杂粮饭","干饭","尝尝这份家常饭。");
     private static final Map<String,Cuisine> menu=new HashMap<>();
     static{
