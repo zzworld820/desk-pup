@@ -26,6 +26,7 @@ public class Pup {
     private SantaSleigh sleigh;
     private FestivalTheme festival=FestivalTheme.NONE;
     private final PetHome petHome=new PetHome(home);
+    private MacFinderHome finderHome;
     private FestivalTheme requestedHomeTheme;
     private boolean updatingHome;
     private int nextHomeRepair;
@@ -147,6 +148,10 @@ public class Pup {
     }
 
     boolean hasHome(){return petHome.exists();}
+
+    boolean canGoHome(){return finderHome!=null && hasHome();}
+
+    void goHome(){if(finderHome!=null)finderHome.goHome();}
 
     void createHome(){updateHome(true,true);}
 
@@ -401,8 +406,16 @@ public class Pup {
         roaming=new Roaming(this);
         ballGame=new BallGame(this);
         sleigh=new SantaSleigh(new Random());
+        if(MacFinderHome.supported()){
+            finderHome=new MacFinderHome(this,petHome.directory());
+            finderHome.registerDock();
+        }
         new javax.swing.Timer(40,e->{
             long now=System.nanoTime();
+            if(finderHome!=null && finderHome.step(now,festival)){
+                sleigh.step(this,now,false,false);
+                return;
+            }
             if(drag.active()){
                 Point destination=roaming.clamp(drag.destination());
                 frame.setLocation(roaming.clamp(drag.step(now,destination)));
@@ -508,6 +521,7 @@ public class Pup {
         float opacity=1f;
         if(upgrading)opacity=(float)Math.max(0,Math.min(1,(1.7-(System.nanoTime()-leavingAt)/1e9)/.8));
         else if(Boolean.getBoolean("desk.wait.lock"))opacity=(float)Math.min(1,(System.nanoTime()-started)/8e8);
+        if(finderHome!=null)opacity*=finderHome.desktopOpacity(System.nanoTime());
         g.setComposite(AlphaComposite.SrcOver.derive(opacity));
         long now=System.nanoTime();
         double elapsed=(now-started)/1e9;
@@ -567,7 +581,7 @@ public class Pup {
             mood+=Integer.compare(target,mood);
             save();
         }
-        if(ballGame.active()||moments.active()||drag.active()||upgrading)return;
+        if(ballGame.active()||moments.active()||drag.active()||upgrading || finderHome!=null && finderHome.active())return;
         if(continueMeal(System.currentTimeMillis()))return;
         boolean resting=roaming.owner.busy && System.currentTimeMillis()-touched>6000;
         if(!hasHome && !updatingHome && !roaming.owner.busy && !showSpeech() && ticks>=nextHomeReminder

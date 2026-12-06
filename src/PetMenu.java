@@ -44,7 +44,20 @@ final class PetMenu extends JPopupMenu {
             if(hasHome)pet.openHome();
             else pet.createHome();
         });
-        status.add(home,BorderLayout.SOUTH);
+        JPanel homeActions=new JPanel(new GridLayout(1,0,5,0));
+        homeActions.setOpaque(false);
+        homeActions.add(home);
+        if(pet.canGoHome()){
+            JButton goHome=new JButton("回家");
+            goHome.setForeground(Adoption.ink);
+            goHome.setBackground(Adoption.paper);
+            goHome.addActionListener(e->{
+                MenuSelectionManager.defaultManager().clearSelectedPath();
+                pet.goHome();
+            });
+            homeActions.add(goHome);
+        }
+        status.add(homeActions,BorderLayout.SOUTH);
         add(status);
 
         add(Box.createVerticalStrut(5));
