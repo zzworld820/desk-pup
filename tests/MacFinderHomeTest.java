@@ -1,6 +1,7 @@
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.List;
 import javax.imageio.ImageIO;
 
@@ -8,7 +9,10 @@ public class MacFinderHomeTest {
     public static void main(String[] args)throws Exception{
         var screen=new Rectangle(0,25,1250,850);
         var second=new Rectangle(-1050,25,1050,780);
-        var snapshot=MacFinderHome.FinderBounds.parse("100,70,900,630,160");
+        var snapshot=MacFinderHome.FinderBounds.parse("100,70,900,630,160,applied");
+        check(snapshot.decorApplied(),"Finder background read-back");
+        check(!MacFinderHome.FinderBounds.parse("100,70,900,630,160,unconfirmed").decorApplied(),
+                "a valid room rectangle does not confirm the artwork");
         var before=MacFinderHome.walkingArea(snapshot.frame(),snapshot.sidebar(),List.of(screen));
         check(before.x>=260,"floor should exclude the sidebar");
         checkContained(before,0,0);
@@ -30,13 +34,20 @@ public class MacFinderHomeTest {
         checkContained(crossing,1,1);
         check(MacFinderHome.FinderBounds.parse("")==null,"closed or unfocused Finder should give no floor");
         try{
-            MacFinderHome.FinderBounds.parse("9,9,5,1,10");
+            MacFinderHome.FinderBounds.parse("9,9,5,1,10,not-checked");
             throw new AssertionError("negative window dimensions should fail");
         }catch(IOException expected){}
 
         try(var artwork=MacFinderHome.class.getResourceAsStream("/finder-home.jpg")){
             check(artwork!=null && ImageIO.read(artwork).getWidth()==624,"packaged Finder background");
         }
+        var home=Files.createTempDirectory("deskpup-room-test-");
+        var installed=MacFinderHome.installArtwork(home);
+        check(installed.equals(home.resolve(".desk-pup-room/finder-home.jpg")) &&
+                ImageIO.read(installed.toFile()).getWidth()==624,"persistent folder-local Finder background");
+        Files.delete(installed);
+        Files.delete(installed.getParent());
+        Files.delete(home);
         check(MacFinderHome.class.getResource("/finder-home.applescript")!=null,"packaged Finder helper");
         System.out.println("MacFinderHomeTest passed");
     }

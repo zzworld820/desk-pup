@@ -2,12 +2,12 @@ on run argv
     set roomPath to item 1 of argv
     set requestKind to item 2 of argv
     set roomAlias to (POSIX file roomPath) as alias
+    set decorState to "not-checked"
     with timeout of 20 seconds
         tell application "Finder"
             if requestKind is "enter" then
                 set picturePath to item 3 of argv
                 set pictureAlias to (POSIX file picturePath) as alias
-                set pictureLocation to pictureAlias as text
                 open roomAlias
                 activate
                 if (count of Finder windows) is 0 then error "小屋窗口没有打开。"
@@ -15,7 +15,7 @@ on run argv
                 if ((target of roomWindow) as alias) is not roomAlias then error "访达没有打开小屋。"
                 if collapsed of roomWindow then set collapsed of roomWindow to false
                 set current view of roomWindow to icon view
-                set background picture of icon view options of roomWindow to file pictureLocation
+                set decorState to my decorateRoom(roomAlias, roomWindow, pictureAlias)
             else
                 if not frontmost then return ""
                 if (count of Finder windows) is 0 then return ""
@@ -35,5 +35,30 @@ on run argv
         end tell
     end timeout
     set {leftEdge, topEdge, rightEdge, bottomEdge} to roomBounds
-    return (leftEdge as text) & "," & (topEdge as text) & "," & (rightEdge as text) & "," & (bottomEdge as text) & "," & (sideWidth as text)
+    return (leftEdge as text) & "," & (topEdge as text) & "," & (rightEdge as text) & "," & (bottomEdge as text) & "," & (sideWidth as text) & "," & decorState
 end run
+
+on decorateRoom(roomAlias, roomWindow, pictureAlias)
+    tell application "Finder"
+        try
+            set background picture of icon view options of roomWindow to file ".desk-pup-room:finder-home.jpg" of roomAlias
+        on error
+            try
+                set background picture of icon view options of roomWindow to pictureAlias
+            on error
+                return "unconfirmed"
+            end try
+        end try
+        try
+            update roomAlias
+        end try
+        try
+            -- Rebuild the icon view in this window so a previously open view reloads its artwork.
+            set current view of roomWindow to list view
+            set current view of roomWindow to icon view
+            set shownPicture to (background picture of icon view options of roomWindow) as alias
+            if (shownPicture as text) is (pictureAlias as text) then return "applied"
+        end try
+    end tell
+    return "unconfirmed"
+end decorateRoom

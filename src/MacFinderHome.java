@@ -79,9 +79,7 @@ final class MacFinderHome {
         pet.act("歪头","我去开小屋的门。",3);
         var enter=new SwingWorker<FinderBounds,Void>(){
             @Override protected FinderBounds doInBackground()throws Exception{
-                Path homeArtwork=directory.resolveSibling("finder-home.jpg");
-                copyResource("/finder-home.jpg",homeArtwork);
-                return readFinder("enter",homeArtwork,45);
+                return readFinder("enter",installArtwork(directory),45);
             }
             @Override protected void done(){
                 if(state!=State.PREPARING || probe!=this)return;
@@ -95,7 +93,7 @@ final class MacFinderHome {
                     if(doorPosition.distance(desktopPosition)<24)
                         doorPosition=pet.roaming.clamp(new Point(desktopPosition.x-65,desktopPosition.y));
                     pet.look=Integer.compare(doorPosition.x,desktopPosition.x);
-                    pet.act("散步","我先回家啦。",3);
+                    pet.act("散步",measured.decorApplied()?"我先回家啦。":"访达没确认小屋背景。",3);
                     departure=System.nanoTime();
                     state=State.LEAVING;
                 }catch(InterruptedException interrupted){
@@ -293,6 +291,15 @@ final class MacFinderHome {
         }
     }
 
+    static Path installArtwork(Path directory)throws IOException{
+        Path decorations=Files.createDirectories(directory.resolve(".desk-pup-room"));
+        if(!Files.isDirectory(decorations,java.nio.file.LinkOption.NOFOLLOW_LINKS))
+            throw new IOException("小屋背景目录无效");
+        Path artwork=decorations.resolve("finder-home.jpg");
+        copyResource("/finder-home.jpg",artwork);
+        return artwork;
+    }
+
     private FinderBounds readFinder(String request,Path artwork,int timeout)throws IOException,InterruptedException{
         var builder=new ProcessBuilder("/usr/bin/osascript","-",directory.toString(),request);
         if(artwork!=null)builder.command().add(artwork.toString());
@@ -312,17 +319,22 @@ final class MacFinderHome {
         }
     }
 
-    record FinderBounds(Rectangle frame,int sidebar){
+    record FinderBounds(Rectangle frame,int sidebar,boolean decorApplied){
         static FinderBounds parse(String text)throws IOException{
             if(text.isEmpty())return null;
             String[] coordinates=text.split(",");
             try{
-                if(coordinates.length!=5)throw new IllegalArgumentException();
+                if(coordinates.length!=6)throw new IllegalArgumentException();
                 int left=Integer.parseInt(coordinates[0]),top=Integer.parseInt(coordinates[1]);
                 int right=Integer.parseInt(coordinates[2]),bottom=Integer.parseInt(coordinates[3]);
                 int sidebar=Integer.parseInt(coordinates[4]);
                 if(right<=left || bottom<=top || sidebar<0)throw new IllegalArgumentException();
-                return new FinderBounds(new Rectangle(left,top,right-left,bottom-top),sidebar);
+                boolean decorApplied=switch(coordinates[5]){
+                    case "applied" -> true;
+                    case "unconfirmed","not-checked" -> false;
+                    default -> throw new IllegalArgumentException();
+                };
+                return new FinderBounds(new Rectangle(left,top,right-left,bottom-top),sidebar,decorApplied);
             }catch(IllegalArgumentException invalid){throw new IOException("访达返回了无效的小屋边界",invalid);}
         }
     }
