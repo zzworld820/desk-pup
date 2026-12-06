@@ -28,6 +28,7 @@ public class Pup {
     private final PetHome petHome=new PetHome(home);
     private FestivalTheme requestedHomeTheme;
     private boolean updatingHome;
+    private int nextHomeRepair;
     private int nextHomeReminder=180;
     final Weather weather=new Weather();
     String title,uid; long touched=System.currentTimeMillis();
@@ -147,7 +148,13 @@ public class Pup {
 
     boolean hasHome(){return petHome.exists();}
 
-    void createHome(){updateHome(true);}
+    void createHome(){updateHome(true,true);}
+
+    void maintainHome(boolean homeExists){
+        if(!homeExists || upgrading || updatingHome)return;
+        boolean pending=!Boolean.parseBoolean(data.getProperty("homeShortcutReady"));
+        if(pending ? ticks>=nextHomeRepair : requestedHomeTheme!=festival)updateHome(pending,false);
+    }
 
     void openHome(){
         try{
@@ -162,9 +169,13 @@ public class Pup {
         }
     }
 
-    private void updateHome(boolean create){
+    private void updateHome(boolean create,boolean userRequested){
         if(updatingHome)return;
         updatingHome=true;
+        if(create){
+            nextHomeRepair=ticks+5*60;
+            data.remove("homeShortcutReady");
+        }
         FestivalTheme theme=festival;
         requestedHomeTheme=theme;
         new SwingWorker<PetHome.Result,Void>(){
@@ -174,16 +185,22 @@ public class Pup {
             @Override protected void done(){
                 try{
                     var result=get();
-                    if(create)say(switch(result){
+                    if(create && result!=PetHome.Result.DIRECTORY_ONLY){
+                        data.setProperty("homeShortcutReady","true");
+                        save();
+                    }
+                    if(userRequested || create && result!=PetHome.Result.DIRECTORY_ONLY && !showSpeech())say(switch(result){
                         case READY -> "我有家啦，门牌就在桌面！";
-                        case DEFAULT_ICON -> "家建好啦，屋标暂时换不了。";
+                        case DEFAULT_ICON -> "桌面门牌已建好，先用普通图标。";
                         case DIRECTORY_ONLY -> "家建好啦，在状态里打开吧。";
                     });
                 }catch(InterruptedException interrupted){
                     Thread.currentThread().interrupt();
                 }catch(java.util.concurrent.ExecutionException failure){
-                    System.err.println("小狗的家："+failure.getCause());
-                    if(create)say(hasHome()?"家在，桌面门牌暂时没建好。":"暂时没能建好小屋。");
+                    Throwable cause=failure.getCause();
+                    System.err.println("小狗的家："+cause);
+                    if(userRequested)say(cause instanceof AccessDeniedException?"桌面写入失败，请检查权限。"
+                            :hasHome()?"家在，桌面门牌暂时没建好。":"暂时没能建好小屋。");
                 }finally{
                     updatingHome=false;
                 }
@@ -540,7 +557,7 @@ public class Pup {
     }
     void tick(){festival=FestivalTheme.forDate(java.time.LocalDate.now());ticks++;roaming.second();if(ticks%1200==0)weather.refresh();
         boolean hasHome=hasHome();
-        if(hasHome && requestedHomeTheme!=festival && !upgrading)updateHome(false);
+        maintainHome(hasHome);
         boolean minuteElapsed=ticks%60==0;
         if(minuteElapsed)minutes++;
         updateEnergy();

@@ -2,6 +2,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.Properties;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 
 /** Run on Linux with XDG_CONFIG_HOME pointing at an isolated desktop directory configuration. */
 public class PetHomeTest {
@@ -41,7 +46,50 @@ public class PetHomeTest {
                 "automatic refresh should respect a removed shortcut");
         home.update("馒头",ordinary,true);
         check(Files.isSameFile(link,home.directory()),"repair should restore the shortcut");
+
+        Path plainData=Files.createTempDirectory(desktop.getParent(),"pet-plain-");
+        Files.writeString(plainData.resolve("home-icons"),"icon directory unavailable");
+        var plainHome=new PetHome(plainData);
+        check(plainHome.update("普通小狗",ordinary,true)==PetHome.Result.DEFAULT_ICON
+                && Files.isSameFile(desktop.resolve("普通小狗的家"),plainHome.directory()),
+                "icon failure should leave a usable shortcut");
+
+        checkStartupRepair(desktop);
         System.out.println("PetHomeTest passed");
+    }
+
+    private static void checkStartupRepair(Path desktop)throws Exception{
+        Path oldData=Files.createTempDirectory(desktop.getParent(),"pet-before-upgrade-");
+        System.setProperty("desk.home",oldData.toString());
+        var migrated=new CompletableFuture<Void>();
+        SwingUtilities.invokeAndWait(()->{
+            var pet=new Pup();
+            pet.title="升级小狗";
+            pet.uid="test";
+            pet.pack=new Properties();
+            pet.pack.setProperty("id","mantou");
+            pet.maintainHome(pet.hasHome());
+            check(!pet.hasHome(),"startup should not adopt a home before the owner asks");
+            try{
+                Files.createDirectory(oldData.resolve("小狗的家"));
+            }catch(java.io.IOException failure){
+                throw new java.io.UncheckedIOException(failure);
+            }
+            pet.maintainHome(pet.hasHome());
+            long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(10);
+            new Timer(25,event->{
+                if("true".equals(pet.data.getProperty("homeShortcutReady")))migrated.complete(null);
+                else if(System.nanoTime()>=deadline)migrated.completeExceptionally(
+                        new AssertionError("startup did not repair the missing shortcut"));
+                if(migrated.isDone())((Timer)event.getSource()).stop();
+            }).start();
+        });
+        migrated.get(12,TimeUnit.SECONDS);
+        check(Files.isSameFile(desktop.resolve("升级小狗的家"),oldData.resolve("小狗的家")),
+                "first launch after upgrade should create the old home's missing shortcut");
+        var saved=new Properties();
+        try(var reader=Files.newBufferedReader(oldData.resolve("life.properties"))){saved.load(reader);}
+        check("true".equals(saved.getProperty("homeShortcutReady")),"successful repair should persist");
     }
 
     private static void check(boolean condition,String message){

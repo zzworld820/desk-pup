@@ -24,31 +24,76 @@ final class PetHome {
         if(!exists())throw new IOException("找不到小狗的家");
 
         String label=shortcutName(nickname);
-        byte[] png=HomeIcon.png(theme);
-        Files.createDirectories(icons);
-        Path icon=icons.resolve(theme.homeIcon()+".png");
-        PetUpdates.replace(icon,png);
+        Path icon=prepareIcon(theme);
         if(OS.startsWith("Windows")){
-            Path ico=icons.resolve(theme.homeIcon()+".ico");
-            PetUpdates.replace(ico,HomeIcon.ico(png));
-            applyWindowsFolderIcon(ico);
-            return nativeResult(windows(label,ico,create));
+            Result result=nativeResult(windows(label,icon,create));
+            if(icon!=null)try{applyWindowsFolderIcon(icon);}
+            catch(IOException failure){reportIconFailure(failure);}
+            return result;
         }
 
         Path desktop;
         try{desktop=Roaming.directory();}
         catch(InterruptedException interrupted){throw interrupted;}
         catch(Exception failure){throw new IOException("无法查找桌面目录",failure);}
-        if(!Files.isDirectory(desktop))return Result.DIRECTORY_ONLY;
-        if(OS.startsWith("Mac"))return macResult(new ProcessBuilder(
-                "/usr/bin/osascript","-l","JavaScript","-e",MAC,desktop.toString(),
-                directory.toString(),icon.toString(),label,create?"yes":"no"));
+        try{
+            if(!Files.readAttributes(desktop,java.nio.file.attribute.BasicFileAttributes.class).isDirectory())
+                return Result.DIRECTORY_ONLY;
+        }catch(NoSuchFileException missing){
+            return Result.DIRECTORY_ONLY;
+        }
+        if(OS.startsWith("Mac"))return updateMac(desktop,label,icon,create);
         if(OS.equals("Linux")){
             Path link=desktopSymlink(desktop,directory,label,create);
             if(link==null)return Result.DIRECTORY_ONLY;
-            return decorateLinux(link,icon)?Result.READY:Result.DEFAULT_ICON;
+            if(icon!=null)try{
+                if(decorateLinux(link,icon))return Result.READY;
+            }catch(IOException failure){reportIconFailure(failure);}
+            return Result.DEFAULT_ICON;
         }
         return Result.DIRECTORY_ONLY;
+    }
+
+    private Path prepareIcon(FestivalTheme theme){
+        try{
+            byte[] png=HomeIcon.png(theme);
+            Files.createDirectories(icons);
+            boolean windows=OS.startsWith("Windows");
+            Path icon=icons.resolve(theme.homeIcon()+(windows?".ico":".png"));
+            PetUpdates.replace(icon,windows?HomeIcon.ico(png):png);
+            return icon;
+        }catch(IOException failure){
+            reportIconFailure(failure);
+            return null;
+        }
+    }
+
+    private static void reportIconFailure(IOException failure){
+        System.err.println("小狗家的图标："+failure.getMessage());
+    }
+
+    private Result updateMac(Path desktop,String label,Path icon,boolean create)throws IOException,InterruptedException{
+        Path link=desktopSymlink(desktop,directory,label,false);
+        if(link==null){
+            try{
+                Result alias=macShortcut(desktop,label,icon,create,null);
+                if(alias!=Result.DIRECTORY_ONLY || !create)return alias;
+            }catch(IOException aliasFailure){
+                System.err.println("小狗家的访达替身："+aliasFailure.getMessage());
+                if(!create)return Result.DIRECTORY_ONLY;
+            }
+            link=desktopSymlink(desktop,directory,label,true);
+        }
+        if(icon!=null)try{return macShortcut(desktop,label,icon,false,link);}
+        catch(IOException failure){reportIconFailure(failure);}
+        return Result.DEFAULT_ICON;
+    }
+
+    private Result macShortcut(Path desktop,String label,Path icon,boolean create,Path link)
+            throws IOException,InterruptedException{
+        return macResult(new ProcessBuilder("/usr/bin/osascript","-l","JavaScript","-e",MAC,
+                desktop.toString(),directory.toString(),icon==null?"":icon.toString(),label,
+                create?"yes":"no",link==null?"":link.toString()));
     }
 
     private static Result nativeResult(int status)throws IOException{
@@ -139,7 +184,7 @@ final class PetHome {
         var process=new ProcessBuilder("powershell.exe","-NoProfile","-NonInteractive","-Command",WINDOWS);
         process.environment().put("DESKPUP_HOME_TARGET",directory.toString());
         process.environment().put("DESKPUP_HOME_LABEL",label);
-        process.environment().put("DESKPUP_HOME_ICON",icon.toString());
+        process.environment().put("DESKPUP_HOME_ICON",icon==null?"":icon.toString());
         process.environment().put("DESKPUP_HOME_CREATE",create?"yes":"no");
         return run(process);
     }
@@ -151,8 +196,11 @@ final class PetHome {
     }
 
     private static Result macResult(ProcessBuilder builder)throws IOException,InterruptedException{
-        var process=builder.redirectError(ProcessBuilder.Redirect.DISCARD).start();
-        if(await(process)!=0)throw new IOException("访达没能设置桌面替身");
+        var process=builder.start();
+        if(await(process)!=0){
+            String error=new String(process.getErrorStream().readNBytes(2048),StandardCharsets.UTF_8).strip();
+            throw new IOException(error.isEmpty()?"访达没能设置桌面替身":error);
+        }
         return switch(new String(process.getInputStream().readAllBytes(),StandardCharsets.UTF_8).strip()){
             case "ready" -> Result.READY;
             case "directory" -> Result.DIRECTORY_ONLY;
@@ -194,8 +242,12 @@ final class PetHome {
             if (!$link) { exit 1 }
             $link.TargetPath = $target
         }
-        $link.IconLocation = $env:DESKPUP_HOME_ICON + ',0'
         $link.Save()
+        if (!$env:DESKPUP_HOME_ICON) { exit 3 }
+        try {
+            $link.IconLocation = $env:DESKPUP_HOME_ICON + ',0'
+            $link.Save()
+        } catch { exit 3 }
         exit 0
         """;
 
@@ -203,19 +255,23 @@ final class PetHome {
         ObjC.import('AppKit');
         function run(args) {
             var desktop=args[0], target=args[1], png=args[2], label=args[3];
+            var link=args[5];
             var manager=$.NSFileManager.defaultManager;
-            var files=ObjC.deepUnwrap(manager.contentsOfDirectoryAtPathError(desktop,null));
-            if (!files) throw Error('Desktop directory unavailable');
             var targetURL=$.NSURL.fileURLWithPath(target);
-            var link=null;
-            for (var i=0;i<files.length;i++) {
-                var path=desktop+'/'+files[i];
-                var url=$.NSURL.fileURLWithPath(path);
-                var isAlias=Ref();
-                if (!url.getResourceValueForKeyError(isAlias,$.NSURLIsAliasFileKey,null)
-                        || !ObjC.unwrap(isAlias[0])) continue;
-                var resolved=$.NSURL.URLByResolvingAliasFileAtURLOptionsError(url,768,null);
-                if (ObjC.unwrap(resolved) && ObjC.unwrap(resolved.path) === target) { link=path; break; }
+            if (!link) {
+                var files=ObjC.deepUnwrap(manager.contentsOfDirectoryAtPathError(desktop,null));
+                if (!files) throw Error('Desktop directory unavailable');
+                for (var i=0;i<files.length;i++) {
+                    try {
+                        var path=desktop+'/'+files[i];
+                        var url=$.NSURL.fileURLWithPath(path);
+                        var isAlias=Ref();
+                        if (!url.getResourceValueForKeyError(isAlias,$.NSURLIsAliasFileKey,null)
+                                || !ObjC.unwrap(isAlias[0])) continue;
+                        var resolved=$.NSURL.URLByResolvingAliasFileAtURLOptionsError(url,768,null);
+                        if (ObjC.unwrap(resolved.path) === target) { link=path; break; }
+                    } catch (invalidAlias) { /* Keep looking if a desktop alias is broken. */ }
+                }
             }
             if (!link && args[4]==='yes') {
                 var bookmark=targetURL.bookmarkDataWithOptionsIncludingResourceValuesForKeysRelativeToURLError(
@@ -231,11 +287,14 @@ final class PetHome {
                 }
                 if (!link) throw Error('No free alias name');
             }
-            var workspace=$.NSWorkspace.sharedWorkspace;
-            var image=$.NSImage.alloc.initWithContentsOfFile(png);
-            var folderIcon=workspace.setIconForFileOptions(image,target,0);
-            var linkIcon=link && workspace.setIconForFileOptions(image,link,0);
-            return !link?'directory':folderIcon && linkIcon?'ready':'default';
+            if (!link) return 'directory';
+            if (!png) return 'default';
+            try {
+                var workspace=$.NSWorkspace.sharedWorkspace;
+                var image=$.NSImage.alloc.initWithContentsOfFile(png);
+                workspace.setIconForFileOptions(image,target,0);
+                return workspace.setIconForFileOptions(image,link,0)?'ready':'default';
+            } catch (iconError) { return 'default'; }
         }
         """;
 }
