@@ -33,11 +33,11 @@ public class PetHomeTest {
         home.update("馒头",christmas,false);
         check(Files.isSameFile(renamed,home.directory()) && Files.notExists(link),"refresh should preserve the renamed link");
         Path settings=home.directory().resolve(".directory");
-        check(Files.readString(settings).contains("christmas.png"),"Christmas icon should be selected");
-        byte[] winter=Files.readAllBytes(data.resolve("home-icons/christmas.png"));
+        check(Files.readString(settings).contains("christmas-cabin.png"),"Christmas icon should be selected");
+        byte[] winter=Files.readAllBytes(data.resolve("home-icons/christmas-cabin.png"));
         home.update("馒头",january,false);
-        check(Files.readString(settings).contains("ordinary.png"),"ordinary icon should be restored");
-        check(!Arrays.equals(winter,Files.readAllBytes(data.resolve("home-icons/ordinary.png"))),
+        check(Files.readString(settings).contains("ordinary-cabin.png"),"ordinary icon should be restored");
+        check(!Arrays.equals(winter,Files.readAllBytes(data.resolve("home-icons/ordinary-cabin.png"))),
                 "the holiday icon should differ");
         check(Files.readString(occupied).equals("user file") &&
                 Files.readString(renamed.resolve("笔记.txt")).equals("keep me"),"user files should survive refresh");
