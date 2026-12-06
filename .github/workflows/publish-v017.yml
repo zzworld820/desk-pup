@@ -1,0 +1,61 @@
+name: 发布工位小狗 v0.1.7
+on:
+  push:
+    branches:
+      - installers/v0.1.7
+
+concurrency: desk-pup-release-v0.1.7
+
+jobs:
+  release:
+    if: github.repository == 'zzworld820/desk-pup'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: zzworld820/desk-pup
+      RELEASE_TAG: v0.1.7
+    steps:
+      - name: 上传并核对附件后发布预发布版
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="https://raw.githubusercontent.com/${GH_REPO}/${GITHUB_SHA}"
+          dmg=DeskPup-macOS-arm64-v0.1.7.dmg
+          pup=DeskPup-v0.1.7.pup
+          for file in "$dmg" "$pup"; do
+            curl -fLsS --retry 2 --max-time 40 "$archive/$file" -o "$file"
+          done
+          curl -fLsS --retry 2 --max-time 30 "$archive/%E5%8F%91%E5%B8%83%E8%AF%B4%E6%98%8E.md" -o notes.md
+          printf '%s  %s\n' \
+            921737994bb599f97a9107d1654a1c3e9ab8355e085f6563cc534bc6da26c095 "$dmg" \
+            ef5935e029af94c85f283c99cc65ea1df3ece3ab75735996d03a24a47c7c52ad "$pup" \
+            | sha256sum --check --strict
+
+          if ! gh release view "$RELEASE_TAG" --json databaseId,isDraft > release.json; then
+            gh release create "$RELEASE_TAG" --verify-tag --draft --prerelease \
+              --title '工位小狗 v0.1.7 · Mac 小屋测试版' --notes-file notes.md
+            gh release view "$RELEASE_TAG" --json databaseId,isDraft > release.json
+          fi
+          jq -e '.isDraft == true' release.json >/dev/null
+          release_id=$(jq -er '.databaseId | select(. > 0)' release.json)
+          asset_api="repos/$GH_REPO/releases/$release_id/assets"
+          for file in "$dmg" "$pup"; do
+            gh api "$asset_api" > assets.json
+            if ! jq -e --arg file "$file" 'any(.[]; .name == $file)' assets.json >/dev/null; then
+              gh release upload "$RELEASE_TAG" "$file"
+            fi
+          done
+
+          gh api "$asset_api" > assets.json
+          for file in "$dmg" "$pup"; do
+            digest=$(sha256sum "$file")
+            size=$(wc -c < "$file")
+            jq -e --arg file "$file" --arg digest "sha256:${digest%% *}" --argjson size "$size" \
+              'any(.[]; .name == $file and .state == "uploaded" and .size == $size and .digest == $digest)' \
+              assets.json >/dev/null
+          done
+          gh release edit "$RELEASE_TAG" --draft=false
+          gh release view "$RELEASE_TAG" --json isDraft,isPrerelease,tagName,url
