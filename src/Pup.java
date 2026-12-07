@@ -176,8 +176,15 @@ public class Pup {
         catch(IOException e){System.err.println(e);say("存档写入失败，请检查目录权限。");return false;}
     }
     Map<String,Object> snapshot(){var state=new java.util.LinkedHashMap<String,Object>(Map.of("name",title,"food",food,"energy",energy,"mood",mood,"affection",affection,"minutes",minutes,"action",action,"last",last,"speech",speech));state.put("energyMax",MAX_ENERGY);state.put("inputScope",roaming==null?"初始化中":roaming.owner.coverage);state.put("lastDish",data.getProperty("lastDish","暂无"));state.put("ownerActivity",roaming==null?"观察中":roaming.owner.busy?"忙碌":roaming.owner.idle?"空闲":"平常");state.put("mealsToday",meals());state.put("weatherEnabled",weather.enabled);state.put("uuid",uid);state.put("hunger",Math.max(0,100-food));state.put("localTime",java.time.LocalTime.now().withNano(0).toString());state.put("weather",weather.current()?weather.city+" "+weather.condition+" "+weather.temperature+"°C":"暂无");return state;}
+    private static void setWindowsIcon(JFrame window){
+        if(System.getProperty("os.name").startsWith("Windows")){
+            var icon=Pup.class.getResource("/desk-pup-icon.png");
+            if(icon!=null)window.setIconImage(new ImageIcon(icon).getImage());
+        }
+    }
     void adopt(){
         JFrame f=new JFrame("领养流浪小狗");f.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setWindowsIcon(f);
         Adoption view=new Adoption(packs,(choice,nickname)->{
             title=nickname;uid=UUID.randomUUID().toString();pack=choice;
             data.setProperty(COMPANIONSHIP_START,today());
@@ -314,6 +321,7 @@ public class Pup {
                 }
             }
         };
+        setWindowsIcon(frame);
         frame.setUndecorated(true);frame.setAlwaysOnTop(true);
         frame.setType(Window.Type.UTILITY);
         if(!frame.getGraphicsConfiguration().getDevice().isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSLUCENT)){

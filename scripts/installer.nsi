@@ -1,4 +1,6 @@
 Unicode true
+!define MUI_ICON "../assets/desk-pup.ico"
+!define MUI_UNICON "../assets/desk-pup.ico"
 !include "MUI2.nsh"
 !ifndef PRODUCT_VERSION
   !error "请通过 scripts/package.sh windows 构建安装包"

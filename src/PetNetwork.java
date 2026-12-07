@@ -18,7 +18,8 @@ final class PetNetwork {
     volatile boolean visible;
     volatile long searchingUntil;
     volatile String status="正在连接局域网";
-    private volatile MulticastSocket socket;
+    private record Discovery(MulticastSocket socket,List<NetworkInterface> interfaces) {}
+    private volatile Discovery discovery;
     private volatile int port;
     private volatile String appearance;
     private final Set<PetUpdates.Kind> downloading=ConcurrentHashMap.newKeySet();
@@ -46,8 +47,9 @@ final class PetNetwork {
             try(var tcp=new ServerSocket(0,4);var udp=new MulticastSocket(null)) {
                 port=tcp.getLocalPort();
                 udp.setReuseAddress(true); udp.bind(new InetSocketAddress(DISCOVERY_PORT));
-                udp.setTimeToLive(1); udp.joinGroup(group); udp.setSoTimeout(1000);
-                socket=udp; status="局域网已就绪";
+                udp.setTimeToLive(1); udp.setSoTimeout(1000);
+                discovery=new Discovery(udp,joinInterfaces(udp));
+                status="局域网已就绪";
                 background("pet-update-server",()->serve(tcp));
                 send("PUP2 SYNC");
                 long next=0,lastReply=0,lastSync=0;
@@ -65,18 +67,42 @@ final class PetNetwork {
                     else receive(msg,packet.getAddress(),now);
                 }
             } catch(IOException e) {
-                socket=null; status="等待可用的局域网"; nearby.clear();
+                discovery=null; status="等待可用的局域网"; nearby.clear();
                 if(mail!=null)mail.clear();
                 try {Thread.sleep(10000);} catch(InterruptedException done){return;}
             }
         }
     }); }
-    private void send(String msg) {
-        var udp=socket;if(udp==null)return;
-        byte[] b=msg.getBytes(StandardCharsets.UTF_8);
-        try {udp.send(new DatagramPacket(b,b.length,group,DISCOVERY_PORT));} catch(IOException ignored){}
+    private List<NetworkInterface> joinInterfaces(MulticastSocket udp) throws IOException{
+        var joined=new ArrayList<NetworkInterface>();
+        var address=new InetSocketAddress(group,DISCOVERY_PORT);
+        for(var nic:Collections.list(NetworkInterface.getNetworkInterfaces())){
+            try{
+                if(!nic.isUp() || nic.isLoopback() || !nic.supportsMulticast()
+                    || nic.inetAddresses().noneMatch(ip->ip instanceof Inet4Address))continue;
+                udp.joinGroup(address,nic);
+                joined.add(nic);
+            }catch(IOException unavailable){/* A second interface may still reach the LAN. */}
+        }
+        if(joined.isEmpty())throw new IOException("没有可用的 IPv4 组播网络");
+        return List.copyOf(joined);
     }
-    boolean socketReady(){return socket!=null;}
+    private void send(String msg) {
+        var active=discovery;
+        if(active==null)return;
+        var udp=active.socket();
+        byte[] b=msg.getBytes(StandardCharsets.UTF_8);
+        var packet=new DatagramPacket(b,b.length,group,DISCOVERY_PORT);
+        synchronized(udp){
+            for(var nic:active.interfaces()){
+                try{
+                    udp.setNetworkInterface(nic);
+                    udp.send(packet);
+                }catch(IOException unavailable){/* Other joined interfaces can still send. */}
+            }
+        }
+    }
+    boolean socketReady(){return discovery!=null;}
     void find() { searchingUntil=System.currentTimeMillis()+5000; send("PUP2 FIND"); }
     void toggle() {
         visible=!visible; pet.data.setProperty("social",String.valueOf(visible));pet.save();

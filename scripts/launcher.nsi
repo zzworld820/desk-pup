@@ -1,4 +1,5 @@
 Unicode true
+Icon "../assets/desk-pup.ico"
 Name "工位小狗"
 OutFile "../build/windows/DeskPup.exe"
 RequestExecutionLevel user
