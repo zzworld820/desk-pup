@@ -387,7 +387,7 @@ public class Pup {
                 if(!SwingUtilities.isLeftMouseButton(e)||upgrading)return;
                 press=e.getLocationOnScreen();
                 origin=frame.getLocation();
-                int x=e.getX()-DOG_X-moments.hideOffset(),y=e.getY()-DOG_Y;
+                int x=e.getX()-DOG_X,y=e.getY()-DOG_Y;
                 accessory=ballGame.active()||moments.active()?null:dog.accessoryAt(x,y);
                 grip=dog.gripAt(x,y);
                 dragging=false;
@@ -539,8 +539,7 @@ public class Pup {
         act("值班",null,1);
         long now=System.nanoTime();
         if(action.equals("躲猫猫"))return moments.beginHide(now);
-        moments.beginDrift(now,action.equals("接雪花"));
-        return true;
+        return moments.beginDrift(now,action.equals("接雪花"));
     }
 
     boolean previewRail(boolean hop){
@@ -604,8 +603,8 @@ public class Pup {
         long now=System.nanoTime();
         double elapsed=(now-started)/1e9;
         ChristmasSnow.paint(g,festival,elapsed);
+        if(action.equals("晒太阳"))Sunlight.paint(g,elapsed);
         Graphics2D body=(Graphics2D)g.create();
-        if(moments.hideOffset()!=0)body.clipRect(34,38,172,149);
         moments.positionBody(body,now);
         dog.draw(body,action,elapsed,look,ballGame!=null&&ballGame.active()?ballGame.gazeTarget():moments.focus(),
                 Ambience.forWeather(weather),festival,drag.pose(now),ballGame==null?null:ballGame.accessory());
@@ -683,8 +682,14 @@ public class Pup {
         }
         if(resting && (roaming.target!=null || System.currentTimeMillis()>=until)){roaming.target=null;int hour=java.time.LocalTime.now().getHour();boolean sun=weather.current() && weather.condition.equals("晴") && hour>=7 && hour<18;act(sun?"晒太阳":"打盹",null,14);}
         else if(System.currentTimeMillis()>=until){
-            if(shouldForage()){data.setProperty("forageDay",today());food=Math.min(120,food+8);save();act("翻找",ambientLine("forage"),8);}
-            else if(food<30 && meals()==0)act("讨饭",ambientLine("hungry"),12);
+            if(shouldForage()){
+                if(moments.beginForage(System.nanoTime(),false))return;
+                if(!DesktopShell.MAC && !DesktopShell.WINDOWS){
+                    data.setProperty("forageDay",today());food=Math.min(120,food+8);
+                    save();act("翻找",ambientLine("forage"),8);return;
+                }
+            }
+            if(food<30 && meals()==0)act("讨饭",ambientLine("hungry"),12);
             else if(energy<35)act("打盹",ambientLine("tired"),18);
             else if(weather.current()&&ticks%5==0&&(weather.temperature<=8||weather.temperature>=28||weather.raining())){boolean cold=weather.temperature<=8;act(cold?"哆嗦":weather.temperature>=28?"出汗":"歪头",ambientLine(cold?"cold":weather.temperature>=28?"hot":"rain"),8);}
             else if(!moments.maybeStart(System.nanoTime()) && !roaming.start() && ticks%3==0){String[] poses=roaming.owner.idle?new String[]{"游泳","健身","追球","调试","伸懒腰"}:new String[]{"值班","伸懒腰","打盹","歪头"};String pose=poses[rng.nextInt(poses.length)];if(pose.equals("追球")){if(!startFetch())act("值班",null,5);}else act(pose,rng.nextInt(3)==0?ambientLine("idle"):null,10);}

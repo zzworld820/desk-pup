@@ -130,7 +130,7 @@ class Dog {
             case "左爪击掌","右爪击掌","双爪击掌" -> Motion.HIGH_FIVE;
             case "吹泡泡" -> Motion.PUFF;
             case "讨饭" -> Motion.BEG;
-            case "翻找" -> Motion.DIG;
+            case "翻找","翻找回收站" -> Motion.DIG;
             case "哆嗦" -> Motion.SHIVER;
             case "出汗" -> Motion.PANT;
             case "闻闻食物","嗅嗅图标" -> Motion.SNIFF;
@@ -789,7 +789,6 @@ class Dog {
         if(act==null||opacity<=0)return;
         g.setComposite(AlphaComposite.SrcOver.derive((float)opacity));
         if(act.equals("游泳"))egg(g,WATER,4,40,56,12);
-        if(act.equals("晒太阳"))egg(g,new Color(174,72,53,166),47,8,8,8);
         g.setComposite(AlphaComposite.SrcOver);
     }
 

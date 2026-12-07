@@ -19,9 +19,37 @@ class Roaming {
     String observation,arrival;
     Point icon, visitingIcon;
     boolean scanning, fenceTrip;
+    private boolean readingDock;
+    DesktopShell.Dock dock;
     final OwnerActivity owner=new OwnerActivity();
     double pointerTravel;
-    Roaming(Pup p){this.p=p;layout();scan();}
+    Roaming(Pup p){this.p=p;layout();scan();readDock();}
+
+    private void readDock(){
+        if(!DesktopShell.MAC || readingDock)return;
+        readingDock=true;
+        new SwingWorker<DesktopShell.Dock,Void>(){
+            @Override protected DesktopShell.Dock doInBackground(){return DesktopShell.dock();}
+            @Override protected void done(){
+                try{dock=get();}catch(Exception unavailable){dock=null;}
+                finally{readingDock=false;}
+            }
+        }.execute();
+    }
+
+    Rectangle currentWork(){
+        Rectangle bounds=p.frame.getBounds();
+        return screens.stream().filter(work->work.contains(bounds)).findFirst().orElse(null);
+    }
+
+    boolean windowsCoordinatesMatch(){
+        var transform=p.frame.getGraphicsConfiguration().getDefaultTransform();
+        return displays.size()==1 && transform.getScaleX()==1 && transform.getScaleY()==1;
+    }
+
+    DesktopEdges.Edge rail(DesktopEdges.Display display){
+        return DesktopShell.MAC?display.dockRail(dock==null?null:dock.bounds(),p.frame.getSize()):display.rail(false);
+    }
     void layout(){
         screens.clear();displays.clear();usable=new Area();
         for(var d:GraphicsEnvironment.getLocalGraphicsEnvironment().getScreenDevices()){
@@ -72,8 +100,7 @@ class Roaming {
     }
     void scan(){
         if(scanning)return;scanning=true;
-        var transform=p.frame.getGraphicsConfiguration().getDefaultTransform();
-        boolean windowsCoordinatesMatch=displays.size()==1 && transform.getScaleX()==1 && transform.getScaleY()==1;
+        boolean windowsCoordinatesMatch=windowsCoordinatesMatch();
         new SwingWorker<Set<String>,Void>(){
             Point spot;String remark;
             protected Set<String> doInBackground()throws Exception{
@@ -95,7 +122,12 @@ class Roaming {
         }.execute();
     }
     void second(){
-        long now=System.currentTimeMillis();if(p.ticks%5==0){owner.sample();layout();if(!screens.isEmpty()&&!usable.contains(p.frame.getBounds()))p.frame.setLocation(clamp(p.frame.getLocation()));}
+        long now=System.currentTimeMillis();
+        if(p.ticks%5==0){
+            owner.sample();layout();readDock();
+            if(!screens.isEmpty() && !p.moments().onBar() && !p.moments().visitingTrash() && !usable.contains(p.frame.getBounds()))
+                p.frame.setLocation(clamp(p.frame.getLocation()));
+        }
         if(owner.idle && now>=nextScan){nextScan=now+90000;scan();}
     }
     boolean start(){
@@ -125,6 +157,20 @@ class Roaming {
         nextWalk=now+25000+p.rng.nextInt(20000);target=dest;arrival=inspect?observation:fenceTrip?(p.affection>=16?"想和你一起去墙外走走。":"墙那边会有什么呢？"):null;if(inspect)observation=null;
         p.act(owner.idle&&!inspect&&!fenceTrip&&p.rng.nextBoolean()?"跑步":"散步",null,Math.max(4,(int)(from.distance(dest)/65)+5));return true;
     }
+    boolean previewWalk(boolean run){
+        Rectangle work=currentWork();
+        if(work==null)return false;
+        Point from=p.frame.getLocation();
+        Point landing=BallGame.chooseLanding(from,work,p.frame.getSize(),p.rng);
+        if(landing==null)return false;
+        p.touched=System.currentTimeMillis();
+        p.act(run?"跑步":"散步",null,10);
+        target=landing;
+        arrival=null;
+        visitingIcon=null;
+        return true;
+    }
+
     void step(){
         if(target==null)return;
         if(!p.action.equals("散步")&&!p.action.equals("跑步")){target=null;arrival=null;return;}

@@ -4,16 +4,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import javax.swing.MenuSelectionManager;
+import javax.swing.SwingWorker;
 
 /** Short interactions painted inside the pet's existing window. */
 final class PlayMoments {
     private enum Scene {
         NONE, BUBBLES, WALK_TO_EDGE, PEEK, COME_OUT, DRIFT, CAUGHT,
-        WALK_TO_RAIL, RAIL_PEEK, RAIL_VAULT, RAIL_HOP, HANG, HANG_DROP
+        WALK_TO_RAIL, RAIL_PEEK, RAIL_VAULT, RAIL_HOP, HANG, HANG_DROP,
+        TRASH_QUERY, WALK_TO_TRASH, TRASH_LOOK, TRASH_EAT
     }
-    private static final String OS=System.getProperty("os.name");
-    private static final boolean MAC=OS.startsWith("Mac");
-    private static final boolean WINDOWS=OS.startsWith("Windows");
+    private static final boolean MAC=DesktopShell.MAC, WINDOWS=DesktopShell.WINDOWS;
     private record Bubble(double x,double y,double radius) {
         boolean contains(int px,int py){return Point2D.distance(x,y,px,py)<=radius+3;}
     }
@@ -26,9 +26,14 @@ final class PlayMoments {
     private Scene scene=Scene.NONE;
     private long since,next;
     private Point origin,edge,bubbleOrigin;
-    private int edgeSide,driftSide,hideOffset,lastHighFive=-1;
-    private double flakeX,flakeY;
+    private int edgeSide,lastHighFive=-1;
     private boolean snow,selfPop;
+    private DriftingProp prop;
+    private SwingWorker<DesktopShell.Trash,Void> trashProbe;
+    private DesktopShell.Trash trash;
+    private Point trashDestination;
+    private boolean previewForage;
+    private long nextForageCheck;
     private DesktopEdges.Edge bar;
     private double barOffset,vaultStart;
     private boolean hopAtRail;
@@ -44,14 +49,13 @@ final class PlayMoments {
     }
 
     boolean active(){return scene!=Scene.NONE;}
-    int hideOffset(){return hideOffset;}
-
-    DesktopEdges.Side barSide(){return bar==null?null:bar.side();}
+    DesktopEdges.Side barSide(){return scene==Scene.PEEK || scene==Scene.COME_OUT ? (edgeSide<0?DesktopEdges.Side.LEFT:DesktopEdges.Side.RIGHT) : bar==null?null:bar.side();}
 
     boolean onBar(){return bar!=null;}
 
     void positionBody(Graphics2D g,long now){
-        g.translate(Pup.DOG_X+hideOffset,Pup.DOG_Y);
+        g.translate(Pup.DOG_X,Pup.DOG_Y);
+        if(scene==Scene.PEEK || scene==Scene.COME_OUT)g.translate(peekOffset(now),0);
         if(bar==null)return;
         var side=bar.side();
         g.translate(side.x*barOffset,side.y*barOffset);
@@ -63,9 +67,15 @@ final class PlayMoments {
         }
     }
 
+    boolean visitingTrash(){return scene==Scene.WALK_TO_TRASH || scene==Scene.TRASH_LOOK || scene==Scene.TRASH_EAT;}
+
     void cancel(){
+        if(visitingTrash())pet.frame.setLocation(pet.roaming.clamp(pet.frame.getLocation()));
         scene=Scene.NONE;
-        hideOffset=0;
+        closeProp();
+        if(trashProbe!=null){trashProbe.cancel(true);trashProbe=null;}
+        trash=null;
+        trashDestination=null;
         bar=null;
         barOffset=0;
         bubbles.clear();
@@ -97,10 +107,6 @@ final class PlayMoments {
             reveal(now,true);
             return true;
         }
-        if(scene==Scene.DRIFT && Point2D.distance(flakeX,flakeY,x,y)<=15){
-            catchDrift(now,true);
-            return true;
-        }
         if(scene==Scene.BUBBLES){
             for(int i=bubbles.size()-1;i>=0;i--){
                 Bubble bubble=bubbles.get(i);
@@ -127,12 +133,23 @@ final class PlayMoments {
             reveal(now,true);
             return true;
         }
+        if(scene==Scene.DRIFT){
+            catchDrift(now,true);
+            return true;
+        }
         Point target=focus();
         return target!=null&&click(target.x+Pup.DOG_X,target.y+Pup.DOG_Y,now);
     }
 
+    private int peekOffset(long now){
+        double age=(now-since)/1e9;
+        double fraction=scene==Scene.PEEK?Math.min(1,age/.65):Math.max(0,1-age/.65);
+        return (int)Math.round(edgeSide*151*fraction);
+    }
+
     private boolean peekHit(int x,int y){
-        return (edgeSide<0?x>=34&&x<=109:x>=135&&x<=206) && y>=43&&y<=161;
+        return pet.dog.hitsHead(x-Pup.DOG_X-peekOffset(System.nanoTime()),y-Pup.DOG_Y)
+                || pet.dog.hitsBody(x-Pup.DOG_X-peekOffset(System.nanoTime()),y-Pup.DOG_Y);
     }
 
     boolean maybeStart(long now){
@@ -142,18 +159,28 @@ final class PlayMoments {
         schedule(now);
         boolean weatherSnow=pet.weather.current() && pet.weather.snowing();
         if(pet.rng.nextBoolean() && (beginRail(now,pet.rng.nextInt(3)==0) || beginHide(now)))return true;
-        beginDrift(now,weatherSnow);
-        return true;
+        return beginDrift(now,weatherSnow);
     }
 
-    void beginDrift(long now,boolean weatherSnow){
-        origin=pet.frame.getLocation();
+    boolean beginDrift(long now,boolean weatherSnow){
+        Rectangle work=pet.roaming.currentWork();
+        if(work==null || !pet.frame.getGraphicsConfiguration().getDevice().isWindowTranslucencySupported(
+                GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSLUCENT))return false;
+        cancel();
+        pet.roaming.target=null;
+        Rectangle petBounds=pet.frame.getBounds();
+        Point center=new Point((int)petBounds.getCenterX(),petBounds.y+93);
+        int direction=center.x<work.getCenterX()?1:-1;
+        var path=new DriftingProp.Path(work,new Point(center.x+direction*76,center.y),
+                direction,pet.weather.windPush(),weatherSnow);
         snow=weatherSnow;
-        driftSide=pet.rng.nextBoolean()?1:-1;
-        pet.look=driftSide;
         start(Scene.DRIFT,now);
-        drift(0);
-        pet.setPose(snow?"看雪花":"盯落叶",snow?"接片雪花？":"有片叶子跑进来啦。",6);
+        prop=new DriftingProp(pet.frame,path,()->{
+            if(scene==Scene.DRIFT)catchDrift(System.nanoTime(),true);
+        });
+        pet.look=direction;
+        pet.setPose(snow?"看雪花":"盯落叶",null,1);
+        return true;
     }
 
     boolean beginHide(long now){
@@ -171,12 +198,14 @@ final class PlayMoments {
     }
 
     boolean beginRail(long now,boolean hop){
-        if(!MAC && !WINDOWS)return false;
+        if(!MAC && !WINDOWS || Boolean.getBoolean("desk.opaque")
+                || !pet.frame.getGraphicsConfiguration().getDevice().isWindowTranslucencySupported(
+                    GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSLUCENT))return false;
         Rectangle bounds=pet.frame.getBounds();
         DesktopEdges.Display display=pet.roaming.displays.stream()
                 .filter(option->option.work().contains(bounds)).findFirst().orElse(null);
         if(display==null)return false;
-        var rail=display.rail(MAC);
+        var rail=pet.roaming.rail(display);
         if(rail==null)return false;
         cancel();
         pet.roaming.target=null;
@@ -210,7 +239,7 @@ final class PlayMoments {
 
     private double hideDepth(){
         return switch(bar.side()){
-            case BOTTOM -> 78;
+            case BOTTOM -> 121;
             case TOP -> 48;
             case LEFT,RIGHT -> 100;
         };
@@ -219,7 +248,7 @@ final class PlayMoments {
     private void stepBar(long now,double age){
         boolean hanging=scene==Scene.HANG || scene==Scene.HANG_DROP;
         boolean stillPresent=pet.roaming.displays.stream().anyMatch(display->
-                bar.equals(hanging?display.menuBar(new Point(bar.work().x,bar.work().y)):display.rail(MAC)));
+                bar.equals(hanging?display.menuBar(new Point(bar.work().x,bar.work().y)):pet.roaming.rail(display)));
         if(!stillPresent){
             cancel();
             pet.frame.setLocation(pet.roaming.clamp(pet.frame.getLocation()));
@@ -301,25 +330,23 @@ final class PlayMoments {
                     start(Scene.PEEK,now);
                 }
             }
-            case PEEK -> {
-                hideOffset=edgeSide*(int)Math.round(105*Math.min(1,age/.65));
-                if(age>=6.5)reveal(now,false);
+            case PEEK -> {if(age>=6.5)reveal(now,false);}
+            case COME_OUT -> {if(age>=1.7)cancel();}
+            case DRIFT -> chaseProp(now,age);
+            case CAUGHT -> {if(age>=1.8)cancel();}
+            case TRASH_QUERY -> {}
+            case WALK_TO_TRASH -> {
+                if(moveToward(trashDestination,4.5))lookInTrash(now);
             }
-            case COME_OUT -> {
-                hideOffset=edgeSide*(int)Math.round(105*Math.max(0,1-age/.48));
-                if(age>=1.7)cancel();
-            }
-            case DRIFT -> {
-                drift(age);
-                if(age>=4.2)catchDrift(now,false);
-                else if(age>=1.2){
-                    int advance=(int)Math.round(32*Math.min(1,(age-1.2)/1.25));
-                    pet.look=-driftSide;
-                    if(!pet.action.equals("跑步"))pet.setPose("跑步",null,4);
-                    pet.frame.setLocation(pet.roaming.clamp(new Point(origin.x-driftSide*advance,origin.y)));
+            case TRASH_LOOK -> {
+                if(age>=3.5){
+                    if(trash.count()>0){
+                        pet.setPose("干饭","找到一口吃的！",3);
+                        start(Scene.TRASH_EAT,now);
+                    }else finishForage();
                 }
             }
-            case CAUGHT -> {if(age>=1.8)cancel();}
+            case TRASH_EAT -> {if(age>=2.8)finishForage();}
             case WALK_TO_RAIL,RAIL_PEEK,RAIL_VAULT,RAIL_HOP,HANG,HANG_DROP -> stepBar(now,age);
         }
     }
@@ -329,16 +356,126 @@ final class PlayMoments {
         pet.setPose("蹦跶",found?"被你找到啦！":"我自己出来啦。",2);
     }
 
-    private void drift(double age){
-        double progress=Math.min(1,age/4.2);
-        flakeX=122+driftSide*(67-134*progress)+Math.sin(age*5)*8;
-        flakeY=57+progress*66+Math.cos(age*4)*5;
+    private void chaseProp(long now,double age){
+        Rectangle work=prop.work();
+        if(!pet.roaming.screens.contains(work) || age>=7){
+            cancel();
+            pet.setPose("歪头",age>=7?"飘远啦。":null,3);
+            return;
+        }
+        prop.move(age);
+        if(age<.55)return;
+        Point at=pet.frame.getLocation(), target=prop.position();
+        Point nose=pet.dog.nose();
+        nose.translate(at.x+Pup.DOG_X,at.y+Pup.DOG_Y);
+        if(age>2.15 && nose.distance(target)<=25){
+            catchDrift(now,false);
+            return;
+        }
+        int face=target.x<at.x+110?-1:1;
+        pet.look=face;
+        if(!pet.action.equals("跑步"))pet.setPose("跑步",null,8);
+        Dimension size=pet.frame.getSize();
+        Point destination=new Point(
+                DriftingProp.clamp(target.x-(face<0?81:155),work.x,work.x+work.width-size.width),
+                DriftingProp.clamp(target.y-112,work.y,work.y+work.height-size.height));
+        moveToward(destination,snow?4.2:5.6);
+    }
+
+    private boolean moveToward(Point destination,double pace){
+        Point at=pet.frame.getLocation();
+        double distance=at.distance(destination);
+        if(distance<=pace){
+            pet.frame.setLocation(destination);
+            return true;
+        }
+        pet.frame.setLocation(at.x+(int)Math.round((destination.x-at.x)*pace/distance),
+                at.y+(int)Math.round((destination.y-at.y)*pace/distance));
+        return false;
+    }
+
+    private void closeProp(){
+        if(prop!=null){prop.close();prop=null;}
     }
 
     private void catchDrift(long now,boolean joined){
-        pet.look=flakeX<122?-1:1;
+        pet.look=prop.position().x<pet.frame.getX()+122?-1:1;
+        closeProp();
         start(Scene.CAUGHT,now);
-        pet.setPose(snow?"接雪花":"扑落叶",snow?"接到啦，凉凉的！":joined?"捉到啦，送给你！":"叶子归我啦。",2);
+        pet.setPose(snow?"接雪花":"扑落叶",snow?"接到了！":joined?"你帮我接住啦！":"捉到落叶啦！",2);
+    }
+
+    boolean beginForage(long now,boolean preview){
+        if(!MAC && !WINDOWS)return false;
+        if(!preview && (now<nextForageCheck || active()))return false;
+        cancel();
+        pet.roaming.target=null;
+        if(!preview)nextForageCheck=now+TimeUnit.MINUTES.toNanos(1);
+        previewForage=preview;
+        var dock=pet.roaming.dock;
+        boolean windowsCoordinatesMatch=pet.roaming.windowsCoordinatesMatch();
+        start(Scene.TRASH_QUERY,now);
+        pet.setPose("歪头",null,3);
+        trashProbe=new SwingWorker<>(){
+            @Override protected DesktopShell.Trash doInBackground(){return DesktopShell.trash(dock,windowsCoordinatesMatch);}
+            @Override protected void done(){
+                if(trashProbe!=this || scene!=Scene.TRASH_QUERY)return;
+                trashProbe=null;
+                try{trash=get();}
+                catch(Exception unavailable){trash=null;}
+                if(trash==null){
+                    finishBar();
+                    if(preview)pet.say("暂时读不到系统回收站。");
+                    return;
+                }
+                Rectangle work=pet.roaming.currentWork();
+                Point destination=null;
+                if(work!=null && trash.icon()!=null){
+                    if(WINDOWS && work.contains(trash.icon())){
+                        destination=DesktopEdges.besideIcon(trash.icon(),work,pet.frame.getSize());
+                    }else if(MAC){
+                        for(var display:pet.roaming.displays){
+                            Point icon=trash.icon();
+                            Rectangle screen=display.bounds();
+                            if(!screen.contains(icon))continue;
+                            Point nose=pet.dog.nose();
+                            destination=new Point(icon.x-Pup.DOG_X-nose.x,icon.y-Pup.DOG_Y-nose.y);
+                            break;
+                        }
+                    }
+                }
+                long at=System.nanoTime();
+                if(destination==null){
+                    finishBar();
+                    if(preview)pet.say(MAC?"请先显示 Dock 废纸篓，再试一次。":"请先显示桌面回收站，再试一次。");
+                    return;
+                }
+                trashDestination=destination;
+                pet.look=Integer.compare(destination.x,pet.frame.getX());
+                pet.setPose("散步",null,15);
+                start(Scene.WALK_TO_TRASH,at);
+            }
+        };
+        trashProbe.execute();
+        return true;
+    }
+
+    private void finishForage(){
+        finishBar();
+    }
+
+    private void lookInTrash(long now){
+        long count=trash.count();
+        if(trash.icon()!=null)pet.look=Integer.compare(trash.icon().x,pet.frame.getX()+122);
+        if(!previewForage && pet.shouldForage()){
+            pet.data.setProperty("forageDay",pet.today());
+            if(count>0)pet.food=Math.min(120,pet.food+8);
+            pet.save();
+        }
+        String name=MAC?"废纸篓":"回收站";
+        pet.setPose(count>0?"翻找回收站":"围观",
+                count>0?name+"里有 "+count+" 项。":name+"空空的。",4);
+        start(Scene.TRASH_LOOK,now);
     }
 
     private void animateBubbles(long now,double age){
@@ -364,8 +501,10 @@ final class PlayMoments {
     }
 
     Point focus(){
-        if(scene==Scene.DRIFT || scene==Scene.CAUGHT)
-            return new Point((int)flakeX-Pup.DOG_X,(int)flakeY-Pup.DOG_Y);
+        if(scene==Scene.DRIFT){
+            Point at=prop.position();
+            return new Point(at.x-pet.frame.getX()-Pup.DOG_X,at.y-pet.frame.getY()-Pup.DOG_Y);
+        }
         if(scene==Scene.BUBBLES){
             for(int i=bubbles.size()-1;i>=0;i--)if(!popped[i]){
                 var b=bubbles.get(i);
@@ -397,29 +536,10 @@ final class PlayMoments {
                 g.fill(new Ellipse2D.Double(pop.x+Math.cos(angle)*r,pop.y+Math.sin(angle)*r,3,3));
             }
         }
-        if(scene==Scene.DRIFT)paintDrift(g,flakeX,flakeY,now);
         if(scene==Scene.CAUGHT){
             Point nose=pet.dog.nose();
-            paintDrift(g,nose.x+Pup.DOG_X,nose.y+Pup.DOG_Y+8,now);
+            DriftingProp.paint(g,nose.x+Pup.DOG_X,nose.y+Pup.DOG_Y+8,snow,(now-since)/1e9);
         }
-    }
-
-    private void paintDrift(Graphics2D raw,double x,double y,long now){
-        Graphics2D g=(Graphics2D)raw.create();
-        g.translate(x,y);
-        g.rotate(Math.sin((now-since)/3e8)*.5);
-        if(snow){
-            g.setStroke(new BasicStroke(2));
-            g.setColor(new Color(88,153,178));
-            for(int i=0;i<3;i++){g.drawLine(-7,0,7,0);g.rotate(Math.PI/3);}
-        }else{
-            var leaf=new Path2D.Double();
-            leaf.moveTo(-10,3);leaf.quadTo(-6,-11,10,-5);
-            leaf.quadTo(6,10,-10,3);
-            g.setColor(new Color(213,143,57));g.fill(leaf);
-            g.setColor(new Color(136,83,40));g.drawLine(-12,6,7,-3);
-        }
-        g.dispose();
     }
 
     private void start(Scene next,long now){scene=next;since=now;}

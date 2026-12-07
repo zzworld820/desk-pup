@@ -52,8 +52,16 @@ final class DebugActions {
     }
 
     private void addPoses(Pup pet,String group,List<String> poses){
-        for(String pose:poses)
-            add("pose-"+commands.size(),group,pose,()->preview(()->pet.act(pose,null,5)));
+        for(String pose:poses){
+            BooleanSupplier action=switch(pose){
+                case "散步" -> ()->pet.roaming.previewWalk(false);
+                case "跑步" -> ()->pet.roaming.previewWalk(true);
+                case "翻找" -> ()->DesktopShell.MAC || DesktopShell.WINDOWS
+                        ?pet.moments().beginForage(System.nanoTime(),true):preview(()->pet.act(pose,null,5));
+                default -> ()->preview(()->pet.act(pose,null,5));
+            };
+            add("pose-"+commands.size(),group,pose,action);
+        }
     }
 
     private void add(String id,String group,String label,BooleanSupplier action){

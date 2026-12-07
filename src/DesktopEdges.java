@@ -21,6 +21,34 @@ final class DesktopEdges {
             return best==null?null:new Edge(best,work);
         }
 
+        Edge dockRail(Rectangle dock,Dimension pet){
+            var rail=rail(true);
+            if(rail==null || dock==null || !bounds.intersects(dock))return null;
+            Rectangle visible=dock.intersection(bounds);
+            Rectangle usable=new Rectangle(work);
+            switch(rail.side()){
+                case BOTTOM -> {
+                    if(visible.width<pet.width*.62 || visible.width<visible.height
+                        || Math.abs(visible.y-(work.y+work.height))>26)return null;
+                    usable.height=visible.y-usable.y;
+                }
+                case LEFT -> {
+                    if(visible.height<pet.height*.68 || visible.height<visible.width
+                        || Math.abs(visible.x+visible.width-work.x)>26)return null;
+                    usable.x=visible.x+visible.width;
+                    usable.width=work.x+work.width-usable.x;
+                }
+                case RIGHT -> {
+                    if(visible.height<pet.height*.68 || visible.height<visible.width
+                        || Math.abs(visible.x-(work.x+work.width))>26)return null;
+                    usable.width=visible.x-usable.x;
+                }
+                default -> {return null;}
+            }
+            if(usable.width<pet.width || usable.height<pet.height)return null;
+            return new Edge(rail.side(),usable,visible);
+        }
+
         Edge menuBar(Point pointer){
             if(inset(Side.TOP)<MIN_BAR || !bounds.contains(pointer) || pointer.y>work.y+20)return null;
             return new Edge(Side.TOP,work);
@@ -36,7 +64,8 @@ final class DesktopEdges {
         }
     }
 
-    record Edge(Side side,Rectangle work){
+    record Edge(Side side,Rectangle work,Rectangle span){
+        Edge(Side side,Rectangle work){this(side,work,null);}
         Point park(Point origin,Dimension pet){
             Point at=fit(origin,pet);
             switch(side){
@@ -45,7 +74,17 @@ final class DesktopEdges {
                 case RIGHT -> at.x=work.x+work.width-pet.width;
                 case TOP -> at.y=work.y;
             }
-            return at;
+            return span==null?at:fit(alongSpan(at,pet),pet);
+        }
+
+        private Point alongSpan(Point at,Dimension pet){
+            boolean horizontal=side.y!=0;
+            int size=horizontal?pet.width:pet.height;
+            int start=horizontal?span.x:span.y, length=horizontal?span.width:span.height;
+            int center=horizontal?at.x+size/2:at.y+size/2;
+            int margin=Math.min(length/2,(int)(size*.35));
+            int aligned=Math.max(start+margin,Math.min(start+length-margin,center))-size/2;
+            return horizontal?new Point(aligned,at.y):new Point(at.x,aligned);
         }
 
         Point fit(Point at,Dimension size){
@@ -55,7 +94,8 @@ final class DesktopEdges {
         }
 
         Point shift(Point from,int outward,int along,Dimension size){
-            return fit(new Point(from.x+side.x*outward+side.y*along,from.y+side.y*outward+side.x*along),size);
+            Point target=new Point(from.x+side.x*outward+side.y*along,from.y+side.y*outward+side.x*along);
+            return span==null?fit(target,size):fit(alongSpan(target,size),size);
         }
     }
 
