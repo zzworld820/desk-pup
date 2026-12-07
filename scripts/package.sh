@@ -16,7 +16,16 @@ case "${1:-}" in
 linux)
  root=build/debian
  mkdir -p "$root"/{DEBIAN,opt/desk-pup,usr/bin,usr/share/applications}
- test -d "$root/opt/desk-pup/runtime" || jlink --add-modules java.desktop,java.net.http,jdk.httpserver,jdk.crypto.ec,jdk.localedata --strip-debug --no-header-files --no-man-pages --output "$root/opt/desk-pup/runtime"
+ if [[ ! -d "$root/opt/desk-pup/runtime" ]]; then
+  if [[ $(uname -s) == Linux && $(uname -m) == x86_64 ]]; then
+   jlink --add-modules java.desktop,java.net.http,jdk.httpserver,jdk.crypto.ec,jdk.localedata --strip-debug --no-header-files --no-man-pages --output "$root/opt/desk-pup/runtime"
+  else
+   scripts/runtime.sh linux
+   runtime=$(mktemp -d "$root/opt/desk-pup/runtime.XXXXXX")
+   tar -xzf build/linux-x64.tgz -C "$runtime" --strip-components=1
+   mv "$runtime" "$root/opt/desk-pup/runtime"
+  fi
+ fi
  copy_app "$root/opt/desk-pup"
  printf '#!/bin/sh\nexec /opt/desk-pup/runtime/bin/java -jar /opt/desk-pup/desk-pup.jar "$@"\n' > "$root/usr/bin/desk-pup"
  chmod +x "$root/usr/bin/desk-pup"
