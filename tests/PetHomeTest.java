@@ -76,6 +76,12 @@ public class PetHomeTest {
                 throw new java.io.UncheckedIOException(failure);
             }
             pet.maintainHome(pet.hasHome());
+            if(!Pup.HOME_ENABLED){
+                check(pet.hasHome(),"disabling the feature should preserve the existing home");
+                check(Files.notExists(desktop.resolve("升级小狗的家")),"disabled startup should leave the desktop alone");
+                migrated.complete(null);
+                return;
+            }
             long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(10);
             new Timer(25,event->{
                 if("true".equals(pet.data.getProperty("homeShortcutReady")))migrated.complete(null);
@@ -85,6 +91,7 @@ public class PetHomeTest {
             }).start();
         });
         migrated.get(12,TimeUnit.SECONDS);
+        if(!Pup.HOME_ENABLED)return;
         check(Files.isSameFile(desktop.resolve("升级小狗的家"),oldData.resolve("小狗的家")),
                 "first launch after upgrade should create the old home's missing shortcut");
         var saved=new Properties();

@@ -1,7 +1,12 @@
+import java.io.File;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.List;
 import java.util.Properties;
+import java.util.function.BooleanSupplier;
+import javax.swing.SwingUtilities;
 
 public class MealMemoryTest {
     public static void main(String[] args)throws Exception{
@@ -58,7 +63,64 @@ public class MealMemoryTest {
             check(!next.equals(previous),"dialogue should avoid immediate repeats");
             previous=next;
         }
+        batchMeals(pack);
         System.out.println("MealMemoryTest passed");
+    }
+
+    private static void batchMeals(Properties pack)throws Exception{
+        Pup batchPet=pet(pack);
+        batchPet.food=20;
+        var kitchen=Files.createDirectory(Pup.home.resolve("kitchen"));
+        var trash=Files.createDirectory(Pup.home.resolve("trash"));
+        var folder=Files.createDirectory(kitchen.resolve("folder"));
+        Files.writeString(folder.resolve("inside.txt"),"keep the folder whole");
+        var text=Files.createFile(kitchen.resolve("one.txt"));
+        var image=Files.write(kitchen.resolve("two.png"),new byte[2048]);
+        var update=Files.createFile(kitchen.resolve("update.pup"));
+        var blocked=Files.createFile(kitchen.resolve("blocked.pdf"));
+        var handler=new FileMeal(batchPet){
+            @Override boolean moveToTrash(File file)throws IOException{
+                if(file.toPath().equals(blocked))return false;
+                Files.move(file.toPath(),trash.resolve(file.getName()));
+                return true;
+            }
+        };
+
+        SwingUtilities.invokeAndWait(()->check(handler.handleBatchDrop(
+                List.of(folder.toFile(),text.toFile(),image.toFile(),update.toFile(),blocked.toFile())),
+                "a mixed selection should be accepted"));
+        awaitMeal(()->batchPet.speech.contains("有 2 项"));
+        check(batchPet.meals()==1 && batchPet.food==49,"only moved items should contribute to one meal");
+        check("大杂烩".equals(batchPet.data.getProperty("lastDish")),"a batch should use its own dish");
+        check(Files.exists(trash.resolve("folder/inside.txt")) && !Files.exists(text) && !Files.exists(image),
+                "the folder and regular files should move to trash");
+        check(Files.exists(update) && Files.exists(blocked),"updates and failed items should stay in place");
+
+        SwingUtilities.invokeAndWait(()->check(handler.handleBatchDrop(List.of(update.toFile(),blocked.toFile())),
+                "a second drop should be checked"));
+        awaitMeal(()->batchPet.speech.contains("没有项目移入"));
+        check(batchPet.meals()==1 && batchPet.food==49,"a batch with no moves should give no meal");
+
+        Pup same=pet(pack), varied=pet(pack), larger=pet(pack);
+        same.food=varied.food=larger.food=20;
+        same.acceptBatchMeal(2,0,2048,1);
+        varied.acceptBatchMeal(2,0,2048,2);
+        larger.acceptBatchMeal(2,0,65536,2);
+        check(same.food<varied.food && varied.food<larger.food,"size and variety should increase fullness");
+        Pup capped=pet(pack);
+        capped.food=20;
+        capped.acceptBatchMeal(1,200,1e12,5);
+        check(capped.food==60,"a batch meal should add at most 40 fullness points");
+    }
+
+    private static void awaitMeal(BooleanSupplier condition)throws Exception{
+        for(int attempt=0;attempt<100;attempt++){
+            boolean[] done={false};
+            SwingUtilities.invokeAndWait(()->done[0]=condition.getAsBoolean());
+            if(done[0])return;
+            Thread.sleep(20);
+        }
+        throw new AssertionError("timed out waiting for the meal");
     }
 
     private static Pup pet(Properties pack){

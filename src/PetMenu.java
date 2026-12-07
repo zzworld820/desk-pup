@@ -1,5 +1,6 @@
 import java.awt.*;
 import java.awt.geom.RoundRectangle2D;
+import java.time.LocalDate;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.plaf.basic.BasicMenuItemUI;
@@ -27,6 +28,11 @@ final class PetMenu extends JPopupMenu {
         action.setForeground(MUTED);
         action.setFont(action.getFont().deriveFont(Font.PLAIN,12f));
         header.add(action,BorderLayout.CENTER);
+        JLabel companionship=new JLabel("陪伴第 "+pet.companionshipDay(LocalDate.now())+" 天");
+        companionship.setForeground(MUTED);
+        companionship.setFont(companionship.getFont().deriveFont(Font.PLAIN,12f));
+        companionship.setBorder(new EmptyBorder(3,0,0,0));
+        header.add(companionship,BorderLayout.SOUTH);
         status.add(header,BorderLayout.NORTH);
 
         JPanel meters=new JPanel(new GridLayout(3,1,0,5));
@@ -35,29 +41,31 @@ final class PetMenu extends JPopupMenu {
         meters.add(meter(Metric.MOOD,pet.mood));
         meters.add(meter(Metric.ENERGY,pet.energy));
         status.add(meters,BorderLayout.CENTER);
-        boolean hasHome=pet.hasHome();
-        JButton home=new JButton(hasHome?"打开小狗的家":"给小狗建个家");
-        home.setForeground(Adoption.ink);
-        home.setBackground(Adoption.paper);
-        home.addActionListener(e->{
-            MenuSelectionManager.defaultManager().clearSelectedPath();
-            if(hasHome)pet.openHome();
-            else pet.createHome();
-        });
-        JPanel homeActions=new JPanel(new GridLayout(1,0,5,0));
-        homeActions.setOpaque(false);
-        homeActions.add(home);
-        if(pet.canGoHome()){
-            JButton goHome=new JButton("回家");
-            goHome.setForeground(Adoption.ink);
-            goHome.setBackground(Adoption.paper);
-            goHome.addActionListener(e->{
+        boolean hasHome=Pup.HOME_ENABLED && pet.hasHome();
+        if(Pup.HOME_ENABLED){
+            JButton home=new JButton(hasHome?"打开小狗的家":"给小狗建个家");
+            home.setForeground(Adoption.ink);
+            home.setBackground(Adoption.paper);
+            home.addActionListener(e->{
                 MenuSelectionManager.defaultManager().clearSelectedPath();
-                pet.goHome();
+                if(hasHome)pet.openHome();
+                else pet.createHome();
             });
-            homeActions.add(goHome);
+            JPanel homeActions=new JPanel(new GridLayout(1,0,5,0));
+            homeActions.setOpaque(false);
+            homeActions.add(home);
+            if(pet.canGoHome()){
+                JButton goHome=new JButton("回家");
+                goHome.setForeground(Adoption.ink);
+                goHome.setBackground(Adoption.paper);
+                goHome.addActionListener(e->{
+                    MenuSelectionManager.defaultManager().clearSelectedPath();
+                    pet.goHome();
+                });
+                homeActions.add(goHome);
+            }
+            status.add(homeActions,BorderLayout.SOUTH);
         }
-        status.add(homeActions,BorderLayout.SOUTH);
         add(status);
 
         add(Box.createVerticalStrut(5));
@@ -67,7 +75,6 @@ final class PetMenu extends JPopupMenu {
         settings.setForeground(Adoption.ink);
         settings.setBorder(new EmptyBorder(7,10,7,10));
         settings.getPopupMenu().setBackground(Adoption.paper);
-        settings.add(item("喂食说明",pet::feed));
         if(hasHome)settings.add(item("修复小狗家的桌面快捷方式",pet::createHome));
         settings.add(item(pet.weather.enabled?"关闭定位与天气":"开启定位与天气（IP 估算城市）",()->{pet.weather.toggle();pet.save();}));
         PetNetwork net=pet.services.network;
@@ -116,16 +123,18 @@ final class PetMenu extends JPopupMenu {
     }
 
     private enum Metric {
-        FOOD("饱食度",new Color(164,107,65)),
-        MOOD("心情",new Color(63,126,104)),
-        ENERGY("精力",new Color(69,113,144));
+        FOOD("饱食度",new Color(164,107,65),"拖文件或文件夹给小狗，它就会吃饱。投喂的东西会进回收站。"),
+        MOOD("心情",new Color(63,126,104),"摸摸头、陪小狗互动，它的心情会变好。"),
+        ENERGY("精力",new Color(69,113,144),null);
 
         final String label;
         final Color color;
+        final String hint;
 
-        Metric(String label,Color color){
+        Metric(String label,Color color,String hint){
             this.label=label;
             this.color=color;
+            this.hint=hint;
         }
 
         void paintIcon(Graphics2D g){
@@ -177,8 +186,9 @@ final class PetMenu extends JPopupMenu {
         row.setOpaque(false);
         row.setPreferredSize(new Dimension(166,20));
         String description=metric.label+" "+value+(metric==Metric.ENERGY?"/"+full:"");
-        row.setToolTipText(description);
+        row.setToolTipText(metric.hint==null?description:"<html>"+description+"<br>"+metric.hint+"</html>");
         row.getAccessibleContext().setAccessibleName(description);
+        row.getAccessibleContext().setAccessibleDescription(metric.hint);
         return row;
     }
 

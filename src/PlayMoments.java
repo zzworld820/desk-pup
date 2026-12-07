@@ -7,7 +7,13 @@ import javax.swing.MenuSelectionManager;
 
 /** Short interactions painted inside the pet's existing window. */
 final class PlayMoments {
-    private enum Scene { NONE, BUBBLES, WALK_TO_EDGE, PEEK, COME_OUT, DRIFT, CAUGHT }
+    private enum Scene {
+        NONE, BUBBLES, WALK_TO_EDGE, PEEK, COME_OUT, DRIFT, CAUGHT,
+        WALK_TO_RAIL, RAIL_PEEK, RAIL_VAULT, RAIL_HOP, HANG, HANG_DROP
+    }
+    private static final String OS=System.getProperty("os.name");
+    private static final boolean MAC=OS.startsWith("Mac");
+    private static final boolean WINDOWS=OS.startsWith("Windows");
     private record Bubble(double x,double y,double radius) {
         boolean contains(int px,int py){return Point2D.distance(x,y,px,py)<=radius+3;}
     }
@@ -23,6 +29,10 @@ final class PlayMoments {
     private int edgeSide,driftSide,hideOffset,lastHighFive=-1;
     private double flakeX,flakeY;
     private boolean snow,selfPop;
+    private DesktopEdges.Edge bar;
+    private double barOffset,vaultStart;
+    private boolean hopAtRail;
+    private int hopDirection;
 
     PlayMoments(Pup pet){
         this.pet=pet;
@@ -36,9 +46,28 @@ final class PlayMoments {
     boolean active(){return scene!=Scene.NONE;}
     int hideOffset(){return hideOffset;}
 
+    DesktopEdges.Side barSide(){return bar==null?null:bar.side();}
+
+    boolean onBar(){return bar!=null;}
+
+    void positionBody(Graphics2D g,long now){
+        g.translate(Pup.DOG_X+hideOffset,Pup.DOG_Y);
+        if(bar==null)return;
+        var side=bar.side();
+        g.translate(side.x*barOffset,side.y*barOffset);
+        double time=(now-since)/1e9;
+        if(scene==Scene.HANG)g.rotate(.15*Math.sin(time*3.5)*Math.min(1,time/.3),46,22);
+        else if(scene==Scene.RAIL_VAULT){
+            int tilt=side.x==0?(pet.look<0?-1:1):-side.x;
+            g.rotate(tilt*.34*Math.sin(Math.PI*Math.min(1,time/.76)),80,84);
+        }
+    }
+
     void cancel(){
         scene=Scene.NONE;
         hideOffset=0;
+        bar=null;
+        barOffset=0;
         bubbles.clear();
         pops.clear();
     }
@@ -63,6 +92,7 @@ final class PlayMoments {
     }
 
     boolean click(int x,int y,long now){
+        if(scene==Scene.RAIL_PEEK || scene==Scene.HANG)return interact(now);
         if(scene==Scene.PEEK && peekHit(x,y)){
             reveal(now,true);
             return true;
@@ -85,6 +115,14 @@ final class PlayMoments {
     }
 
     boolean interact(long now){
+        if(scene==Scene.RAIL_PEEK){
+            vault(now,true);
+            return true;
+        }
+        if(scene==Scene.HANG){
+            dropFromBar(now);
+            return true;
+        }
         if(scene==Scene.PEEK){
             reveal(now,true);
             return true;
@@ -103,7 +141,7 @@ final class PlayMoments {
                 ||MenuSelectionManager.defaultManager().getSelectedPath().length>0)return false;
         schedule(now);
         boolean weatherSnow=pet.weather.current() && pet.weather.snowing();
-        if(pet.rng.nextBoolean() && beginHide(now))return true;
+        if(pet.rng.nextBoolean() && (beginRail(now,pet.rng.nextInt(3)==0) || beginHide(now)))return true;
         beginDrift(now,weatherSnow);
         return true;
     }
@@ -130,6 +168,121 @@ final class PlayMoments {
         start(Scene.WALK_TO_EDGE,now);
         pet.setPose("散步",null,8);
         return true;
+    }
+
+    boolean beginRail(long now,boolean hop){
+        if(!MAC && !WINDOWS)return false;
+        Rectangle bounds=pet.frame.getBounds();
+        DesktopEdges.Display display=pet.roaming.displays.stream()
+                .filter(option->option.work().contains(bounds)).findFirst().orElse(null);
+        if(display==null)return false;
+        var rail=display.rail(MAC);
+        if(rail==null)return false;
+        cancel();
+        pet.roaming.target=null;
+        bar=rail;
+        hopAtRail=hop;
+        origin=bounds.getLocation();
+        edge=bar.park(origin,bounds.getSize());
+        pet.look=bar.side().x;
+        pet.setPose("散步",null,8);
+        start(Scene.WALK_TO_RAIL,now);
+        return true;
+    }
+
+    boolean hangFromMenu(Point pointer,long now){
+        if(!MAC)return false;
+        DesktopEdges.Edge menu=null;
+        for(var display:pet.roaming.displays){
+            menu=display.menuBar(pointer);
+            if(menu!=null)break;
+        }
+        if(menu==null)return false;
+        pet.act("吊单杠",null,8);
+        pet.look=-1;
+        pet.roaming.target=null;
+        bar=menu;
+        pet.frame.setLocation(bar.park(new Point(pointer.x-84,pointer.y),pet.frame.getSize()));
+        barOffset=60;
+        start(Scene.HANG,now);
+        return true;
+    }
+
+    private double hideDepth(){
+        return switch(bar.side()){
+            case BOTTOM -> 78;
+            case TOP -> 48;
+            case LEFT,RIGHT -> 100;
+        };
+    }
+
+    private void stepBar(long now,double age){
+        boolean hanging=scene==Scene.HANG || scene==Scene.HANG_DROP;
+        boolean stillPresent=pet.roaming.displays.stream().anyMatch(display->
+                bar.equals(hanging?display.menuBar(new Point(bar.work().x,bar.work().y)):display.rail(MAC)));
+        if(!stillPresent){
+            cancel();
+            pet.frame.setLocation(pet.roaming.clamp(pet.frame.getLocation()));
+            pet.setPose("站稳",null,2);
+            return;
+        }
+        switch(scene){
+            case WALK_TO_RAIL -> {
+                double t=Math.min(1,age/Math.max(.3,origin.distance(edge)/185.0));
+                pet.frame.setLocation((int)Math.round(origin.x+(edge.x-origin.x)*t),
+                        (int)Math.round(origin.y+(edge.y-origin.y)*t));
+                if(t==1){
+                    if(hopAtRail){
+                        hopDirection=bar.shift(edge,0,110,pet.frame.getSize()).distance(edge)>=55?1:-1;
+                        pet.look=bar.side().y*hopDirection;
+                        pet.setPose("蹦跶",null,4);
+                        start(Scene.RAIL_HOP,now);
+                    }else{
+                        pet.look=-bar.side().x;
+                        pet.setPose("探头",null,8);
+                        start(Scene.RAIL_PEEK,now);
+                    }
+                }
+            }
+            case RAIL_PEEK -> {
+                barOffset=hideDepth()*Math.min(1,age/.63)-3*Math.sin(age*4);
+                if(age>=6.5)vault(now,false);
+            }
+            case RAIL_VAULT -> {
+                double t=Math.min(1,age/.76);
+                barOffset=vaultStart*(1-t)-29*Math.sin(Math.PI*t);
+                if(t==1)finishBar();
+            }
+            case RAIL_HOP -> {
+                double t=Math.min(1,age/2.4);
+                pet.frame.setLocation(bar.shift(edge,0,(int)Math.round(110*hopDirection*t),pet.frame.getSize()));
+                barOffset=20-35*Math.abs(Math.sin(3*Math.PI*t));
+                if(t==1)vault(now,false);
+            }
+            case HANG -> {if(age>=6)dropFromBar(now);}
+            case HANG_DROP -> {
+                double t=Math.min(1,age/.58);
+                barOffset=60*(1-t*t);
+                if(t==1)finishBar();
+            }
+            default -> {}
+        }
+    }
+
+    private void vault(long now,boolean found){
+        vaultStart=barOffset;
+        pet.setPose("翻过栏杆",found?"被你找到啦！":null,2);
+        start(Scene.RAIL_VAULT,now);
+    }
+
+    private void dropFromBar(long now){
+        pet.setPose("松爪跳下",null,2);
+        start(Scene.HANG_DROP,now);
+    }
+
+    private void finishBar(){
+        cancel();
+        pet.setPose("站稳",null,2);
     }
 
     void step(long now){
@@ -167,6 +320,7 @@ final class PlayMoments {
                 }
             }
             case CAUGHT -> {if(age>=1.8)cancel();}
+            case WALK_TO_RAIL,RAIL_PEEK,RAIL_VAULT,RAIL_HOP,HANG,HANG_DROP -> stepBar(now,age);
         }
     }
 

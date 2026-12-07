@@ -4,6 +4,7 @@ import java.util.*;
 
 record Cuisine(String category,String dish,String pose,String line){
     static final Cuisine FOLDER=new Cuisine("folder","什锦火锅","干饭","热腾腾的一锅，开吃啦！");
+    static final Cuisine MIXED=new Cuisine("mixed","大杂烩","干饭","这一锅有好多料！");
     private static final Cuisine DEFAULT=new Cuisine("other","家常杂粮饭","干饭","尝尝这份家常饭。");
     private static final Map<String,Cuisine> menu=new HashMap<>();
     static{

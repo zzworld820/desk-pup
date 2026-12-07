@@ -77,7 +77,7 @@ final class PetUpdates {
         for(String key:props.stringPropertyNames()) {
             String value=props.getProperty(key);
             if(!Set.of("coat","cream","art").contains(key) ||
-                !(key.equals("art") ? Set.of("terrier","classic").contains(value) : value.matches("#[0-9A-Fa-f]{6}")))
+                !(key.equals("art") ? Set.of("terrier","classic","chestnut","sesame").contains(value) : value.matches("#[0-9A-Fa-f]{6}")))
                 throw new IOException("形象属性无效");
         }
         return props;

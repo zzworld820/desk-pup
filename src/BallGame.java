@@ -191,10 +191,6 @@ final class BallGame {
         switch(next){
             case CHASE -> pet.setPose("追"+item,"哎，我的"+item+"！",15);
             case PICK_UP -> pet.setPose("捡"+item,null,15);
-            case RETURN -> {
-                pet.look=-direction;
-                pet.setPose("叼"+item+"回来",null,15);
-            }
             case DROP -> pet.setPose(accessory==Accessory.HAT?"戴帽子":"系围巾","自己戴好啦！",3);
             default -> {}
         }
@@ -210,13 +206,7 @@ final class BallGame {
                 move(start,destination,smooth(run));
                 if(run>=1)enter(Stage.PICK_UP,now);
             }
-            case PICK_UP -> {if(time>=.45)enter(Stage.RETURN,now);}
-            case RETURN -> {
-                double run=Math.min(1,time/(chaseSeconds+.1));
-                move(destination,start,smooth(run));
-                carryProp(0);
-                if(run>=1)enter(Stage.DROP,now);
-            }
+            case PICK_UP -> {if(time>=.45)enter(Stage.DROP,now);}
             case DROP -> {
                 carryProp(Math.min(1,time/.52));
                 if(time>=.65){

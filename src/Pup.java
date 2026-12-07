@@ -6,7 +6,10 @@ import java.awt.image.BufferedImage;
 import java.io.*;
 import java.nio.channels.*;
 import java.nio.file.*;
+import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.List;
 import static java.nio.file.StandardCopyOption.*;
@@ -14,6 +17,8 @@ import static java.nio.file.StandardCopyOption.*;
 public class Pup {
     static final int DOG_X=38,DOG_Y=38;
     static final int MAX_ENERGY=200;
+    static final boolean HOME_ENABLED=false;
+    private static final String COMPANIONSHIP_START="companionshipStart";
     static final String VERSION=readVersion();
     static final Path home=Path.of(System.getProperty("desk.home",System.getProperty("user.home")+"/.desk-pup"));
     static FileChannel channel;
@@ -45,8 +50,9 @@ public class Pup {
     private LetterDesk letterDesk;
     private MailDirectory mailDirectory;
     private Boolean windowHasSpeech;
+    private DesktopEdges.Side windowBarSide;
     private boolean opaqueDesktop;
-    private boolean fixedDesktopRegion;
+    private boolean directDesktopPaint;
     int food=75,energy=MAX_ENERGY,mood=75,affection=0,minutes=0,ticks=0,look=0;
     long until, speechUntil, started=System.nanoTime();
     private long ambientSpeechAfter;
@@ -65,10 +71,23 @@ public class Pup {
         lock=Boolean.getBoolean("desk.wait.lock")?channel.lock():channel.tryLock();if(lock==null)return;
         SwingUtilities.invokeLater(()->{try{new Pup().open();}catch(Exception e){JOptionPane.showMessageDialog(null,e.toString());System.exit(1);}});
     }
+    static List<Properties> builtInDogs()throws IOException{
+        Properties original=loadDog("/dog.properties",new Properties());
+        return List.of(original,loadDog("/dog-chestnut.properties",original),
+                loadDog("/dog-sesame.properties",original));
+    }
+    private static Properties loadDog(String resource,Properties base)throws IOException{
+        var dog=new Properties();
+        dog.putAll(base);
+        try(var r=new InputStreamReader(Objects.requireNonNull(Pup.class.getResourceAsStream(resource)),
+                java.nio.charset.StandardCharsets.UTF_8)){
+            dog.load(r);
+        }
+        return dog;
+    }
     void open()throws Exception{
-        Properties builtin=new Properties();
-        try(var r=new InputStreamReader(Objects.requireNonNull(getClass().getResourceAsStream("/dog.properties")),java.nio.charset.StandardCharsets.UTF_8)){builtin.load(r);}
-        packs.add(builtin);
+        packs.addAll(builtInDogs());
+        Properties builtin=packs.get(0);
         Path dir=Files.createDirectories(home.resolve("packs"));
         try(var files=Files.list(dir)){for(Path f:files.filter(p->p.toString().endsWith(".properties")).sorted().toList()){
             Properties p=new Properties();p.putAll(builtin);p.remove("art");
@@ -77,18 +96,45 @@ public class Pup {
         Path save=home.resolve("life.properties");
         if(Files.exists(save)){try(var r=Files.newBufferedReader(save)){data.load(r);}
             data.remove("christmas");
+            initializeCompanionship(LocalDate.now());
             pack=packs.stream().filter(p->p.getProperty("id").equals(data.getProperty("id"))).findFirst().orElse(builtin);
             title=data.getProperty("name",pack.getProperty("name"));uid=data.getProperty("uuid",UUID.randomUUID().toString());food=num("food",75);energy=loadEnergy();mood=num("mood",75);affection=num("affection",0);minutes=num("minutes",0);data.putIfAbsent("lastMealMinute",""+minutes);if(Boolean.parseBoolean(data.getProperty("weatherEnabled")))weather.toggle();save();desktop();
         }else adopt();
     }
-    String today(){return java.time.LocalDate.now().toString();}
+    String today(){return LocalDate.now().toString();}
+    void initializeCompanionship(LocalDate today){
+        if(savedDate(COMPANIONSHIP_START)!=null)return;
+        LocalDate start=today;
+        for(String key:List.of("mealDay","forageDay")){
+            LocalDate activity=savedDate(key);
+            if(activity!=null && activity.isBefore(start))start=activity;
+        }
+        data.setProperty(COMPANIONSHIP_START,start.toString());
+    }
+    long companionshipDay(LocalDate today){
+        LocalDate start=savedDate(COMPANIONSHIP_START);
+        return start==null?1:Math.max(1,ChronoUnit.DAYS.between(start,today)+1);
+    }
+    private LocalDate savedDate(String key){
+        try{return LocalDate.parse(data.getProperty(key,""));}
+        catch(DateTimeParseException invalid){return null;}
+    }
     int meals(){return today().equals(data.getProperty("mealDay"))?num("mealCount",0):0;}
     boolean shouldForage(){return meals()==0 && minutes-num("lastMealMinute",0)>=1440 && !today().equals(data.getProperty("forageDay"));}
     void acceptFile(String name,long size){
-        acceptMeal(Cuisine.from(name),6+(int)(2*Math.log1p(size/1024.0)));
+        acceptMeal(Cuisine.from(name),filePortion(size));
     }
     void acceptFolder(){
         acceptMeal(Cuisine.FOLDER,12);
+    }
+    void acceptBatchMeal(int files,int folders,double bytes,int categories){
+        long fileFood=files==0?0:filePortion(bytes)+3L*(files-1);
+        int varietyBonus=3*Math.min(4,categories-1);
+        int portion=(int)Math.min(40,fileFood+12L*folders+varietyBonus);
+        acceptMeal(Cuisine.MIXED,portion);
+    }
+    private static int filePortion(double bytes){
+        return 6+(int)(2*Math.log1p(bytes/1024.0));
     }
     private void acceptMeal(Cuisine meal,int portion){
         int count=meals()+1;
@@ -131,9 +177,11 @@ public class Pup {
     }
     Map<String,Object> snapshot(){var state=new java.util.LinkedHashMap<String,Object>(Map.of("name",title,"food",food,"energy",energy,"mood",mood,"affection",affection,"minutes",minutes,"action",action,"last",last,"speech",speech));state.put("energyMax",MAX_ENERGY);state.put("inputScope",roaming==null?"初始化中":roaming.owner.coverage);state.put("lastDish",data.getProperty("lastDish","暂无"));state.put("ownerActivity",roaming==null?"观察中":roaming.owner.busy?"忙碌":roaming.owner.idle?"空闲":"平常");state.put("mealsToday",meals());state.put("weatherEnabled",weather.enabled);state.put("uuid",uid);state.put("hunger",Math.max(0,100-food));state.put("localTime",java.time.LocalTime.now().withNano(0).toString());state.put("weather",weather.current()?weather.city+" "+weather.condition+" "+weather.temperature+"°C":"暂无");return state;}
     void adopt(){
-        JFrame f=new JFrame("工位伙伴 · 领养");f.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        JFrame f=new JFrame("领养流浪小狗");f.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         Adoption view=new Adoption(packs,(choice,nickname)->{
-            title=nickname;uid=UUID.randomUUID().toString();pack=choice;save();f.dispose();desktop();
+            title=nickname;uid=UUID.randomUUID().toString();pack=choice;
+            data.setProperty(COMPANIONSHIP_START,today());
+            save();f.dispose();desktop();
         });
         f.setContentPane(view);f.getRootPane().setDefaultButton(view.adopt);
         f.pack();f.setMinimumSize(f.getSize());f.setLocationRelativeTo(null);f.setVisible(true);view.name.requestFocusInWindow();
@@ -167,6 +215,7 @@ public class Pup {
     }
 
     void openHome(){
+        if(!HOME_ENABLED)return;
         try{
             if(!hasHome())throw new IOException("找不到小狗的家");
             if(Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN))
@@ -180,7 +229,7 @@ public class Pup {
     }
 
     private void updateHome(boolean create,boolean userRequested){
-        if(updatingHome)return;
+        if(!HOME_ENABLED || updatingHome)return;
         updatingHome=true;
         if(create){
             nextHomeRepair=ticks+5*60;
@@ -251,12 +300,12 @@ public class Pup {
         festival=FestivalTheme.forDate(java.time.LocalDate.now());
         moments=new PlayMoments(this);
         dog=new Dog(pack);services=new Services(this);windowHasSpeech=null;
-        fixedDesktopRegion="wayland".equalsIgnoreCase(System.getenv("XDG_SESSION_TYPE")) ||
-                (System.getenv("WAYLAND_DISPLAY")!=null && !System.getenv("WAYLAND_DISPLAY").isBlank());
+        directDesktopPaint=MacFinderHome.supported() || "wayland".equalsIgnoreCase(System.getenv("XDG_SESSION_TYPE"))
+                || (System.getenv("WAYLAND_DISPLAY")!=null && !System.getenv("WAYLAND_DISPLAY").isBlank());
         opaqueDesktop=Boolean.getBoolean("desk.opaque");
         frame=new JFrame(){
             @Override public void paint(Graphics graphics){
-                if(fixedDesktopRegion && !opaqueDesktop && getRootPane().getWidth()>0){
+                if(directDesktopPaint && !opaqueDesktop && getRootPane().getWidth()>0){
                     // Window.paint clears the native surface before painting its children.
                     // The desktop panel can replace it in a single ARGB blit.
                     getRootPane().paint(graphics);
@@ -302,7 +351,7 @@ public class Pup {
                 output.dispose();
             }
         };
-        if(fixedDesktopRegion && !opaqueDesktop){
+        if(directDesktopPaint && !opaqueDesktop){
             // The ARGB image supplies its own buffer. Swing's final SrcOver copy
             // would leave the previous pixels in parts of the window now transparent.
             frame.getRootPane().setDoubleBuffered(false);
@@ -364,11 +413,14 @@ public class Pup {
                     return;
                 }
                 if(!drag.held())return;
-                drag.release(System.nanoTime());
+                long now=System.nanoTime();
+                if(moments.hangFromMenu(e.getLocationOnScreen(),now))return;
+                drag.release(now);
                 setPose("站稳",null,2);
             }
             @Override public void mouseClicked(MouseEvent e){
                 if(!SwingUtilities.isLeftMouseButton(e)||dragging||upgrading)return;
+                if(moments.onBar() && moments.click(e.getX(),e.getY(),System.nanoTime()))return;
                 int x=e.getX()-DOG_X,y=e.getY()-DOG_Y;
                 if(e.getClickCount()==2){
                     cancelGesture();
@@ -411,7 +463,7 @@ public class Pup {
         roaming=new Roaming(this);
         ballGame=new BallGame(this);
         sleigh=new SantaSleigh(new Random());
-        if(MacFinderHome.supported()){
+        if(HOME_ENABLED && MacFinderHome.supported()){
             finderHome=new MacFinderHome(this,petHome.directory());
             finderHome.registerDock();
         }
@@ -430,7 +482,7 @@ public class Pup {
             sleigh.step(this,now,festival==FestivalTheme.CHRISTMAS,
                     action.equals("打盹")||action.equals("晒太阳"));
             shape();
-            if(fixedDesktopRegion && !opaqueDesktop)frame.repaint();
+            if(directDesktopPaint && !opaqueDesktop)frame.repaint();
             else canvas.repaint();
         }).start();
         dayTransition.update(LocalTime.now(),System.nanoTime());
@@ -460,7 +512,7 @@ public class Pup {
         var b=updates.get(PetUpdates.Kind.APP);
         if(upgrading || b==null || b.version()<=updates.active || !save())return;
         upgrading=true;leavingAt=System.nanoTime();
-        act("伸懒腰","我回家学个新本领，一会儿见！",4);
+        act("伸懒腰","我去学个新本领，一会儿见！",4);
         javax.swing.Timer leave=new javax.swing.Timer(1700,e->{
             try {
                 Path launcher=PetUpdates.launcher();
@@ -481,6 +533,17 @@ public class Pup {
         if(action.equals("躲猫猫"))return moments.beginHide(now);
         moments.beginDrift(now,action.equals("接雪花"));
         return true;
+    }
+
+    boolean previewRail(boolean hop){
+        act("值班",null,1);
+        return moments.beginRail(System.nanoTime(),hop);
+    }
+
+    boolean previewMenuBar(){
+        GraphicsConfiguration screen=frame.getGraphicsConfiguration();
+        Rectangle bounds=screen.getBounds();
+        return moments.hangFromMenu(new Point(frame.getX()+frame.getWidth()/2,bounds.y+10),System.nanoTime());
     }
 
     boolean previewAccessory(BallGame.Accessory accessory){
@@ -535,7 +598,7 @@ public class Pup {
         ChristmasSnow.paint(g,festival,elapsed);
         Graphics2D body=(Graphics2D)g.create();
         if(moments.hideOffset()!=0)body.clipRect(34,38,172,149);
-        body.translate(DOG_X+moments.hideOffset(),DOG_Y);
+        moments.positionBody(body,now);
         dog.draw(body,action,elapsed,look,ballGame!=null&&ballGame.active()?ballGame.gazeTarget():moments.focus(),
                 Ambience.forWeather(weather),festival,drag.pose(now),ballGame==null?null:ballGame.accessory());
         dayTransition.paint(body,now);
@@ -545,16 +608,30 @@ public class Pup {
     }
     boolean showSpeech(){return System.currentTimeMillis()<speechUntil;}
     void shape(){
-        boolean hasSpeech=!opaqueDesktop && (fixedDesktopRegion || showSpeech());
-        if(windowHasSpeech!=null && windowHasSpeech==hasSpeech)return;
+        // Keep the speech area in the region when repainting the whole translucent window.
+        // Changing the native region with every bubble can discard the last rendered frame.
+        boolean hasSpeech=!opaqueDesktop && (directDesktopPaint || showSpeech());
+        var barSide=moments.barSide();
+        if(windowHasSpeech!=null && windowHasSpeech==hasSpeech && windowBarSide==barSide)return;
         if(!frame.getGraphicsConfiguration().getDevice().isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSPARENT))return;
         // Reapplying the same native region can invalidate a translucent window.
         Area region=opaqueDesktop
                 ?new Area(new RoundRectangle2D.Double(0,0,frame.getWidth(),frame.getHeight(),24,24))
                 :new Area(new RoundRectangle2D.Double(34,38,172,149,18,18));
+        if(barSide!=null && !opaqueDesktop){
+            // The frame stays inside the work area; the painted dog can reach its outermost pixel.
+            Rectangle extension=switch(barSide){
+                case LEFT -> new Rectangle(0,38,60,149);
+                case RIGHT -> new Rectangle(184,38,frame.getWidth()-184,149);
+                case TOP -> new Rectangle(34,0,172,62);
+                case BOTTOM -> new Rectangle(34,160,172,frame.getHeight()-160);
+            };
+            region.add(new Area(extension));
+        }
         if(hasSpeech)region.add(new Area(new RoundRectangle2D.Double(3,3,238,35,20,20)));
         frame.setShape(region);
         windowHasSpeech=hasSpeech;
+        windowBarSide=barSide;
     }
     void pet(){touched=System.currentTimeMillis();affection=Math.min(100,affection+1);mood=Math.min(100,mood+2);act("蹭手",line(affection>15?"petClose":"pet"),4);}
     void play(){
@@ -569,7 +646,6 @@ public class Pup {
         mood=Math.min(100,mood+5);
         return true;
     }
-    void feed(){say("拖入一个文件或文件夹喂我，它会进回收站。");}
     private void updateEnergy(){
         if(ticks%60==0 && minutes%5==0)energy=Math.max(0,energy-1);
         if(ticks%4==0 && (action.equals("打盹") || action.equals("晒太阳"))){
@@ -577,8 +653,8 @@ public class Pup {
         }
     }
     void tick(){festival=FestivalTheme.forDate(java.time.LocalDate.now());ticks++;roaming.second();if(ticks%1200==0)weather.refresh();
-        boolean hasHome=hasHome();
-        maintainHome(hasHome);
+        boolean hasHome=HOME_ENABLED && hasHome();
+        if(HOME_ENABLED)maintainHome(hasHome);
         boolean minuteElapsed=ticks%60==0;
         if(minuteElapsed)minutes++;
         updateEnergy();
@@ -591,7 +667,7 @@ public class Pup {
         if(ballGame.active()||moments.active()||drag.active()||upgrading || finderHome!=null && finderHome.active())return;
         if(continueMeal(System.currentTimeMillis()))return;
         boolean resting=roaming.owner.busy && System.currentTimeMillis()-touched>6000;
-        if(!hasHome && !updatingHome && !roaming.owner.busy && !showSpeech() && ticks>=nextHomeReminder
+        if(HOME_ENABLED && !hasHome && !updatingHome && !roaming.owner.busy && !showSpeech() && ticks>=nextHomeReminder
                 && MenuSelectionManager.defaultManager().getSelectedPath().length==0){
             say(line("askForHome"));
             nextHomeReminder=ticks+15*60;

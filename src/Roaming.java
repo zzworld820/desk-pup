@@ -11,22 +11,27 @@ import javax.swing.filechooser.FileSystemView;
 class Roaming {
     final Pup p;
     List<Rectangle> screens=new ArrayList<>();
+    final List<DesktopEdges.Display> displays=new ArrayList<>();
     Area usable;
     Point target, pointer;
     long stillSince=System.currentTimeMillis(), nextWalk, nextScan;
     Set<String> known;
     String observation,arrival;
-    Point icon;
+    Point icon, visitingIcon;
     boolean scanning, fenceTrip;
     final OwnerActivity owner=new OwnerActivity();
     double pointerTravel;
     Roaming(Pup p){this.p=p;layout();scan();}
     void layout(){
-        screens.clear();usable=new Area();
+        screens.clear();displays.clear();usable=new Area();
         for(var d:GraphicsEnvironment.getLocalGraphicsEnvironment().getScreenDevices()){
             var gc=d.getDefaultConfiguration();Rectangle r=gc.getBounds();Insets i=Toolkit.getDefaultToolkit().getScreenInsets(gc);
             var work=new Rectangle(r.x+i.left,r.y+i.top,r.width-i.left-i.right,r.height-i.top-i.bottom);
-            if(work.width>=p.frame.getWidth()&&work.height>=p.frame.getHeight()){screens.add(work);usable.add(new Area(work));}
+            if(work.width>=p.frame.getWidth()&&work.height>=p.frame.getHeight()){
+                displays.add(new DesktopEdges.Display(r,work));
+                screens.add(work);
+                usable.add(new Area(work));
+            }
         }
     }
     Point clamp(Point at){
@@ -67,13 +72,23 @@ class Roaming {
     }
     void scan(){
         if(scanning)return;scanning=true;
+        var transform=p.frame.getGraphicsConfiguration().getDefaultTransform();
+        boolean windowsCoordinatesMatch=displays.size()==1 && transform.getScaleX()==1 && transform.getScaleY()==1;
         new SwingWorker<Set<String>,Void>(){
             Point spot;String remark;
             protected Set<String> doInBackground()throws Exception{
 
                 Path desktop=directory();Set<String> names=new TreeSet<>();
                 try(var entries=Files.newDirectoryStream(desktop)){for(Path entry:entries)if(!Files.isHidden(entry))names.add(entry.getFileName().toString());}
-                if(known!=null){remark=compare(known,names);for(String n:names)if(remark.contains("「"+shortName(n)+"」")){spot=iconPosition(desktop.resolve(n));break;}}
+                if(known!=null){
+                    remark=compare(known,names);
+                    for(String name:names){
+                        if(!remark.contains("「"+shortName(name)+"」"))continue;
+                        spot=System.getProperty("os.name").equals("Linux")?iconPosition(desktop.resolve(name)):
+                                DesktopIcons.position(name,windowsCoordinatesMatch);
+                        break;
+                    }
+                }
                 return names;
             }
             protected void done(){try{var now=get();if(now!=null){observation=remark;icon=spot;known=now;}else observation=null;}catch(Exception ignored){}finally{scanning=false;}}
@@ -88,7 +103,23 @@ class Roaming {
         if(!owner.idle||p.food<40||now<nextWalk||screens.isEmpty()||MenuSelectionManager.defaultManager().getSelectedPath().length>0)return false;
         Point from=p.frame.getLocation();boolean inspect=observation!=null;
         Point dest=clamp(new Point(from.x+p.rng.nextInt(401)-200,from.y+p.rng.nextInt(241)-120));
-        if(inspect){Rectangle r=p.frame.getGraphicsConfiguration().getBounds();dest=icon!=null?clamp(new Point(r.x+icon.x-30,r.y+icon.y-66)):clamp(new Point(r.x+12,r.y+p.rng.nextInt(Math.max(1,r.height-p.frame.getHeight()))));}
+        visitingIcon=null;
+        if(inspect){
+            Rectangle bounds=p.frame.getGraphicsConfiguration().getBounds();
+            if(icon!=null && System.getProperty("os.name").equals("Linux")){
+                dest=clamp(new Point(bounds.x+icon.x-30,bounds.y+icon.y-66));
+            }else{
+                Point beside=null;
+                for(Rectangle work:screens){
+                    if(icon!=null && work.contains(icon) && work.contains(p.frame.getBounds())){
+                        beside=DesktopEdges.besideIcon(icon,work,p.frame.getSize());
+                        break;
+                    }
+                }
+                if(beside!=null)visitingIcon=icon;
+                dest=beside!=null?beside:clamp(new Point(bounds.x+12,bounds.y+p.rng.nextInt(Math.max(1,bounds.height-p.frame.getHeight()))));
+            }
+        }
         fenceTrip=!inspect && owner.idle && p.rng.nextInt(4)==0;
         if(fenceTrip){Rectangle r=p.frame.getGraphicsConfiguration().getBounds();dest=clamp(new Point(from.x<r.getCenterX()?r.x:r.x+r.width,from.y));}
         nextWalk=now+25000+p.rng.nextInt(20000);target=dest;arrival=inspect?observation:fenceTrip?(p.affection>=16?"想和你一起去墙外走走。":"墙那边会有什么呢？"):null;if(inspect)observation=null;
@@ -99,9 +130,29 @@ class Roaming {
         if(!p.action.equals("散步")&&!p.action.equals("跑步")){target=null;arrival=null;return;}
         Point a=p.frame.getLocation();double len=a.distance(target);
         int speed=p.action.equals("跑步")?5:3;
-        if(len<=speed){target=null;p.act(arrival==null?"值班":"围观",arrival,5);arrival=null;return;}
+        if(len<=speed){
+            p.frame.setLocation(target);
+            target=null;
+            if(visitingIcon!=null){
+                petByIcon();
+            }else p.act(arrival==null?"值班":"围观",arrival,5);
+            arrival=null;
+            return;
+        }
         Point b=new Point(a.x+(int)Math.round(speed*(target.x-a.x)/len),a.y+(int)Math.round(speed*(target.y-a.y)/len));
         if(!usable.contains(new Rectangle(b,p.frame.getSize()))){target=null;arrival=null;p.act("歪头",null,2);return;}
         p.look=Integer.compare(b.x,a.x);p.frame.setLocation(b);
+    }
+
+    private void petByIcon(){
+        int toward=visitingIcon.x<p.frame.getBounds().getCenterX()?-1:1;
+        if(p.rng.nextInt(8)==0){
+            p.look=-toward;
+            p.act(Dog.MARK_ICON,null,3);
+            return;
+        }
+        p.look=toward;
+        String[] poses={"嗅嗅图标","扶着图标","靠着图标打盹"};
+        p.act(poses[p.rng.nextInt(poses.length)],arrival,5);
     }
 }

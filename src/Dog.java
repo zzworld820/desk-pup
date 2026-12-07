@@ -5,12 +5,17 @@ import java.util.Properties;
 
 /** Art and hit areas follow the same independently animated joints. */
 class Dog {
+    static final String MARK_ICON="抬腿做记号";
+    private static final Color MARK_DROP=new Color(213,170,72);
     static final Color ink=new Color(39,38,35);
     private static final Color SCARF=new Color(146,46,39);
     private static final Color MINT=new Color(177,153,131);
     private static final Color PINK=new Color(165,88,76);
     private static final Color WATER=new Color(129,150,151,160);
+    private enum Ears { STANDARD, FLOPPY, POINTED }
     private final boolean terrier;
+    private final RescueArt rescue;
+    private final Ears ears;
     private final BufferedImage pixelFrame;
     private BufferedImage litFrame;
     private static final Color PAPER_HIGHLIGHT=new Color(247,243,232);
@@ -19,11 +24,18 @@ class Dog {
     static final int DISPLAY_WIDTH=160, DISPLAY_HEIGHT=150;
 
     Dog(Properties p) {
-        terrier="terrier".equals(p.getProperty("art"));
-        pixelFrame=terrier?new BufferedImage(DISPLAY_WIDTH/2,DISPLAY_HEIGHT/2,BufferedImage.TYPE_INT_ARGB):null;
+        String art=p.getProperty("art","classic");
+        terrier=art.equals("terrier");
+        rescue=RescueArt.forStyle(art);
+        ears=switch(p.getProperty("ears","")){
+            case "floppy" -> Ears.FLOPPY;
+            case "pointed" -> Ears.POINTED;
+            default -> Ears.STANDARD;
+        };
+        pixelFrame=terrier||rescue!=null?new BufferedImage(DISPLAY_WIDTH/2,DISPLAY_HEIGHT/2,BufferedImage.TYPE_INT_ARGB):null;
         Color accent=Color.decode(p.getProperty("coat"));
-        coat=blend(new Color(154,149,137),accent,.10);
-        cream=blend(PAPER_HIGHLIGHT,Color.decode(p.getProperty("cream")),.12);
+        coat=blend(new Color(154,149,137),accent,ears==Ears.STANDARD?.10:.83);
+        cream=blend(PAPER_HIGHLIGHT,Color.decode(p.getProperty("cream")),ears==Ears.STANDARD?.12:.7);
         shade=blend(ink,coat,.23);
         toasted=blend(ink,coat,.38);
         biscuit=blend(coat,cream,.65);
@@ -92,11 +104,11 @@ class Dog {
         line(g,opacity(ink,23),.32,new Line2D.Double(40,52.1,49,51.6));
     }
 
-    private enum Motion { REST,WALK,RUN,JUMP,SLEEP,STRETCH,SWIM,PUSHUP,TAP,NUZZLE,GREET,PEEK,BEG,DIG,EAT,SHIVER,PANT,WATCH,FETCH,RELEASE,TRAP,CATCH,NUDGE,VICTORY,HIGH_FIVE,PUFF,SNIFF,REFUSE }
+    private enum Motion { REST,WALK,RUN,JUMP,SLEEP,STRETCH,SWIM,PUSHUP,TAP,NUZZLE,GREET,PEEK,BEG,DIG,EAT,SHIVER,PANT,WATCH,FETCH,RELEASE,TRAP,CATCH,NUDGE,VICTORY,HIGH_FIVE,PUFF,SNIFF,REFUSE,HANG,MARK }
     private static Motion motion(String a) {
         return switch(a) {
             case "散步" -> Motion.WALK;
-            case "追球","跑步","叼球回来","追帽子","追围巾","叼帽子回来","叼围巾回来" -> Motion.RUN;
+            case "追球","跑步","叼球回来","追帽子","追围巾" -> Motion.RUN;
             case "盯着球","盯落叶","看雪花" -> Motion.WATCH;
             case "捡球","捡帽子","捡围巾" -> Motion.FETCH;
             case "用爪按球" -> Motion.TRAP;
@@ -104,8 +116,8 @@ class Dog {
             case "用鼻子推球" -> Motion.NUDGE;
             case "捡到球蹦跶" -> Motion.VICTORY;
             case "放球摇尾巴","摇尾巴等饭" -> Motion.RELEASE;
-            case "蹦跶","蹦跶迎饭" -> Motion.JUMP;
-            case "打盹","晒太阳" -> Motion.SLEEP;
+            case "蹦跶","蹦跶迎饭","翻过栏杆","松爪跳下" -> Motion.JUMP;
+            case "打盹","晒太阳","靠着图标打盹" -> Motion.SLEEP;
             case "伸懒腰" -> Motion.STRETCH;
             case "游泳" -> Motion.SWIM;
             case "健身" -> Motion.PUSHUP;
@@ -113,13 +125,16 @@ class Dog {
             case "蹭手" -> Motion.NUZZLE;
             case "迎客","戴帽子","系围巾" -> Motion.GREET;
             case "歪头","围观","探头" -> Motion.PEEK;
+            case "吊单杠" -> Motion.HANG;
+            case MARK_ICON -> Motion.MARK;
             case "左爪击掌","右爪击掌","双爪击掌" -> Motion.HIGH_FIVE;
             case "吹泡泡" -> Motion.PUFF;
             case "讨饭" -> Motion.BEG;
             case "翻找" -> Motion.DIG;
             case "哆嗦" -> Motion.SHIVER;
             case "出汗" -> Motion.PANT;
-            case "闻闻食物" -> Motion.SNIFF;
+            case "闻闻食物","嗅嗅图标" -> Motion.SNIFF;
+            case "扶着图标" -> Motion.GREET;
             case "摇头拒餐" -> Motion.REFUSE;
             case "干饭","啃串","拉面","卷饼","拌菜","舔点心" -> Motion.EAT;
             default -> Motion.REST;
@@ -250,7 +265,7 @@ class Dog {
             case STRETCH -> 41+round(Math.sin(t*2));
             case PUSHUP -> 38+round(3*Math.cos(t*4));
             case EAT,DIG,SWIM,FETCH,TRAP,NUDGE -> 39;
-            case WATCH -> 40;
+            case WATCH,HANG -> 40;
             case RELEASE,VICTORY -> 37;
             case BEG,GREET,HIGH_FIVE -> 31;
             default -> hip+1;
@@ -261,6 +276,7 @@ class Dog {
                 ?new double[]{48,3,53,5,50,7,43,7}
                 :new double[]{47,0,52,-2,55+tip,-6,54+tip,-10};
         double[] feet=new double[8];
+        double markLift=m==Motion.MARK?Math.max(0,Math.min(1,Math.min(elapsed/.4,(2.25-elapsed)/.45))):0;
         for(int side=0;side<2;side++){
             for(int end=0;end<2;end++){
                 boolean front=end==0;
@@ -277,6 +293,14 @@ class Dog {
                 else if(m==Motion.TRAP && front && side==1){footX-=8;footY=43;}
                 else if(m==Motion.CATCH){footX+=front?-2:3;footY-=lift/3;}
                 else if(m==Motion.JUMP || m==Motion.VICTORY){footX+=front?-2:3;footY-=lift/2;}
+                else if(!front && side==1 && m==Motion.MARK){
+                    footX+=round(5*markLift);
+                    footY-=round(15*markLift);
+                }
+                else if(front && m==Motion.HANG){
+                    footX=16+side*5;
+                    footY=8+side*2;
+                }
                 else if(front && m==Motion.HIGH_FIVE
                         && (act.equals("双爪击掌") || side==(act.equals("左爪击掌")?0:1))){
                     double up=Math.max(0,Math.sin(Math.PI*Math.min(1,elapsed/1.7)));
@@ -310,6 +334,7 @@ class Dog {
             case EAT,DIG -> {hy+=4+round(2*step);tilt=-.15-.08*step;}
             case SLEEP -> {hx+=1;hy+=3;tilt=-.16;}
             case PEEK -> tilt=.17+.05*Math.sin(t*2);
+            case MARK -> tilt=.08*markLift;
             case SNIFF -> {hx-=3;hy+=3+round(Math.sin(elapsed*18));tilt=-.18;}
             case REFUSE -> {hx+=3+round(2*Math.sin(elapsed*11));hy-=2;tilt=.24*Math.sin(elapsed*11);}
             case STRETCH -> tilt=-.15;
@@ -428,21 +453,24 @@ class Dog {
         }
         Motion m=motion(act);
         if((m==Motion.WALK||m==Motion.RUN||m==Motion.SWIM||m==Motion.WATCH||m==Motion.FETCH||m==Motion.RELEASE||m==Motion.TRAP||m==Motion.CATCH||m==Motion.NUDGE||m==Motion.VICTORY||act.equals("探头"))&&look!=0)facing=look;
+        if(m==Motion.HANG)facing=-1;
+        if((m==Motion.MARK || act.equals("嗅嗅图标") || act.equals("扶着图标")
+                || act.equals("靠着图标打盹")) && look!=0)facing=look;
         double progress=Math.max(0,Math.min(1,(time-changedAt)/.36));
         double eased=progress*progress*(3-2*progress);
         Pose target=pose(act,time,-look*facing,time-changedAt,focus);
         blended=from==null||progress==1?target:mix(from,target,eased);
         current=carry==null?blended:dragged(blended,carry,time);
 
-        if(!terrier&&air!=null&&litFrame==null)litFrame=new BufferedImage(DISPLAY_WIDTH,DISPLAY_HEIGHT,BufferedImage.TYPE_INT_ARGB);
-        BufferedImage layer=terrier?pixelFrame:(air==null?null:litFrame);
+        if(pixelFrame==null&&air!=null&&litFrame==null)litFrame=new BufferedImage(DISPLAY_WIDTH,DISPLAY_HEIGHT,BufferedImage.TYPE_INT_ARGB);
+        BufferedImage layer=pixelFrame!=null?pixelFrame:(air==null?null:litFrame);
         Graphics2D g=layer==null?(Graphics2D)base.create():layer.createGraphics();
         if(layer!=null){
             g.setComposite(AlphaComposite.Clear);
             g.fillRect(0,0,layer.getWidth(),layer.getHeight());
             g.setComposite(AlphaComposite.SrcOver);
         }
-        if(terrier){
+        if(pixelFrame!=null){
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
             g.scale(.5,.5);
         }else{
@@ -453,8 +481,11 @@ class Dog {
         if(facing>0){placement.translate(64,0);placement.scale(-1,1);}
         Graphics2D ground=carry==null?g:(Graphics2D)g.create();
         ground.transform(placement);
-        if(terrier)egg(ground,new Color(74,51,33,42),8,49,48,4);
-        else inkGround(ground);
+        if(m!=Motion.HANG){
+            if(terrier)egg(ground,new Color(74,51,33,42),8,49,48,4);
+            else inkGround(ground);
+        }
+        if(m==Motion.MARK)markEffect(ground,time-changedAt,current.hip);
         scenery(ground,previous,1-eased);
         scenery(ground,act,from==null?1:eased);
         if(carry!=null){
@@ -485,6 +516,10 @@ class Dog {
             TerrierArt.tail(g,hip,current.tail);
             drawPaws(g,chest,hip,0);
             TerrierArt.body(g,chest,hip);
+        }else if(rescue!=null){
+            rescue.tail(g,hip,current.tail);
+            drawPaws(g,chest,hip,0);
+            rescue.body(g,chest,hip);
         }else{
             drawTail(g,hip);
             drawPaws(g,chest,hip,0);
@@ -498,6 +533,8 @@ class Dog {
         Graphics2D head=(Graphics2D)g.create();
         head.transform(headPose);
         Shape face;
+        AffineTransform accessoryPlacement=terrier?TerrierArt.headPlacement():
+                new AffineTransform(.76,0,0,.74,rescue==null?2:0,rescue==null?-4:rescue.hatY());
         if(terrier){
             double gust=air==null?0:air.wind()*(.73+.27*Math.sin(time*7))*-facing;
             face=TerrierArt.head(head,current.blink,current.gaze,current.gazeY,current.jaw,
@@ -505,23 +542,26 @@ class Dog {
                     wearingHat?festival:FestivalTheme.NONE,wearingScarf);
         }
         else{
-            face=drawHead(head,current,wearingScarf);
+            if(rescue!=null){
+                face=rescue.head(head,current.blink,current.jaw);
+                if(wearingScarf)drawScarf(head);
+            }else face=drawHead(head,current,wearingScarf);
             if(wearingHat){
                 Graphics2D hat=(Graphics2D)head.create();
-                hat.translate(2,-4);hat.scale(.76,.74);
+                hat.transform(accessoryPlacement);
                 festival.headwear().accept(hat);hat.dispose();
             }
         }
         placement.concatenate(headPose);
         headHit=displayShape(placement,face);
         AffineTransform accessories=new AffineTransform(placement);
-        accessories.concatenate(terrier?TerrierArt.headPlacement():new AffineTransform(.76,0,0,.74,2,-4));
+        accessories.concatenate(accessoryPlacement);
         hatHit=displayShape(accessories,new Ellipse2D.Double(10,1,29,16));
         scarfHit=terrier?displayShape(accessories,new Ellipse2D.Double(11,39,24,16))
                 :displayShape(placement,new Ellipse2D.Double(12,23,16,8));
-        nose=placement.transform(new Point2D.Double(5.5,terrier?17:19),null);
+        nose=placement.transform(rescue==null?new Point2D.Double(5.5,terrier?17:19):rescue.nose(),null);
         head.dispose();
-        Point2D mouth=headPose.transform(new Point2D.Double(9,terrier?20:22),null);
+        Point2D mouth=headPose.transform(rescue==null?new Point2D.Double(9,terrier?20:22):rescue.mouth(),null);
         int mouthX=round(mouth.getX()),mouthY=round(mouth.getY());
         if(previous!=null && progress<1){
             g.setComposite(AlphaComposite.SrcOver.derive((float)(1-eased)));
@@ -589,6 +629,10 @@ class Dog {
                 TerrierArt.paw(g,x,y,footX,footY,side==0);
                 continue;
             }
+            if(rescue!=null){
+                rescue.paw(g,x,y,footX,footY,side==0);
+                continue;
+            }
             Path2D leg=new Path2D.Double();
             leg.moveTo(x,y+1);
             leg.quadTo((x+footX)/2+(front?1:4),(y+footY)/2,footX,footY-1);
@@ -605,7 +649,7 @@ class Dog {
 
     private Shape drawHead(Graphics2D g,Pose pose,boolean scarf){
         double ear=pose.ear;
-        Shape far=earShape(3,7,.3*ear);
+        Shape far=profileEar(3,7,.3*ear);
         fur(g,far,shade,toasted);
 
         Path2D skull=new Path2D.Double();
@@ -641,13 +685,19 @@ class Dog {
         fill(g,cream,muzzle);
         line(g,opacity(shade,73),.42,new QuadCurve2D.Double(0,20,2.5,24,8,24.5));
 
-        Shape near=earShape(24,5,ear);
+        Shape near=profileEar(24,5,ear);
         fur(g,near,shade,toasted);
-        Path2D earFold=new Path2D.Double();
-        earFold.moveTo(25,8);earFold.quadTo(31+ear,13,27+ear,19);
-        line(g,opacity(ink,148),2.35,earFold);
-        line(g,opacity(ink,86),.8,new QuadCurve2D.Double(27,5,34+ear,10,31+ear,16));
-        line(g,opacity(cream,103),.62,new QuadCurve2D.Double(27,8,32+ear,11,30+ear,16));
+        if(ears==Ears.POINTED){
+            Path2D inner=new Path2D.Double();
+            inner.moveTo(24,6);inner.lineTo(29+ear,-6);inner.quadTo(32+ear,3,28,8);inner.closePath();
+            fill(g,blend(toasted,PINK,.62),inner);
+        }else{
+            Path2D earFold=new Path2D.Double();
+            earFold.moveTo(25,8);earFold.quadTo(31+ear,13,27+ear,19);
+            line(g,opacity(ink,148),2.35,earFold);
+            line(g,opacity(ink,86),.8,new QuadCurve2D.Double(27,5,34+ear,10,31+ear,16));
+            line(g,opacity(cream,103),.62,new QuadCurve2D.Double(27,8,32+ear,11,30+ear,16));
+        }
 
         for(double x:new double[]{4.8,16.3}){
             double eyeHeight=5.9*(1-pose.blink);
@@ -697,6 +747,23 @@ class Dog {
 
     }
 
+    private Shape profileEar(double x,double y,double swing){
+        if(ears==Ears.STANDARD)return earShape(x,y,swing);
+        Path2D path=new Path2D.Double();
+        path.moveTo(x-3,y+2);
+        if(ears==Ears.FLOPPY){
+            path.curveTo(x+3,y-6,x+9+swing,y-3,x+10+swing,y+4);
+            path.curveTo(x+11+swing,y+11,x+7+swing,y+24,x+2+swing,y+22);
+            path.curveTo(x-4,y+20,x-1,y+12,x-3,y+2);
+        }else{
+            path.curveTo(x-3,y-4,x-1,y-10,x+6+swing,y-14);
+            path.curveTo(x+12+swing,y-10,x+12+swing,y+2,x+8,y+6);
+            path.quadTo(x+3,y+10,x-3,y+2);
+        }
+        path.closePath();
+        return path;
+    }
+
     private static Shape earShape(double x,double y,double swing){
         Path2D path=new Path2D.Double();
         path.moveTo(x-3,y);
@@ -705,6 +772,17 @@ class Dog {
         path.curveTo(x-1+swing,y+12,x+1,y+5,x-3,y);
         path.closePath();
         return path;
+    }
+
+    private static void markEffect(Graphics2D g,double elapsed,double hip){
+        if(elapsed<.5 || elapsed>=2.8)return;
+        double puddle=Math.max(0,Math.min(1,Math.min((elapsed-.85)/.45,(2.8-elapsed)/.65)));
+        egg(g,opacity(MARK_DROP,round(75*puddle)),56,49,7,1.8);
+        if(elapsed>=1.7)return;
+        for(int i=0;i<3;i++){
+            double fall=((elapsed-.5)*2.6+i/3.0)%1;
+            egg(g,MARK_DROP,52+9*fall,hip+4+(45-hip)*fall*fall,1.55,1.8);
+        }
     }
 
     private static void scenery(Graphics2D g,String act,double opacity){

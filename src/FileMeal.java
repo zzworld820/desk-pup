@@ -1,8 +1,11 @@
 import java.awt.Desktop;
 import java.awt.datatransfer.*;
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -12,24 +15,33 @@ import javax.swing.*;
 class FileMeal extends TransferHandler {
     final Pup p;
     private boolean checkingUpdate;
+    private boolean servingBatch;
     FileMeal(Pup p){this.p=p;}
     public boolean canImport(TransferSupport s){return s.isDrop() && s.isDataFlavorSupported(DataFlavor.javaFileListFlavor);}
     public boolean importData(TransferSupport s){
         if(!canImport(s))return false;
         try{
             List<?> files=(List<?>)s.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
-            if(files.size()!=1||!(files.get(0) instanceof File f)){
-                p.say("一次只能喂一个文件或文件夹。");
+            if(servingBatch){
+                p.say("上一锅还在准备呢。");
                 return false;
             }
+            if(files.size()>1){
+                if((s.getSourceDropActions()&COPY)==0){
+                    p.say("请以复制方式拖入，让我逐个处理。");
+                    return false;
+                }
+                s.setDropAction(COPY);
+                return handleBatchDrop(files);
+            }
+            if(files.isEmpty()||!(files.get(0) instanceof File f))return false;
             Path path=f.toPath();
             var attributes=Files.readAttributes(path,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
             if(!attributes.isRegularFile()&&!attributes.isDirectory()){
                 p.say("请拖入普通文件或文件夹。");
                 return false;
             }
-            String name=f.getName().toLowerCase(Locale.ROOT);
-            if(attributes.isRegularFile()&&(name.endsWith(".pup")||isInstaller(name))){
+            if(attributes.isRegularFile()&&isUpdateFile(path)){
                 if((s.getSourceDropActions()&COPY)==0){
                     p.say("请以复制方式拖入，原包要留着。");
                     return false;
@@ -41,6 +53,74 @@ class FileMeal extends TransferHandler {
         }catch(Exception e){p.say("没能移入回收站，这顿没吃成。");return false;}
     }
 
+    boolean handleBatchDrop(List<?> files){
+        var paths=new LinkedHashSet<Path>();
+        for(Object item:files){
+            if(item instanceof File file)paths.add(file.toPath().toAbsolutePath().normalize());
+        }
+        if(paths.isEmpty())return false;
+        servingBatch=true;
+        p.say("我来煮一锅大杂烩！");
+        record BatchMeal(int moved,int folders,double bytes,int variety,int updateFiles) {}
+        new SwingWorker<BatchMeal,Void>(){
+            @Override protected BatchMeal doInBackground(){
+                int moved=0, folders=0, updateFiles=0;
+                double bytes=0;
+                var categories=new HashSet<String>();
+                for(Path path:paths){
+                    try{
+                        var attributes=Files.readAttributes(path,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
+                        if(attributes.isRegularFile()&&isUpdateFile(path)){
+                            updateFiles++;
+                            continue;
+                        }
+                        if(!attributes.isRegularFile()&&!attributes.isDirectory())continue;
+                        if(!moveToTrash(path.toFile()))continue;
+                        moved++;
+                        if(attributes.isDirectory()){
+                            folders++;
+                            categories.add(Cuisine.FOLDER.category());
+                        }else{
+                            bytes+=attributes.size();
+                            categories.add(Cuisine.from(path.getFileName().toString()).category());
+                        }
+                    }catch(InterruptedException interrupted){
+                        Thread.currentThread().interrupt();
+                        break;
+                    }catch(IOException|RuntimeException failure){
+                        System.err.println(failure);
+                    }
+                }
+                return new BatchMeal(moved,folders,bytes,categories.size(),updateFiles);
+            }
+            @Override protected void done(){
+                try{
+                    var batch=get();
+                    int left=paths.size()-batch.moved();
+                    String updateHint=batch.updateFiles()>0?" 更新包请单独拖入。":"";
+                    if(batch.moved()==0){
+                        p.say("没有项目移入回收站。"+updateHint);
+                        return;
+                    }
+                    p.acceptBatchMeal(batch.moved()-batch.folders(),batch.folders(),batch.bytes(),batch.variety());
+                    if(left>0)p.say(p.speech+" 有 "+left+" 项未移入回收站。"+updateHint);
+                }catch(InterruptedException interrupted){
+                    Thread.currentThread().interrupt();
+                }catch(ExecutionException failure){
+                    p.say("这锅大杂烩没处理完。");
+                }finally{
+                    servingBatch=false;
+                }
+            }
+        }.execute();
+        return true;
+    }
+
+    private static boolean isUpdateFile(Path path){
+        String name=path.getFileName().toString().toLowerCase(Locale.ROOT);
+        return name.endsWith(".pup")||isInstaller(name);
+    }
+
     private boolean serveMeal(Path path,BasicFileAttributes attributes){
         try{
             if(moveToTrash(path.toFile())){
@@ -50,14 +130,14 @@ class FileMeal extends TransferHandler {
             }
         }catch(InterruptedException interrupted){
             Thread.currentThread().interrupt();
-        }catch(java.io.IOException|RuntimeException failure){
+        }catch(IOException|RuntimeException failure){
             System.err.println(failure);
         }
         p.say("没能移入回收站，这顿没吃成。");
         return false;
     }
 
-    boolean moveToTrash(File file) throws java.io.IOException,InterruptedException{
+    boolean moveToTrash(File file) throws IOException,InterruptedException{
         if(Desktop.isDesktopSupported()&&Desktop.getDesktop().isSupported(Desktop.Action.MOVE_TO_TRASH))
             return Desktop.getDesktop().moveToTrash(file);
         return System.getProperty("os.name").equals("Linux")
@@ -92,7 +172,7 @@ class FileMeal extends TransferHandler {
         new SwingWorker<CheckedUpdate,Void>(){
             @Override protected CheckedUpdate doInBackground() throws Exception {
                 var source=Files.readAttributes(file,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
-                if(!source.isRegularFile())throw new java.io.IOException("更新包必须是普通文件");
+                if(!source.isRegularFile())throw new IOException("更新包必须是普通文件");
                 var bundle=PetUpdates.readDropped(file);
                 return new CheckedUpdate(bundle,source,network.updates.accept(bundle));
             }
