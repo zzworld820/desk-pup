@@ -9,6 +9,7 @@ notes=$5
 version=$(cat VERSION)
 assets=("DeskPup-v$version.jar" "DeskPup-Windows-x64-v$version.exe"
         "DeskPup-macOS-arm64-v$version.dmg" "DeskPup-Linux-amd64-v$version.deb" SHA256SUMS.txt)
+if [[ -f "dist/release/DeskPup-v$version.pup" ]]; then assets+=("DeskPup-v$version.pup"); fi
 files=()
 for asset in "${assets[@]}"; do files+=("dist/release/$asset"); done
 (cd dist/release && shasum -a 256 -c SHA256SUMS.txt)

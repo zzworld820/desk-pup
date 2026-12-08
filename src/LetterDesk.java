@@ -134,7 +134,7 @@ final class LetterDesk extends JDialog {
         address.add(label, BorderLayout.WEST);
         address.add(to);
         to.setToolTipText("填写对方完整宠物 ID 寄信，也可以只写名字并存于本机");
-        JButton choose=new JButton("选附近的宠物");
+        JButton choose=new JButton("选择好友或附近小狗");
         choose.addActionListener(e->chooseRecipient());
         address.add(choose,BorderLayout.EAST);
         JPanel recipientRow=new JPanel(new BorderLayout(0,4));
@@ -214,6 +214,7 @@ final class LetterDesk extends JDialog {
         @Override public String toString(){return profile.name()+" · "+profile.id();}
     }
 
+    void address(UUID id){to.setText(id.toString());}
     private void chooseRecipient(){
         var net=pet.services.network;
         if(net==null){
@@ -221,7 +222,8 @@ final class LetterDesk extends JDialog {
             return;
         }
         net.find();
-        var choices=net.nearby.values().stream().sorted(java.util.Comparator.comparing(PetNetwork.Profile::name))
+        var cards=new java.util.HashMap<>(net.nearby);if(net.social!=null)cards.putAll(net.social.contacts());
+        var choices=cards.values().stream().sorted(java.util.Comparator.comparing(PetNetwork.Profile::name))
                 .map(Choice::new).toArray(Choice[]::new);
         if(choices.length==0){
             status.setText("正在找附近伙伴，稍后重试或直接填 ID。");

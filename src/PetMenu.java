@@ -75,6 +75,7 @@ final class PetMenu extends JPopupMenu {
         settings.setForeground(Adoption.ink);
         settings.setBorder(new EmptyBorder(7,10,7,10));
         settings.getPopupMenu().setBackground(Adoption.paper);
+        settings.add(item("导出小狗迁移包",()->{pet.save();PetMigration.choose(pet.frame,false);}));
         if(hasHome)settings.add(item("修复小狗家的桌面快捷方式",pet::createHome));
         settings.add(item(pet.weather.enabled?"关闭定位与天气":"开启定位与天气（IP 估算城市）",()->{pet.weather.toggle();pet.save();}));
         PetNetwork net=pet.services.network;

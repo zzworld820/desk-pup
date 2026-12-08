@@ -20,7 +20,10 @@ final class PetNetwork {
     volatile String status="正在连接局域网";
     private record Discovery(MulticastSocket socket,List<NetworkInterface> interfaces) {}
     private volatile Discovery discovery;
-    private volatile int port;
+    volatile DatagramSocket privateSocket;
+    final Map<UUID,String> signatures=new ConcurrentHashMap<>();
+    final LanDirectory social;
+    volatile int port;
     private volatile String appearance;
     private final Set<PetUpdates.Kind> downloading=ConcurrentHashMap.newKeySet();
     private final Map<PetUpdates.Kind,Long> retryAfter=new ConcurrentHashMap<>();
@@ -33,6 +36,7 @@ final class PetNetwork {
             System.err.println("局域网邮件初始化失败 "+failure.getMessage());
         }
         mail=transport;
+        social=mail==null?null:new LanDirectory(this,mail.cipher);
         visible=Boolean.parseBoolean(pet.data.getProperty("social"));
         updateAppearance();
     }
@@ -44,16 +48,24 @@ final class PetNetwork {
     }
     void start() { background("pet-discovery",()->{
         while(true) {
-            try(var tcp=new ServerSocket(0,4);var udp=new MulticastSocket(null)) {
+            try(var tcp=new ServerSocket(0,4);var udp=new MulticastSocket(null);var inbox=new DatagramSocket(0)) {
                 port=tcp.getLocalPort();
                 udp.setReuseAddress(true); udp.bind(new InetSocketAddress(DISCOVERY_PORT));
                 udp.setTimeToLive(1); udp.setSoTimeout(1000);
                 discovery=new Discovery(udp,joinInterfaces(udp));
+                privateSocket=inbox;
+                background("pet-private-discovery",()->{
+                    byte[] bytes=new byte[4096];
+                    while(!inbox.isClosed())try{
+                        var packet=new DatagramPacket(bytes,bytes.length);inbox.receive(packet);
+                        if(social!=null)social.receive(new String(bytes,0,packet.getLength(),StandardCharsets.UTF_8),packet.getAddress(),System.currentTimeMillis());
+                    }catch(IOException closed){break;}
+                });
                 status="局域网已就绪";
                 background("pet-update-server",()->serve(tcp));
                 send("PUP2 SYNC");
                 long next=0,lastReply=0,lastSync=0;
-                byte[] buffer=new byte[512];
+                byte[] buffer=new byte[4096];
                 while(true) {
                     long now=System.currentTimeMillis();
                     if(now>=next){ announce(); next=now+20000; }
@@ -87,7 +99,13 @@ final class PetNetwork {
         if(joined.isEmpty())throw new IOException("没有可用的 IPv4 组播网络");
         return List.copyOf(joined);
     }
-    private void send(String msg) {
+    void direct(String msg,InetAddress address){direct(msg,address,DISCOVERY_PORT);}
+    void direct(String msg,InetAddress address,int destPort){
+        var d=discovery;if(d==null)return;
+        byte[] bytes=msg.getBytes(StandardCharsets.UTF_8);
+        try{d.socket.send(new DatagramPacket(bytes,bytes.length,address,destPort));}catch(IOException ignored){}
+    }
+    void send(String msg) {
         var active=discovery;
         if(active==null)return;
         var udp=active.socket();
@@ -109,9 +127,7 @@ final class PetNetwork {
         if(visible){profile();find();} else {send("PUP2 BYE "+pet.uid);nearby.clear();searchingUntil=0;if(mail!=null)mail.clear();}
     }
     private void profile(){
-        if(!visible)return;
-        send("PUP2 PET "+pet.uid+" "+Base64.getUrlEncoder().encodeToString(pet.title.getBytes(StandardCharsets.UTF_8))+" "+appearance);
-        if(mail!=null)send(mail.announcement(port));
+        if(social!=null)social.tick();
     }
     void announce(){
         var app=updates.get(PetUpdates.Kind.APP);var style=updates.get(PetUpdates.Kind.STYLE);
@@ -119,6 +135,7 @@ final class PetNetwork {
         profile();
     }
     private void receive(String msg,InetAddress address,long now) {
+        if(msg.startsWith("PUP3 ")){if(social!=null)social.receive(msg,address,now);return;}
         String[] f=msg.split(" ");
         if(f.length<3 || !f[0].equals("PUP2"))return;
         try {
@@ -130,10 +147,12 @@ final class PetNetwork {
                 fetch(PetUpdates.Kind.STYLE,Integer.parseInt(f[5]),address,remote);
             }
             if(id.toString().equals(pet.uid))return;
+            if(social!=null&&social.blocked(id))return;
             if(f[1].equals("BYE")){
                 nearby.remove(id);
                 if(mail!=null)mail.remove(id);
             }
+            if(social!=null&&social.lookup(id)!=null)return;
             if(f[1].equals("MAIL") && f.length==5 && mail!=null)
                 mail.observe(id,address,Integer.parseInt(f[3]),f[4],now);
             if(f[1].equals("PET") && f.length==7 && (visible||now<searchingUntil)) {

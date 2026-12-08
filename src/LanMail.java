@@ -19,7 +19,7 @@ final class LanMail implements PetMail {
     private final Mailbox mailbox;
     private final UUID identity;
     private final Path contacts;
-    private final MailCipher cipher;
+    final MailCipher cipher;
     private final Gson json=new Gson();
     private final Map<UUID,Peer> peers=new ConcurrentHashMap<>();
     private final AtomicBoolean sending=new AtomicBoolean();
@@ -36,7 +36,7 @@ final class LanMail implements PetMail {
     String announcement(int port){return "PUP2 MAIL "+identity+" "+port+" "+cipher.publicText();}
 
     void observe(UUID id,InetAddress address,int port,String key,long now){
-        if(!network.visible||identity.equals(id)||port<1||port>65535)return;
+        if(identity.equals(id)||port<1||port>65535)return;
         if(peers.size()>=128&&!peers.containsKey(id))return;
         try{
             peers.put(id,new Peer(address,port,MailCipher.publicKey(key),key,now));
@@ -47,13 +47,13 @@ final class LanMail implements PetMail {
     void clear(){peers.clear();}
 
     private Peer available(UUID id){
-        if(!network.visible)return null;
+        if(network.social.blocked(id))return null;
         Peer peer=peers.get(id);
         return peer!=null&&System.currentTimeMillis()-peer.seen()<PetNetwork.EXPIRY?peer:null;
     }
 
     void retry(long now){
-        if(now<nextRetry||!network.visible)return;
+        if(now<nextRetry)return;
         nextRetry=now+RETRY_MS;
         peers.values().removeIf(peer->now-peer.seen()>=PetNetwork.EXPIRY);
         if(peers.isEmpty()||!sending.compareAndSet(false,true))return;
@@ -61,7 +61,7 @@ final class LanMail implements PetMail {
             try{
                 var failed=new HashSet<UUID>();
                 for(Letter letter:mailbox.pending()){
-                    if(!network.visible)break;
+
                     if(failed.contains(letter.recipient()))continue;
                     try{
                         if(deliver(letter))mailbox.delivered(letter);
@@ -80,7 +80,7 @@ final class LanMail implements PetMail {
         try(var connection=new Socket()){
             connection.connect(new InetSocketAddress(target.address(),target.port()),1200);
             connection.setSoTimeout(2200);
-            if(!network.visible)return false;
+            if(network.social.blocked(letter.recipient()))return false;
             var out=new DataOutputStream(connection.getOutputStream());
             byte[] encrypted=cipher.seal(target.key(),context("letter",identity,letter.recipient()),
                     json.toJson(letter).getBytes(StandardCharsets.UTF_8));
@@ -99,9 +99,10 @@ final class LanMail implements PetMail {
     }
 
     void receive(Socket connection) throws IOException {
-        if(!network.visible)return;
+
         var in=new DataInputStream(connection.getInputStream());
         UUID sender=new UUID(in.readLong(),in.readLong());
+        if(!network.social.friend(sender)&&!Boolean.parseBoolean(network.pet.data.getProperty("strangerMail","true")))return;
         Peer peer=available(sender);
         // The discovery address chooses the outbound route. The envelope authenticates
         // the sender independently, including when the peer has multiple interfaces.
@@ -110,7 +111,7 @@ final class LanMail implements PetMail {
             byte[] clear=cipher.open(peer.key(),context("letter",sender,identity),readFrame(in));
             Letter incoming=json.fromJson(new String(clear,StandardCharsets.UTF_8),Letter.class);
             if(incoming==null||!incoming.valid()||!sender.equals(incoming.sender())
-                    ||!identity.equals(incoming.recipient())||!network.visible)return;
+                    ||!identity.equals(incoming.recipient())||!network.social.visibleTo(sender))return;
             remember(sender,peer);
             boolean fresh=mailbox.receive(incoming);
             if(fresh)SwingUtilities.invokeLater(()->network.pet.say("有一封新邮件！"));

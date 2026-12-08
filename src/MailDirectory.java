@@ -30,15 +30,19 @@ final class MailDirectory extends JDialog {
         reading.setBackground(Adoption.paper);
         reading.setForeground(Adoption.ink);
         reading.getAccessibleContext().setAccessibleName("信件内容");
-        var split=new JSplitPane(JSplitPane.VERTICAL_SPLIT,tabs,new JScrollPane(reading));
+        var split=new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,tabs,new JScrollPane(reading));
         split.setResizeWeight(.48);
         JPanel panel=new JPanel(new BorderLayout(0,8));
         panel.setBorder(BorderFactory.createEmptyBorder(12,12,12,12));
         panel.setBackground(Adoption.paper);
-        panel.add(split,BorderLayout.CENTER);
+        JPanel tools=new JPanel(new FlowLayout(FlowLayout.LEFT));JButton reply=new JButton("给这只小狗写信");
+        reply.addActionListener(e->{var entry=folders.get(tabs.getSelectedIndex()).list.getSelectedValue();if(entry==null)return;
+            var letter=entry.letter();var id=entry.state()==Mailbox.State.RECEIVED?letter.sender():letter.recipient();
+            if(id!=null){pet.writeLetter();pet.letterDesk.address(id);}
+        });tools.add(reply);panel.add(tools,BorderLayout.NORTH);panel.add(split,BorderLayout.CENTER);
         panel.add(status,BorderLayout.SOUTH);
         setContentPane(panel);
-        setSize(560,460);
+        setSize(720,460);
         setMinimumSize(new Dimension(420,350));
         setLocationRelativeTo(pet.frame);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
@@ -70,13 +74,16 @@ final class MailDirectory extends JDialog {
         var letter=entry.letter();
         String body=letter.date()+"\n收信人  "+letter.to()+"\n落款  "+letter.from()+"\n\n"+letter.body();
         if(!reading.getText().equals(body)){reading.setText(body);reading.setCaretPosition(0);}
-        status.setText(entry.state()==Mailbox.State.WAITING?waitingLabel():entry.state().label);
+        var peer=entry.state()==Mailbox.State.RECEIVED?letter.sender():letter.recipient();
+        var net=pet.services.network;
+        String presence=peer!=null&&net!=null&&net.social!=null&&net.social.friend(peer)?(net.nearby.containsKey(peer)?" · 好友在线":" · 好友离线"):"";
+        status.setText((entry.state()==Mailbox.State.WAITING?waitingLabel():entry.state().label)+presence);
     }
 
     private String waitingLabel(){
         PetNetwork network=pet.services.network;
         if(network==null||network.mail==null)return "未寄出 · 局域网邮件暂不可用";
-        if(!network.visible)return "未寄出 · 开启串门后继续";
+
         return "未寄出 · 等待双方在线并收到回执";
     }
 

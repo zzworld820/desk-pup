@@ -36,6 +36,14 @@ final class MailCipher {
         return KeyFactory.getInstance("X25519").generatePublic(new X509EncodedKeySpec(Base64.getUrlDecoder().decode(text)));
     }
 
+    String discoveryTag(String peer,long epoch) throws GeneralSecurityException {
+        var agreement=KeyAgreement.getInstance("X25519");
+        agreement.init(keys.getPrivate());agreement.doPhase(publicKey(peer),true);
+        var mac=Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(agreement.generateSecret(),"HmacSHA256"));
+        return encode(Arrays.copyOf(mac.doFinal(("DeskPup discovery "+epoch).getBytes(StandardCharsets.US_ASCII)),16));
+    }
+
     byte[] seal(PublicKey peer,String context,byte[] text) throws GeneralSecurityException {
         byte[] nonce=new byte[12];
         RANDOM.nextBytes(nonce);

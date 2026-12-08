@@ -47,7 +47,7 @@ public class Pup {
     JFrame frame;
     JPanel canvas;
     Services services;
-    private LetterDesk letterDesk;
+    LetterDesk letterDesk;
     private MailDirectory mailDirectory;
     private Boolean windowHasSpeech;
     private DesktopEdges.Side windowBarSide;
@@ -190,7 +190,10 @@ public class Pup {
             data.setProperty(COMPANIONSHIP_START,today());
             save();f.dispose();desktop();
         });
-        f.setContentPane(view);f.getRootPane().setDefaultButton(view.adopt);
+        JButton restore=new JButton("从迁移包接回小狗");
+        restore.addActionListener(e->{if(PetMigration.choose(f,true)){f.dispose();try{new Pup().open();}catch(Exception failure){JOptionPane.showMessageDialog(null,"请重启小狗");}}});
+        JPanel adoption=new JPanel(new BorderLayout());adoption.add(view);adoption.add(restore,BorderLayout.SOUTH);
+        f.setContentPane(adoption);f.getRootPane().setDefaultButton(view.adopt);
         f.pack();f.setMinimumSize(f.getSize());f.setLocationRelativeTo(null);f.setVisible(true);view.name.requestFocusInWindow();
     }
     void writeLetter(){
