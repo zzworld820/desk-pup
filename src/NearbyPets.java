@@ -18,7 +18,7 @@ final class NearbyPets {
         hidden.addActionListener(e->{pet.data.setProperty("friendHidden",String.valueOf(hidden.isSelected()));pet.save();net.announce();});
         JCheckBox strangers=new JCheckBox("接收陌生来信",Boolean.parseBoolean(pet.data.getProperty("strangerMail","true")));
         strangers.addActionListener(e->{pet.data.setProperty("strangerMail",String.valueOf(strangers.isSelected()));pet.save();});
-        JPanel account=new JPanel(new FlowLayout(FlowLayout.LEFT));account.add(new JLabel(pet.title));account.add(edit);account.add(hidden);account.add(strangers);account.add(tab);
+        JPanel account=new JPanel(new FlowLayout(FlowLayout.LEFT));account.add(new JLabel(pet.title));account.add(edit);account.add(hidden);account.add(strangers);
         JTextField query=new JTextField(22);
         JButton search=new JButton("查找");
         JPanel top=new JPanel(new BorderLayout(6,0));
@@ -33,9 +33,18 @@ final class NearbyPets {
             Graphics2D g=img.createGraphics();g.scale(.4,.4);new Dog(style).draw(g,"值班",0,0);g.dispose();
             JPanel row=new JPanel(new BorderLayout(8,0));
             row.add(new JLabel(new ImageIcon(img)),BorderLayout.WEST);
-            var label=new JTextArea(p.name()+(social.lookup(p.id())!=null&&social.lookup(p.id()).open()?" · 已单独开放":"")+"   "+(net.nearby.containsKey(p.id())?"在线":"离线")+"\n"+net.signatures.getOrDefault(p.id(),pet.data.getProperty("signature."+p.id(),"")));label.setEditable(false);label.setOpaque(false);row.add(label);
-            row.setBorder(BorderFactory.createEmptyBorder(6,10,6,10));row.setBackground(selected?new Color(210,232,220):Adoption.paper);return row;
+            var label=new JTextArea(p.name()+(social.lookup(p.id())!=null&&social.lookup(p.id()).open()?" · 已单独开放":"")+"   "+(net.nearby.containsKey(p.id())?"在线":"离线")+"\n"+net.signatures.getOrDefault(p.id(),pet.data.getProperty("signature."+p.id(),"")));label.setEditable(false);label.setOpaque(false);label.setFont(new Font(Font.SERIF,Font.PLAIN,16));label.setForeground(Cabin.INK);row.add(label);
+            row.setBorder(BorderFactory.createEmptyBorder(6,10,6,10));row.setBackground(selected?new Color(227,228,200):Cabin.PAPER);return row;
         });
+        JPanel navigation=new JPanel(new GridLayout(0,1,0,7));
+        JButton[] sections=new JButton[tab.getItemCount()];
+        for(int i=0;i<sections.length;i++){
+            int index=i;sections[i]=new JButton(tab.getItemAt(i));
+            sections[i].addActionListener(e->tab.setSelectedIndex(index));navigation.add(sections[i]);
+        }
+        JButton inbox=new JButton("信箱");inbox.addActionListener(e->pet.openMailDirectory());navigation.add(inbox);
+        JPanel side=new JPanel(new BorderLayout());side.add(navigation,BorderLayout.NORTH);
+        side.setBorder(BorderFactory.createEmptyBorder(0,0,0,12));body.add(side,BorderLayout.WEST);
         body.add(new JScrollPane(list));
         JLabel status=new JLabel();JPanel footer=new JPanel(new BorderLayout(8,0));
         JButton copy=new JButton("复制我的 ID");
@@ -56,6 +65,8 @@ final class NearbyPets {
         var timer=new javax.swing.Timer(1000,e->refresh.run());
         view.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         view.addWindowListener(new java.awt.event.WindowAdapter(){public void windowClosed(java.awt.event.WindowEvent e){timer.stop();}});
-        view.setContentPane(body);view.setSize(740,480);view.setLocationRelativeTo(pet.frame);find.run();timer.start();view.setVisible(true);
+        view.setContentPane(Cabin.frame("林间通讯录",body));
+        Runnable section=()->{for(int i=0;i<sections.length;i++){boolean active=i==tab.getSelectedIndex();sections[i].setBackground(active?Cabin.MOSS:Cabin.LINEN);sections[i].setForeground(active?Color.WHITE:Cabin.INK);}refresh.run();};
+        tab.addActionListener(e->section.run());section.run();view.setSize(850,655);view.setLocationRelativeTo(pet.frame);find.run();timer.start();view.setVisible(true);
     }
 }

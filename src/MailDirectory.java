@@ -4,6 +4,7 @@ import java.util.function.Predicate;
 import javax.swing.*;
 
 final class MailDirectory extends JDialog {
+    private static final Image PAPER=new ImageIcon(MailDirectory.class.getResource("/mail-paper.jpg")).getImage();
     private final Pup pet;
     private final Mailbox mailbox;
     private final JTabbedPane tabs=new JTabbedPane();
@@ -30,8 +31,16 @@ final class MailDirectory extends JDialog {
         reading.setBackground(Adoption.paper);
         reading.setForeground(Adoption.ink);
         reading.getAccessibleContext().setAccessibleName("信件内容");
-        var split=new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,tabs,new JScrollPane(reading));
-        split.setResizeWeight(.48);
+        var page=new JPanel(new BorderLayout()){
+            @Override protected void paintComponent(Graphics g){
+                super.paintComponent(g);
+                g.drawImage(PAPER,0,0,getWidth(),getHeight(),this);
+            }
+            @Override public Insets getInsets(){return new Insets(16,12,getHeight()/4+6,12);}
+        };
+        var letterPane=new JScrollPane(reading);page.add(letterPane);
+        var split=new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,tabs,page);
+        split.setResizeWeight(.34);
         JPanel panel=new JPanel(new BorderLayout(0,8));
         panel.setBorder(BorderFactory.createEmptyBorder(12,12,12,12));
         panel.setBackground(Adoption.paper);
@@ -41,8 +50,28 @@ final class MailDirectory extends JDialog {
             if(id!=null){pet.writeLetter();pet.letterDesk.address(id);}
         });tools.add(reply);panel.add(tools,BorderLayout.NORTH);panel.add(split,BorderLayout.CENTER);
         panel.add(status,BorderLayout.SOUTH);
-        setContentPane(panel);
-        setSize(720,460);
+        setContentPane(Cabin.frame("木屋信箱",panel));
+        tabs.setUI(new javax.swing.plaf.basic.BasicTabbedPaneUI(){
+            @Override protected void paintTabBackground(Graphics g,int place,int index,int x,int y,int w,int h,boolean active){
+                g.setColor(active?Cabin.MOSS:Cabin.LINEN);g.fillRoundRect(x,y,w,h+5,8,8);
+            }
+            @Override protected void paintTabBorder(Graphics g,int place,int index,int x,int y,int w,int h,boolean active){}
+            @Override protected void paintContentBorder(Graphics g,int place,int index){}
+        });
+        Runnable tabColors=()->{for(int i=0;i<tabs.getTabCount();i++)tabs.setForegroundAt(i,i==tabs.getSelectedIndex()?Color.WHITE:Cabin.INK);};
+        tabs.addChangeListener(e->tabColors.run());tabColors.run();
+        tabs.setBackground(Cabin.LINEN);
+        for(Folder folder:folders){
+            folder.list.setBackground(new Color(241,228,198));
+            var scroll=(JScrollPane)tabs.getComponentAt(folders.indexOf(folder));
+            scroll.setBorder(BorderFactory.createEmptyBorder());
+        }
+        split.setBorder(BorderFactory.createLineBorder(new Color(144,116,78)));
+        split.setDividerSize(5);split.setDividerLocation(272);
+        ((javax.swing.plaf.basic.BasicSplitPaneUI)split.getUI()).getDivider().setBackground(Cabin.LINEN);
+        letterPane.setOpaque(false);letterPane.getViewport().setOpaque(false);letterPane.setBorder(null);
+        reading.setOpaque(false);reading.setFont(new Font(Font.SERIF,Font.PLAIN,16));
+        setSize(810,610);
         setMinimumSize(new Dimension(420,350));
         setLocationRelativeTo(pet.frame);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
@@ -98,10 +127,13 @@ final class MailDirectory extends JDialog {
             this.accepts=accepts;
             list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
             list.setCellRenderer((items,entry,index,selected,focused)->{
-                var label=new DefaultListCellRenderer();
                 String partner=entry.state()==Mailbox.State.RECEIVED?entry.letter().from():entry.letter().to();
-                return label.getListCellRendererComponent(items,entry.state().label+"　"+partner+"　"+entry.letter().date(),
-                        index,selected,focused);
+                JPanel card=new JPanel(new GridLayout(2,1,0,3));
+                card.setBackground(selected?Cabin.MOSS:new Color(243,231,203));
+                JLabel who=new JLabel(partner);who.setFont(new Font(Font.SERIF,Font.BOLD,18));
+                JLabel date=new JLabel(entry.state().label+"   ·   "+entry.letter().date());
+                who.setForeground(selected?Color.WHITE:Cabin.INK);date.setForeground(selected?Cabin.PAPER:Cabin.INK);
+                card.setBorder(BorderFactory.createEmptyBorder(8,13,8,10));card.add(who);card.add(date);return card;
             });
             list.addListSelectionListener(e->{if(!e.getValueIsAdjusting())showEntry();});
         }

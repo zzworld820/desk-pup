@@ -31,7 +31,7 @@ class SocialReleaseTest {
         Path restored=Files.createDirectory(root.resolve("restored"));
         try{PetMigration.restore(restored,archive,"incorrect".toCharArray());throw new AssertionError();}catch(javax.crypto.AEADBadTagException expected){}
         PetMigration.restore(restored,archive,password);check(Files.mismatch(a.resolve("mail-key"),restored.resolve("mail-key"))==-1);
-        if(args.length==2){var bundle=PetUpdates.readDropped(Path.of(args[0]));check(bundle.version()==8&&Arrays.equals(bundle.payload(),Files.readAllBytes(Path.of(args[1]))));}
+        if(args.length==2){var bundle=PetUpdates.readDropped(Path.of(args[0]));check(bundle.version()==PetUpdates.BASE_VERSION&&Arrays.equals(bundle.payload(),Files.readAllBytes(Path.of(args[1]))));}
         System.out.println("PASS social visibility, block, private discovery tag, encrypted migration, signed release payload");
     }
 }
