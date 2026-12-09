@@ -12,7 +12,7 @@ import javax.swing.*;
  * and the top Menu Bar is a grab-able zipline.
  */
 final class DesktopRace {
-    static final double STEP_HEIGHT = 32;
+    static final double STEP_HEIGHT = 28;
     private static final double RADIUS = 18;
 
     static final class Input {
@@ -38,11 +38,13 @@ final class DesktopRace {
         double heading; // radians
         int look = 1;
         double driftCharge;
-        double boostUntil, stunUntil, shakeUntil;
+        double boostUntil, stunUntil, shakeUntil, menuCooldownUntil;
         boolean hangingMenu;
         DesktopTrack.Platform activePlatform;
         int clearedCount;
         final Set<DesktopTrack.Boulder> clearedThisJump = new HashSet<>();
+        final Map<DesktopTrack.Boulder, Double> rockHitAt = new HashMap<>();
+        final Map<DesktopTrack.Boulder, Double> rockGrazeAt = new HashMap<>();
         final List<Skid> skids = new ArrayList<>();
         final List<Dust> dusts = new ArrayList<>();
         final List<Callout> callouts = new ArrayList<>();
@@ -59,7 +61,7 @@ final class DesktopRace {
 
         double speed() { return Math.hypot(vx, vy); }
 
-        double surfaceHeight() { return activePlatform != null ? STEP_HEIGHT : 0; }
+        double surfaceHeight() { return activePlatform != null ? activePlatform.tier() * STEP_HEIGHT : 0; }
 
         boolean stunned(double now) { return now < stunUntil; }
 
@@ -171,7 +173,8 @@ final class DesktopRace {
             }
 
             // Menu bar zipline catch when jumping high near the top of the work area
-            if (track.menuBar() != null && z >= 52 && y <= track.work().y + 38 && vz > -140 && !isStunned) {
+            if (track.menuBar() != null && now >= menuCooldownUntil
+                    && z >= 52 && y <= track.work().y + 38 && vz > -140 && !isStunned) {
                 hangingMenu = true;
                 activePlatform = null;
                 z = 0;
@@ -179,12 +182,12 @@ final class DesktopRace {
                 vy = 0;
                 y = track.work().y + 10;
                 if (Math.abs(vx) < 220) vx = look * 280;
-                callouts.add(new Callout("抓住菜单栏滑索！", x, y + 25, now, Cabin.MOSS));
+                callouts.add(new Callout("抓住滑索！按 空格 或 S 跳下", x, y + 25, now, Cabin.MOSS));
                 SoundEffects.play(SoundEffects.Clip.CLAP);
                 return;
             }
 
-            // Platform (open windows + Dock) collisions & landings
+            // Platform (tiered open windows + Dock) collisions & landings
             resolvePlatforms(prevX, prevY, now);
 
             // Re-evaluate floor after platform resolution
@@ -202,7 +205,7 @@ final class DesktopRace {
             }
 
             // Desktop file/folder boulders
-            resolveBoulders(now);
+            resolveBoulders(now, in.drift);
 
             // Screen boundary guardrails
             resolveScreenBounds(now);
@@ -224,40 +227,48 @@ final class DesktopRace {
             if (in.jumpPressed || in.down) {
                 in.jumpPressed = false;
                 hangingMenu = false;
-                z = 55;
-                vz = 110;
-                vy = 140;
+                menuCooldownUntil = now + 0.85;
+                z = 48;
+                vz = -180;
+                vy = 230;
+                callouts.add(new Callout("空中跳下！", x, y + 24, now, Cabin.INK));
                 SoundEffects.play(SoundEffects.Clip.POP);
             }
         }
 
         private void resolvePlatforms(double prevX, double prevY, double now) {
-            if (activePlatform != null) {
-                if (!activePlatform.bounds().contains(x, y)) {
-                    // Rolled off the edge — launch into air from platform height
-                    activePlatform = null;
-                    if (vz <= 0) vz = 70;
-                }
-                return;
+            if (activePlatform != null && !activePlatform.bounds().contains(x, y)) {
+                // Rolled off the edge — drop smoothly into air from current tier height
+                activePlatform = null;
+                if (vz <= 0) vz = 65;
             }
             var candidates = new ArrayList<DesktopTrack.Platform>(track.platforms());
             if (track.dock() != null) candidates.add(track.dock());
+            // Check highest tiers first so overlapping front windows take priority
+            candidates.sort((a, b) -> Integer.compare(b.tier(), a.tier()));
+            double currentFloor = surfaceHeight();
+
             for (var plat : candidates) {
+                if (plat == activePlatform) continue;
                 Rectangle b = plat.bounds();
                 boolean insideNow = x + RADIUS * 0.5 > b.x && x - RADIUS * 0.5 < b.x + b.width
                         && y + RADIUS * 0.4 > b.y && y - RADIUS * 0.4 < b.y + b.height;
                 if (!insideNow) continue;
-                if (z >= STEP_HEIGHT - 6 && vz <= 20) {
+
+                double targetZ = plat.tier() * STEP_HEIGHT;
+                if (targetZ <= currentFloor) continue; // Already standing on a higher or equal tier
+
+                if (z >= targetZ - 6 && vz <= 20) {
                     activePlatform = plat;
-                    z = STEP_HEIGHT;
+                    z = targetZ;
                     vz = 0;
-                    callouts.add(new Callout((plat.dock() ? "冲上 " : "跳上 ") + plat.label() + "！",
-                            x, y - z - 45, now, Cabin.MOSS));
+                    String prefix = plat.dock() ? "冲上 " : "跳上 " + plat.tier() + "层·";
+                    callouts.add(new Callout(prefix + plat.label() + "！", x, y - z - 45, now, Cabin.MOSS));
                     SoundEffects.play(SoundEffects.Clip.CLAP);
                     return;
                 }
-                if (z < STEP_HEIGHT - 6) {
-                    // Hit the raised step wall — push back along the shallowest axis
+                if (z < targetZ - 6) {
+                    // Hit a higher raised step wall — push back along the shallowest axis
                     double penL = (x + RADIUS * 0.5) - b.x;
                     double penR = (b.x + b.width) - (x - RADIUS * 0.5);
                     double penT = (y + RADIUS * 0.4) - b.y;
@@ -270,14 +281,15 @@ final class DesktopRace {
                     if (lastBumped != plat || now - lastBumpAt > 1.2) {
                         lastBumped = plat;
                         lastBumpAt = now;
-                        callouts.add(new Callout("按空格跳上 " + plat.label() + "！",
-                                x, y - 48, now, new Color(172, 92, 42)));
+                        callouts.add(new Callout("按空格跳上 " + plat.tier() + "层·" + plat.label() + "！",
+                                x, y - z - 48, now, new Color(172, 92, 42)));
                     }
+                    return;
                 }
             }
         }
 
-        private void resolveBoulders(double now) {
+        private void resolveBoulders(double now, boolean drifting) {
             if (activePlatform != null) return;
             for (var rock : track.boulders()) {
                 Rectangle b = rock.bounds();
@@ -285,8 +297,37 @@ final class DesktopRace {
                 double cy = Math.max(b.y, Math.min(y, b.y + b.height));
                 double dx = x - cx, dy = y - cy;
                 double dist = Math.hypot(dx, dy);
+
+                // Near-miss drift slalom bonus!
+                if (dist >= RADIUS && dist < RADIUS + 24 && z < 16 && drifting && speed() > 170) {
+                    double prevGraze = rockGrazeAt.getOrDefault(rock, -10.0);
+                    if (now - prevGraze > 1.2) {
+                        rockGrazeAt.put(rock, now);
+                        driftCharge += 0.22;
+                        callouts.add(new Callout("极限绕桩！", x, y - 46, now, new Color(214, 128, 36)));
+                    }
+                }
+
                 if (dist >= RADIUS) continue;
-                if (z >= 22) {
+
+                // Stomp-bounce off the top of a boulder while descending!
+                if (z >= 14 && z <= 32 && vz <= 40) {
+                    vz = 530;
+                    z = 33;
+                    boostUntil = now + 0.45;
+                    rockHitAt.put(rock, now);
+                    if (clearedThisJump.add(rock)) clearedCount++;
+                    callouts.add(new Callout("踩顶借力跳！", x, y - z - 48, now, Cabin.MOSS));
+                    SoundEffects.play(SoundEffects.Clip.POP);
+                    for (int i = 0; i < 6; i++) {
+                        double a = i * Math.PI / 3;
+                        dusts.add(new Dust(cx, cy, Math.cos(a) * 85, Math.sin(a) * 45 - 20, now,
+                                rock.folder() ? new Color(242, 188, 52) : new Color(250, 245, 232)));
+                    }
+                    continue;
+                }
+
+                if (z > 32) {
                     if (clearedThisJump.add(rock)) {
                         clearedCount++;
                         callouts.add(new Callout("飞跃 " + rock.label() + "！", x, y - z - 48, now, Cabin.MOSS));
@@ -294,6 +335,7 @@ final class DesktopRace {
                     }
                     continue;
                 }
+
                 double nx = dist > 0.01 ? dx / dist : (vx != 0 ? -Math.signum(vx) : 0);
                 double ny = dist > 0.01 ? dy / dist : (vy != 0 ? -Math.signum(vy) : -1);
                 x = cx + nx * (RADIUS + 2);
@@ -301,11 +343,21 @@ final class DesktopRace {
                 double spd = speed();
                 vx = nx * Math.max(130, spd * 0.55);
                 vy = ny * Math.max(130, spd * 0.55);
+                rockHitAt.put(rock, now);
                 if (spd > 150) {
                     stunUntil = now + 0.65;
                     shakeUntil = now + 0.22;
-                    callouts.add(new Callout("撞到「" + rock.label() + "」！", x, y - 55, now, new Color(196, 52, 38)));
+                    callouts.add(new Callout((rock.folder() ? "撞散文件夹「" : "撞到「") + rock.label() + "」！",
+                            x, y - 55, now, new Color(196, 52, 38)));
                     SoundEffects.play(SoundEffects.Clip.BONK);
+                    Color[] confetti = {new Color(252, 248, 236), new Color(235, 168, 52), new Color(120, 168, 132)};
+                    int count = rock.folder() ? 9 : 5;
+                    for (int i = 0; i < count; i++) {
+                        double a = rng.nextDouble() * Math.PI * 2;
+                        double pspd = 60 + rng.nextDouble() * 90;
+                        dusts.add(new Dust(cx, cy, Math.cos(a) * pspd, Math.sin(a) * pspd - 30, now,
+                                confetti[i % confetti.length]));
+                    }
                 }
             }
         }
@@ -528,7 +580,7 @@ final class DesktopRace {
         }
 
         // 2. Desktop file/folder boulders
-        for (var rock : engine.track.boulders()) drawBoulder(g, rock);
+        for (var rock : engine.track.boulders()) drawBoulder(g, rock, now);
 
         // 3. Skid marks & dust particles
         for (var s : engine.skids) {
@@ -569,41 +621,69 @@ final class DesktopRace {
 
     private static void drawPlatform(Graphics2D g, DesktopTrack.Platform plat, boolean current) {
         Rectangle b = plat.bounds();
+        int bevel = plat.dock() ? 4 : plat.tier() * 5;
+        if (!plat.dock()) {
+            // Solid 3D step shadow showing relative elevation of stacked windows
+            g.setColor(new Color(88, 66, 44, 70 + plat.tier() * 25));
+            g.fillRoundRect(b.x + 2, b.y + bevel, b.width, b.height, 10, 10);
+        }
         Color fill = plat.dock()
                 ? new Color(76, 89, 49, current ? 85 : 42)
-                : new Color(248, 238, 214, current ? 72 : 28);
-        Color edge = plat.dock() ? new Color(76, 89, 49, 200) : new Color(142, 108, 68, current ? 220 : 150);
+                : new Color(248, 238, 214, current ? 82 : 24 + plat.tier() * 14);
+        Color edge = plat.dock() ? new Color(76, 89, 49, 200)
+                : plat.tier() >= 2 ? new Color(172, 92, 42, current ? 235 : 185)
+                : new Color(142, 108, 68, current ? 220 : 150);
         g.setColor(fill);
         g.fillRoundRect(b.x, b.y, b.width, b.height, 10, 10);
         g.setColor(edge);
         g.setStroke(new BasicStroke(current ? 3f : 2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1,
                 plat.dock() ? null : new float[]{8, 6}, 0));
         g.drawRoundRect(b.x, b.y, b.width, b.height, 10, 10);
-        // Step-edge bevel + label badge
+        // Step-edge bevel + tier label badge
         g.setStroke(new BasicStroke(1f));
-        String badge = (plat.dock() ? "⚡ " : "台阶 · ") + plat.label();
+        String badge = plat.dock() ? "⚡ " + plat.label() : plat.tier() + "层 · " + plat.label();
         g.setFont(Cabin.font(Font.BOLD, 11.5f));
         int bw = g.getFontMetrics().stringWidth(badge) + 14;
-        g.setColor(new Color(248, 238, 214, 225));
+        g.setColor(new Color(248, 238, 214, 230));
         g.fillRoundRect(b.x + 8, Math.max(4, b.y - 11), bw, 20, 8, 8);
-        g.setColor(Cabin.INK);
+        g.setColor(plat.tier() >= 2 ? new Color(164, 76, 36) : Cabin.INK);
         g.drawString(badge, b.x + 15, Math.max(18, b.y + 3));
     }
 
-    private static void drawBoulder(Graphics2D g, DesktopTrack.Boulder rock) {
+    private void drawBoulder(Graphics2D g, DesktopTrack.Boulder rock, double now) {
         Rectangle b = rock.bounds();
-        g.setColor(new Color(120, 96, 70, 65));
-        g.fillRoundRect(b.x, b.y, b.width, b.height, 16, 16);
-        g.setColor(new Color(118, 88, 54, 185));
+        double hitAge = now - engine.rockHitAt.getOrDefault(rock, -10.0);
+        double grazeAge = now - engine.rockGrazeAt.getOrDefault(rock, -10.0);
+        int ox = 0, oy = 0;
+        if (hitAge >= 0 && hitAge < 0.45) {
+            double kick = Math.exp(-6 * hitAge);
+            ox = (int) Math.round(6 * kick * Math.sin(hitAge * 55));
+            oy = (int) Math.round(-6 * kick * Math.abs(Math.sin(hitAge * 32)));
+        }
+        int x = b.x + ox, y = b.y + oy;
+        if (grazeAge >= 0 && grazeAge < 0.5) {
+            int r = (int) Math.round(grazeAge * 26);
+            int a = Math.max(0, (int) (200 * (1 - grazeAge / 0.5)));
+            g.setColor(new Color(235, 168, 52, a));
+            g.setStroke(new BasicStroke(2f));
+            g.drawRoundRect(x - r / 2, y - r / 2, b.width + r, b.height + r, 20, 20);
+        }
+        g.setColor(rock.folder() ? new Color(184, 134, 62, 85) : new Color(120, 96, 70, 65));
+        g.fillRoundRect(x, y, b.width, b.height, 16, 16);
+        g.setColor(rock.folder() ? new Color(148, 102, 42, 200) : new Color(118, 88, 54, 185));
         g.setStroke(new BasicStroke(2f));
-        g.drawRoundRect(b.x, b.y, b.width, b.height, 16, 16);
+        g.drawRoundRect(x, y, b.width, b.height, 16, 16);
+        if (rock.folder()) {
+            g.fillRoundRect(x + 6, y - 5, 20, 7, 4, 4);
+        }
         g.setFont(Cabin.font(Font.BOLD, 11f));
-        int lw = g.getFontMetrics().stringWidth(rock.label()) + 10;
-        int lx = b.x + (b.width - lw) / 2, ly = b.y + b.height + 2;
-        g.setColor(new Color(248, 238, 214, 220));
+        String tag = (rock.folder() ? "文件夹·" : "") + rock.label();
+        int lw = g.getFontMetrics().stringWidth(tag) + 10;
+        int lx = x + (b.width - lw) / 2, ly = y + b.height + 2;
+        g.setColor(new Color(248, 238, 214, 225));
         g.fillRoundRect(lx, ly, lw, 17, 6, 6);
         g.setColor(Cabin.INK);
-        g.drawString(rock.label(), lx + 5, ly + 12);
+        g.drawString(tag, lx + 5, ly + 12);
     }
 
     private void drawRacer(Graphics2D g, double now) {
@@ -658,15 +738,18 @@ final class DesktopRace {
 
         int kmh = (int) Math.round(engine.speed() / 7.2);
         String zone = engine.hangingMenu ? "菜单栏滑索"
-                : engine.activePlatform != null ? engine.activePlatform.label()
+                : engine.activePlatform != null
+                ? (engine.activePlatform.dock() ? engine.activePlatform.label()
+                        : engine.activePlatform.tier() + "层·" + engine.activePlatform.label())
                 : "桌面赛道";
         g.setColor(now < engine.boostUntil ? new Color(196, 86, 34) : Cabin.INK);
         g.setFont(Cabin.font(Font.BOLD, 13.5f));
         g.drawString(kmh + " km/h  ·  " + zone + "  ·  飞跃 " + engine.clearedCount, hx + 14, hy + 19);
 
-        g.setColor(Cabin.MUTED);
+        g.setColor(engine.hangingMenu ? new Color(172, 68, 36) : Cabin.MUTED);
         g.setFont(Cabin.font(Font.PLAIN, 11f));
-        g.drawString("WASD/方向键 驾驶 · Shift 漂移 · 空格 跳跃 · R 复位", hx + 14, hy + 36);
+        g.drawString(engine.hangingMenu ? "滑索中：A / D 左右滑行 · 按 空格 或 S 跳回桌面！"
+                : "WASD/方向键 驾驶 · Shift 漂移 · 空格 跳跃 · R 复位", hx + 14, hy + 36);
 
         // Drawn exit pill inside the same single ARGB surface (no Swing child flicker)
         exitHit.setBounds(hx + hudW - 122, hy + 8, 112, 28);

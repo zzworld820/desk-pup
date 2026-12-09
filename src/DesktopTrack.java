@@ -1,13 +1,14 @@
 import com.sun.jna.*;
 import com.sun.jna.win32.StdCallLibrary;
 import java.awt.*;
+import java.nio.file.Files;
 import java.util.*;
 import java.util.List;
 
-/** Reads real desktop obstacles (files as boulders, open windows as raised steps, Dock, MenuBar) for DesktopRace. */
+/** Reads real desktop obstacles (files as boulders, open windows as tiered steps, Dock, MenuBar) for DesktopRace. */
 final class DesktopTrack {
-    record Boulder(Rectangle bounds, String label) {}
-    record Platform(Rectangle bounds, String label, boolean dock) {}
+    record Boulder(Rectangle bounds, String label, boolean folder) {}
+    record Platform(Rectangle bounds, String label, boolean dock, int tier) {}
     record Snapshot(Rectangle screen, Rectangle work, Rectangle menuBar, Platform dock,
                     List<Boulder> boulders, List<Platform> platforms) {}
 
@@ -46,12 +47,12 @@ final class DesktopTrack {
     private static Platform detectDock(Rectangle screen, Rectangle work, Insets insets, DesktopShell.Dock dockInfo) {
         if (dockInfo != null && screen.intersects(dockInfo.bounds())) {
             Rectangle inter = dockInfo.bounds().intersection(screen);
-            if (inter.width >= 80 && inter.height >= 24) return new Platform(inter, "Dock 加速带", true);
+            if (inter.width >= 80 && inter.height >= 24) return new Platform(inter, "Dock 加速带", true, 1);
         }
         if (insets.bottom >= 24) {
             Rectangle bar = new Rectangle(screen.x + screen.width / 6, work.y + work.height,
                     screen.width * 2 / 3, insets.bottom);
-            return new Platform(bar, DesktopShell.MAC ? "Dock 加速带" : "任务栏加速带", true);
+            return new Platform(bar, DesktopShell.MAC ? "Dock 加速带" : "任务栏加速带", true, 1);
         }
         return null;
     }
@@ -59,6 +60,8 @@ final class DesktopTrack {
     private static List<Boulder> scanBoulders(Rectangle screen, Rectangle work) {
         var result = new ArrayList<Boulder>();
         if (DesktopShell.MAC) {
+            java.nio.file.Path desktop = null;
+            try { desktop = Roaming.directory(); } catch (Exception ignored) {}
             String raw = Roaming.query("/usr/bin/osascript", "-e", MAC_ICONS);
             for (String line : raw.split("\\R")) {
                 int bar = line.lastIndexOf('|');
@@ -67,7 +70,10 @@ final class DesktopTrack {
                 Point pt = DesktopIcons.parse(line.substring(bar + 1).strip());
                 if (pt == null || !work.contains(pt)) continue;
                 Rectangle box = new Rectangle(pt.x - 28, pt.y - 28, 56, 56).intersection(work);
-                if (box.width >= 20 && box.height >= 20) result.add(new Boulder(box, shorten(name, 14)));
+                if (box.width >= 20 && box.height >= 20) {
+                    boolean folder = desktop != null && Files.isDirectory(desktop.resolve(name));
+                    result.add(new Boulder(box, shorten(name, 14), folder));
+                }
                 if (result.size() >= 18) break;
             }
         }
@@ -75,11 +81,27 @@ final class DesktopTrack {
     }
 
     private static List<Platform> scanPlatforms(Rectangle screen, Rectangle work) {
-        List<Platform> found = DesktopShell.MAC ? macWindows(screen, work)
+        List<Platform> raw = DesktopShell.MAC ? macWindows(screen, work)
                 : DesktopShell.WINDOWS ? winWindows(screen, work)
                 : List.of();
-        if (found.size() > 6) return found.subList(0, 6);
-        return found;
+        if (raw.size() > 6) raw = raw.subList(0, 6);
+        return assignTiers(raw);
+    }
+
+    /** Assigns elevation tiers back-to-front so overlapping front windows sit physically higher than rear ones. */
+    static List<Platform> assignTiers(List<Platform> frontToBack) {
+        var tiered = new ArrayList<Platform>(frontToBack.size());
+        for (int i = frontToBack.size() - 1; i >= 0; i--) {
+            Platform p = frontToBack.get(i);
+            int tier = 1;
+            for (Platform behind : tiered) {
+                if (behind.bounds().intersects(p.bounds())) {
+                    tier = Math.max(tier, Math.min(3, behind.tier() + 1));
+                }
+            }
+            tiered.add(new Platform(p.bounds(), p.label(), p.dock(), tier));
+        }
+        return tiered;
     }
 
     private static List<Platform> macWindows(Rectangle screen, Rectangle work) {
@@ -109,7 +131,7 @@ final class DesktopTrack {
                     if (box.width > work.width * 0.92 && box.height > work.height * 0.92) continue;
                     String owner = cfString(MacCF.INSTANCE.CFDictionaryGetValue(dict, kOwner));
                     if (owner.equals("java") || owner.equals("Desk Pup") || owner.equals("Dock")) continue;
-                    list.add(new Platform(box, shorten(owner.isEmpty() ? "窗口" : owner, 12), false));
+                    list.add(new Platform(box, shorten(owner.isEmpty() ? "窗口" : owner, 12), false, 1));
                 }
             } finally {
                 MacCF.INSTANCE.CFRelease(arr);
@@ -137,7 +159,7 @@ final class DesktopTrack {
                 int len = WinUser32.INSTANCE.GetWindowTextW(hwnd, buf, buf.length);
                 String title = len > 0 ? new String(buf, 0, len).strip() : "窗口";
                 if (title.isEmpty() || title.equals("Program Manager") || title.equals("Desk Pup")) return true;
-                list.add(new Platform(box, shorten(title, 12), false));
+                list.add(new Platform(box, shorten(title, 12), false, 1));
                 return list.size() < 8;
             }, null);
         } catch (Throwable unavailable) {
