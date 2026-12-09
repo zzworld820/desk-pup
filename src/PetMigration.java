@@ -62,14 +62,16 @@ final class PetMigration {
         JFileChooser files=new JFileChooser();
         if(!importing)files.setSelectedFile(new File("小狗迁移包.pupbackup"));
         if((importing?files.showOpenDialog(parent):files.showSaveDialog(parent))!=JFileChooser.APPROVE_OPTION)return false;
-        JPasswordField field=new JPasswordField();
-        if(JOptionPane.showConfirmDialog(parent,field,"迁移密码（至少 8 位）",JOptionPane.OK_CANCEL_OPTION)!=JOptionPane.OK_OPTION)return false;
-        char[] pass=field.getPassword();
+        char[] pass=Cabin.password(parent,importing?"接回小狗":"导出迁移包",
+                importing?"输入导出时设置的迁移密码":"设置迁移密码（至少 8 位），请单独保管");
+        if(pass==null)return false;
         try{
             if(pass.length<8)throw new IOException("迁移密码至少 8 位");
             if(importing)restore(Pup.home,files.getSelectedFile().toPath(),pass);else exportTo(Pup.home,files.getSelectedFile().toPath(),pass);
-            JOptionPane.showMessageDialog(parent,importing?"已恢复小狗":"已导出，请单独保管迁移密码");return true;
-        }catch(Exception e){JOptionPane.showMessageDialog(parent,"迁移失败，请检查密码、文件及目标位置。");return false;}
+            Cabin.notice(parent,importing?"接回小狗":"导出迁移包",importing?"已恢复小狗。":"已导出，请单独保管迁移密码。");return true;
+        }catch(Exception e){
+            Cabin.notice(parent,"迁移失败",pass.length<8?"迁移密码至少 8 位。":"迁移失败，请检查密码、文件及目标位置。");return false;
+        }
         finally{Arrays.fill(pass,'\0');}
     }
 }

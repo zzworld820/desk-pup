@@ -69,6 +69,7 @@ public class MealMemoryTest {
 
     private static void batchMeals(Properties pack)throws Exception{
         Pup batchPet=pet(pack);
+        batchPet.data.setProperty("feedingNotice","seen");
         batchPet.food=20;
         var kitchen=Files.createDirectory(Pup.home.resolve("kitchen"));
         var trash=Files.createDirectory(Pup.home.resolve("trash"));

@@ -68,7 +68,7 @@ final class LetterDesk extends JDialog {
         JPanel desk = new JPanel(new BorderLayout(0, 10));
         desk.setBackground(DESK);
         desk.setBorder(new EmptyBorder(12, 24, 16, 24));
-        scene.setPreferredSize(new Dimension(440, 126));
+        scene.setPreferredSize(new Dimension(440, 108));
         desk.add(scene, BorderLayout.NORTH);
         pages.setOpaque(false);
         pages.add(paper(), "paper");
@@ -79,9 +79,6 @@ final class LetterDesk extends JDialog {
         footer.setOpaque(false);
         status.setForeground(MUTED);
         footer.add(status);
-        seal.setForeground(Color.WHITE);
-        seal.setBackground(Adoption.green);
-        seal.setOpaque(true);
         seal.addActionListener(e -> seal());
         done.addActionListener(e -> close());
         footer.add(seal, BorderLayout.EAST);
@@ -95,14 +92,21 @@ final class LetterDesk extends JDialog {
         to.getDocument().addDocumentListener(edits);
         letter.getDocument().addDocumentListener(edits);
         updateSeal();
-        setContentPane(desk);
+        setContentPane(Cabin.frame("木屋写字台",desk));
+        seal.setBackground(Cabin.MOSS);
+        seal.setForeground(Color.WHITE);
+        done.setBackground(Cabin.MOSS);
+        done.setForeground(Color.WHITE);
+        int shortcut=Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
+        getRootPane().registerKeyboardAction(e->{if(seal.isEnabled()&&sealedAt==0)seal.doClick();},KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_ENTER,shortcut),JComponent.WHEN_IN_FOCUSED_WINDOW);
+        getRootPane().registerKeyboardAction(e->close(),KeyStroke.getKeyStroke("ESCAPE"),JComponent.WHEN_IN_FOCUSED_WINDOW);
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override public void windowClosing(java.awt.event.WindowEvent e) { close(); }
             @Override public void windowClosed(java.awt.event.WindowEvent e) { animation.stop(); autosave.stop(); }
         });
-        setMinimumSize(new Dimension(480, 465));
-        setSize(530, 510);
+        setMinimumSize(new Dimension(480, 540));
+        setSize(610, 660);
         setLocationRelativeTo(pet.frame);
         animation.start();
         SwingUtilities.invokeLater(() -> {
@@ -112,10 +116,15 @@ final class LetterDesk extends JDialog {
     }
 
     private JPanel paper() {
-        JPanel sheet = new JPanel(new BorderLayout(0, 12));
+        JPanel sheet = new JPanel(new BorderLayout(0, 10)){
+            final Image texture=new ImageIcon(LetterDesk.class.getResource("/mail-paper.jpg")).getImage();
+            @Override protected void paintComponent(Graphics g){
+                super.paintComponent(g);Cabin.drawCover(g,texture,getWidth(),getHeight());
+            }
+        };
         sheet.setBackground(PAPER);
         sheet.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(RULE), new EmptyBorder(17, 24, 16, 24)));
+                BorderFactory.createLineBorder(RULE), new EmptyBorder(16, 22, 24, 22)));
         JPanel header = new JPanel(new BorderLayout(8, 10));
         header.setOpaque(false);
         JLabel title = new JLabel("给朋友的一封信");
@@ -155,10 +164,10 @@ final class LetterDesk extends JDialog {
         letter.getAccessibleContext().setAccessibleName("信纸正文");
         JScrollPane lines = new JScrollPane(letter);
         lines.setBorder(null);
-        lines.getViewport().setBackground(PAPER);
+        lines.setOpaque(false);lines.getViewport().setOpaque(false);
         sheet.add(lines);
 
-        JLabel signature = new JLabel("落款  " + pet.title, SwingConstants.RIGHT);
+        JLabel signature = new JLabel("落款  " + pet.title, SwingConstants.LEFT);
         signature.setForeground(Adoption.green);
         sheet.add(signature, BorderLayout.SOUTH);
         return sheet;
@@ -204,6 +213,7 @@ final class LetterDesk extends JDialog {
 
     private void edit() {
         lastStroke = System.nanoTime();
+        animation.setDelay(33);animation.setInitialDelay(0);animation.restart();
         dirty = true;
         updateSeal();
         status.setText("正在保存草稿…");
@@ -229,8 +239,7 @@ final class LetterDesk extends JDialog {
             status.setText("正在找附近伙伴，稍后重试或直接填 ID。");
             return;
         }
-        var choice=(Choice)JOptionPane.showInputDialog(this,"请选择收信宠物","附近的宠物",
-                JOptionPane.PLAIN_MESSAGE,null,choices,choices[0]);
+        var choice=Cabin.pick(this,"附近的宠物","请选择收信宠物",choices);
         if(choice!=null)to.setText(choice.profile().id().toString());
     }
 
@@ -325,6 +334,7 @@ final class LetterDesk extends JDialog {
         dirty = false;
         recipient=recipientName;
         sealedAt = System.nanoTime();
+        animation.setDelay(33);animation.setInitialDelay(0);animation.restart();
         JPanel footer = (JPanel) seal.getParent();
         footer.remove(seal);
         footer.add(done, BorderLayout.EAST);
@@ -340,8 +350,11 @@ final class LetterDesk extends JDialog {
     }
 
     private void animate() {
-        scene.repaint();
-        if (sealedAt != 0) pages.repaint();
+        long now=System.nanoTime();
+        boolean folding=sealedAt!=0&&now-sealedAt<1_300_000_000L;
+        animation.setDelay(isFocused()&&(folding||now-lastStroke<1_000_000_000L)?33:350);
+        if(isShowing())scene.repaint();
+        if(folding)pages.repaint();
     }
 
     private final class Stationery extends JPanel {

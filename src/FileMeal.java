@@ -17,7 +17,9 @@ class FileMeal extends TransferHandler {
     private boolean checkingUpdate;
     private boolean servingBatch;
     FileMeal(Pup p){this.p=p;}
-    public boolean canImport(TransferSupport s){return s.isDrop() && s.isDataFlavorSupported(DataFlavor.javaFileListFlavor);}
+    public boolean canImport(TransferSupport s){boolean ok=s.isDrop()&&s.isDataFlavorSupported(DataFlavor.javaFileListFlavor);
+        if(ok&&!p.data.containsKey("feedingNotice"))p.say("喂食会把文件或整个文件夹移到回收站");
+        return ok;}
     public boolean importData(TransferSupport s){
         if(!canImport(s))return false;
         try{
@@ -53,12 +55,17 @@ class FileMeal extends TransferHandler {
         }catch(Exception e){p.say("没能移入回收站，这顿没吃成。");return false;}
     }
 
+    private boolean confirmMeal(){
+        if(p.data.containsKey("feedingNotice"))return true;
+        if(!Cabin.confirm(p.frame,"首次喂食","喂食会将所选普通文件或整个文件夹移入系统回收站。继续喂食？"))return false;
+        p.data.setProperty("feedingNotice","seen");p.save();return true;
+    }
     boolean handleBatchDrop(List<?> files){
         var paths=new LinkedHashSet<Path>();
         for(Object item:files){
             if(item instanceof File file)paths.add(file.toPath().toAbsolutePath().normalize());
         }
-        if(paths.isEmpty())return false;
+        if(paths.isEmpty()||!confirmMeal())return false;
         servingBatch=true;
         p.say("我来煮一锅大杂烩！");
         record BatchMeal(int moved,int folders,double bytes,int variety,int updateFiles) {}
@@ -122,6 +129,7 @@ class FileMeal extends TransferHandler {
     }
 
     private boolean serveMeal(Path path,BasicFileAttributes attributes){
+        if(!confirmMeal())return false;
         try{
             if(moveToTrash(path.toFile())){
                 if(attributes.isDirectory())p.acceptFolder();

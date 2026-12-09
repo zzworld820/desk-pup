@@ -94,7 +94,7 @@ public class Pup {
             try(var r=Files.newBufferedReader(f)){p.load(r);new Dog(p);if(packs.stream().noneMatch(k->k.getProperty("id").equals(p.getProperty("id"))))packs.add(p);}catch(Exception ignored){}
         }}
         Path save=home.resolve("life.properties");
-        if(Files.exists(save)){try(var r=Files.newBufferedReader(save)){data.load(r);}
+        if(Files.exists(save)){LifeStore.read(save,data);
             data.remove("christmas");
             initializeCompanionship(LocalDate.now());
             pack=packs.stream().filter(p->p.getProperty("id").equals(data.getProperty("id"))).findFirst().orElse(builtin);
@@ -171,8 +171,7 @@ public class Pup {
     boolean save(){
         for(var e:snapshot().entrySet())data.setProperty(e.getKey(),String.valueOf(e.getValue()));
         data.setProperty("id",pack.getProperty("id"));
-        Path tmp=home.resolve("life.tmp");
-        try{try(var w=Files.newBufferedWriter(tmp)){data.store(w,"Desk Pup");}Files.move(tmp,home.resolve("life.properties"),ATOMIC_MOVE,REPLACE_EXISTING);return true;}
+        try{LifeStore.write(home,data);return true;}
         catch(IOException e){System.err.println(e);say("存档写入失败，请检查目录权限。");return false;}
     }
     Map<String,Object> snapshot(){var state=new java.util.LinkedHashMap<String,Object>(Map.of("name",title,"food",food,"energy",energy,"mood",mood,"affection",affection,"minutes",minutes,"action",action,"last",last,"speech",speech));state.put("energyMax",MAX_ENERGY);state.put("inputScope",roaming==null?"初始化中":roaming.owner.coverage);state.put("lastDish",data.getProperty("lastDish","暂无"));state.put("ownerActivity",roaming==null?"观察中":roaming.owner.busy?"忙碌":roaming.owner.idle?"空闲":"平常");state.put("mealsToday",meals());state.put("weatherEnabled",weather.enabled);state.put("uuid",uid);state.put("hunger",Math.max(0,100-food));state.put("localTime",java.time.LocalTime.now().withNano(0).toString());state.put("weather",weather.current()?weather.city+" "+weather.condition+" "+weather.temperature+"°C":"暂无");return state;}
@@ -202,6 +201,7 @@ public class Pup {
             letterDesk.setVisible(true);
         }else letterDesk.toFront();
     }
+    ClipboardHistory clipHistory;
     void openMailDirectory(){
         if(services.mailbox==null){say("暂时打不开邮件目录。");return;}
         if(mailDirectory==null || !mailDirectory.isDisplayable()){
@@ -309,7 +309,7 @@ public class Pup {
     void desktop(){
         festival=FestivalTheme.forDate(java.time.LocalDate.now());
         moments=new PlayMoments(this);
-        dog=new Dog(pack);services=new Services(this);windowHasSpeech=null;
+        dog=new Dog(pack);services=new Services(this);if(clipHistory==null)clipHistory=new ClipboardHistory(this);windowHasSpeech=null;
         directDesktopPaint=MacFinderHome.supported() || "wayland".equalsIgnoreCase(System.getenv("XDG_SESSION_TYPE"))
                 || (System.getenv("WAYLAND_DISPLAY")!=null && !System.getenv("WAYLAND_DISPLAY").isBlank());
         opaqueDesktop=Boolean.getBoolean("desk.opaque");

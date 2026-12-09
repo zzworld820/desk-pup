@@ -10,6 +10,7 @@ final class MailDirectory extends JDialog {
     private final JTabbedPane tabs=new JTabbedPane();
     private final JLabel status=new JLabel();
     private final JTextArea reading=new JTextArea();
+    private final JButton reply=new JButton("给这只小狗写信");
     private final List<Folder> folders;
     private final javax.swing.Timer refresh=new javax.swing.Timer(800,e->update());
     private long revision=-1;
@@ -28,27 +29,30 @@ final class MailDirectory extends JDialog {
         reading.setLineWrap(true);
         reading.setWrapStyleWord(true);
         reading.setMargin(new Insets(9,12,9,12));
-        reading.setBackground(Adoption.paper);
-        reading.setForeground(Adoption.ink);
+        reading.setBackground(Cabin.PAPER);
+        reading.setForeground(Cabin.INK);
         reading.getAccessibleContext().setAccessibleName("信件内容");
         var page=new JPanel(new BorderLayout()){
             @Override protected void paintComponent(Graphics g){
                 super.paintComponent(g);
-                g.drawImage(PAPER,0,0,getWidth(),getHeight(),this);
+                Cabin.drawCover(g,PAPER,getWidth(),getHeight());
             }
-            @Override public Insets getInsets(){return new Insets(16,12,getHeight()/4+6,12);}
+            @Override public Insets getInsets(){return new Insets(16,18,20,18);}
         };
         var letterPane=new JScrollPane(reading);page.add(letterPane);
         var split=new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,tabs,page);
         split.setResizeWeight(.34);
         JPanel panel=new JPanel(new BorderLayout(0,8));
         panel.setBorder(BorderFactory.createEmptyBorder(12,12,12,12));
-        panel.setBackground(Adoption.paper);
-        JPanel tools=new JPanel(new FlowLayout(FlowLayout.LEFT));JButton reply=new JButton("给这只小狗写信");
+        panel.setBackground(Cabin.PAPER);
+        JPanel tools=new JPanel(new FlowLayout(FlowLayout.LEFT,0,0));
         reply.addActionListener(e->{var entry=folders.get(tabs.getSelectedIndex()).list.getSelectedValue();if(entry==null)return;
             var letter=entry.letter();var id=entry.state()==Mailbox.State.RECEIVED?letter.sender():letter.recipient();
             if(id!=null){pet.writeLetter();pet.letterDesk.address(id);}
-        });tools.add(reply);panel.add(tools,BorderLayout.NORTH);panel.add(split,BorderLayout.CENTER);
+        });
+        tools.add(reply);
+        panel.add(tools,BorderLayout.NORTH);
+        panel.add(split,BorderLayout.CENTER);
         panel.add(status,BorderLayout.SOUTH);
         setContentPane(Cabin.frame("木屋信箱",panel));
         tabs.setUI(new javax.swing.plaf.basic.BasicTabbedPaneUI(){
@@ -60,6 +64,7 @@ final class MailDirectory extends JDialog {
         });
         Runnable tabColors=()->{for(int i=0;i<tabs.getTabCount();i++)tabs.setForegroundAt(i,i==tabs.getSelectedIndex()?Color.WHITE:Cabin.INK);};
         tabs.addChangeListener(e->tabColors.run());tabColors.run();
+        tabs.setFont(Cabin.font(Font.BOLD,13f));
         tabs.setBackground(Cabin.LINEN);
         for(Folder folder:folders){
             folder.list.setBackground(new Color(241,228,198));
@@ -67,12 +72,13 @@ final class MailDirectory extends JDialog {
             scroll.setBorder(BorderFactory.createEmptyBorder());
         }
         split.setBorder(BorderFactory.createLineBorder(new Color(144,116,78)));
-        split.setDividerSize(5);split.setDividerLocation(272);
+        split.setDividerSize(5);split.setDividerLocation(260);
         ((javax.swing.plaf.basic.BasicSplitPaneUI)split.getUI()).getDivider().setBackground(Cabin.LINEN);
         letterPane.setOpaque(false);letterPane.getViewport().setOpaque(false);letterPane.setBorder(null);
-        reading.setOpaque(false);reading.setFont(new Font(Font.SERIF,Font.PLAIN,16));
-        setSize(810,610);
-        setMinimumSize(new Dimension(420,350));
+        reading.setOpaque(false);reading.setFont(Cabin.font(Font.PLAIN,15f));
+        status.setForeground(Cabin.MUTED);
+        setSize(800,600);
+        setMinimumSize(new Dimension(480,380));
         setLocationRelativeTo(pet.frame);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         addWindowListener(new java.awt.event.WindowAdapter(){
@@ -97,6 +103,7 @@ final class MailDirectory extends JDialog {
         var entry=index>=0?folders.get(index).list.getSelectedValue():null;
         if(entry==null){
             if(!reading.getText().isEmpty())reading.setText("");
+            reply.setEnabled(false);
             status.setText("这个目录还没有信件。");
             return;
         }
@@ -104,6 +111,7 @@ final class MailDirectory extends JDialog {
         String body=letter.date()+"\n收信人  "+letter.to()+"\n落款  "+letter.from()+"\n\n"+letter.body();
         if(!reading.getText().equals(body)){reading.setText(body);reading.setCaretPosition(0);}
         var peer=entry.state()==Mailbox.State.RECEIVED?letter.sender():letter.recipient();
+        reply.setEnabled(peer!=null);
         var net=pet.services.network;
         String presence=peer!=null&&net!=null&&net.social!=null&&net.social.friend(peer)?(net.nearby.containsKey(peer)?" · 好友在线":" · 好友离线"):"";
         status.setText((entry.state()==Mailbox.State.WAITING?waitingLabel():entry.state().label)+presence);
@@ -130,10 +138,12 @@ final class MailDirectory extends JDialog {
                 String partner=entry.state()==Mailbox.State.RECEIVED?entry.letter().from():entry.letter().to();
                 JPanel card=new JPanel(new GridLayout(2,1,0,3));
                 card.setBackground(selected?Cabin.MOSS:new Color(243,231,203));
-                JLabel who=new JLabel(partner);who.setFont(new Font(Font.SERIF,Font.BOLD,18));
+                JLabel who=new JLabel(partner);who.setFont(Cabin.font(Font.BOLD,15f));
                 JLabel date=new JLabel(entry.state().label+"   ·   "+entry.letter().date());
-                who.setForeground(selected?Color.WHITE:Cabin.INK);date.setForeground(selected?Cabin.PAPER:Cabin.INK);
-                card.setBorder(BorderFactory.createEmptyBorder(8,13,8,10));card.add(who);card.add(date);return card;
+                date.setFont(Cabin.font(Font.PLAIN,12f));
+                who.setForeground(selected?Color.WHITE:Cabin.INK);
+                date.setForeground(selected?Cabin.PAPER:Cabin.MUTED);
+                card.setBorder(BorderFactory.createEmptyBorder(8,12,8,10));card.add(who);card.add(date);return card;
             });
             list.addListSelectionListener(e->{if(!e.getValueIsAdjusting())showEntry();});
         }

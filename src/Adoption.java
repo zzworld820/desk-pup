@@ -7,7 +7,8 @@ import javax.swing.*;
 import javax.swing.event.*;
 
 class Adoption extends JPanel {
-    static final Color paper=new Color(251,252,248), ink=new Color(40,63,55), green=new Color(48,112,88);
+    // One palette across the app: the adoption screen shares the cabin's paper, ink and moss.
+    static final Color paper=Cabin.PAPER, ink=Cabin.INK, green=Cabin.MOSS;
     final JButton adopt=new JButton("领养它");
     final JTextField name=new JTextField();
     Dog dog;
@@ -34,26 +35,26 @@ class Adoption extends JPanel {
                 setVerticalTextPosition(BOTTOM);
                 setIconTextGap(1);
                 setForeground(ink);
-                setBackground(selected?new Color(218,237,224):paper);
-                setBorder(BorderFactory.createLineBorder(selected?green:new Color(225,234,225),1,true));
+                setBackground(selected?Cabin.SELECTED:paper);
+                setBorder(BorderFactory.createLineBorder(selected?green:Cabin.RULE,1,true));
                 return this;
             }
         });
         choices.setSelectedIndex(0);
         JLabel title=new JLabel("领养流浪小狗");
         title.setForeground(ink);
-        title.setFont(title.getFont().deriveFont(Font.BOLD,26f));
+        title.setFont(Cabin.font(Font.BOLD,26f));
         JPanel portrait=new JPanel(){
             protected void paintComponent(Graphics raw){
                 super.paintComponent(raw);
                 Graphics2D g=(Graphics2D)raw.create();
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
                 int w=getWidth(),h=getHeight();
-                g.setColor(new Color(229,241,226));g.fillRoundRect(0,0,w,h,30,30);
+                g.setColor(new Color(244,232,203));g.fillRoundRect(0,0,w,h,30,30);
                 g.clip(new java.awt.geom.RoundRectangle2D.Double(0,0,w,h,30,30));
-                g.setColor(new Color(255,240,193));g.fillOval(w-97,16,48,48);
-                g.setColor(new Color(206,227,202));g.fillOval(-55,h-47,w+80,100);
-                g.setColor(new Color(181,211,184));g.fillOval(w/2,h-31,w,70);
+                g.setColor(new Color(252,222,158));g.fillOval(w-97,16,48,48);
+                g.setColor(new Color(214,210,168));g.fillOval(-55,h-47,w+80,100);
+                g.setColor(new Color(186,190,140));g.fillOval(w/2,h-31,w,70);
                 g.translate((w-Dog.DISPLAY_WIDTH)/2,h-Dog.DISPLAY_HEIGHT-9);
                 dog.draw(g,"值班",System.nanoTime()/1e9,0);g.dispose();
             }
@@ -67,9 +68,9 @@ class Adoption extends JPanel {
         add(preview,BorderLayout.NORTH);
         JPanel form=new JPanel(new GridBagLayout());form.setOpaque(false);add(form);
         GridBagConstraints c=new GridBagConstraints();c.gridx=0;c.weightx=1;c.fill=GridBagConstraints.HORIZONTAL;c.gridy=0;
-        JLabel heading=new JLabel();heading.setForeground(ink);heading.setFont(heading.getFont().deriveFont(Font.BOLD,24f));
+        JLabel heading=new JLabel();heading.setForeground(ink);heading.setFont(Cabin.font(Font.BOLD,24f));
         form.add(heading,c);c.gridy++;
-        JTextArea bio=new JTextArea(2,22);bio.setOpaque(false);bio.setEditable(false);bio.setFocusable(false);bio.setLineWrap(true);bio.setWrapStyleWord(true);bio.setForeground(new Color(81,101,92));bio.setFont(heading.getFont().deriveFont(Font.PLAIN,14f));
+        JTextArea bio=new JTextArea(2,22);bio.setOpaque(false);bio.setEditable(false);bio.setFocusable(false);bio.setLineWrap(true);bio.setWrapStyleWord(true);bio.setForeground(Cabin.MUTED);bio.setFont(Cabin.font(Font.PLAIN,14f));
         c.insets=new Insets(6,0,0,0);form.add(bio,c);c.gridy++;
         if(packs.size()>1){
             JScrollPane picker=new JScrollPane(choices,ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER,
@@ -78,9 +79,9 @@ class Adoption extends JPanel {
             picker.setPreferredSize(new Dimension(350,packs.size()>3?103:86));
             form.add(picker,c);c.gridy++;
         }
-        JLabel label=new JLabel("给它起个名字");label.setLabelFor(name);label.setForeground(ink);
+        JLabel label=new JLabel("给它起个名字");label.setLabelFor(name);label.setForeground(ink);label.setFont(Cabin.font(Font.BOLD,13f));
         c.insets=new Insets(16,0,6,0);form.add(label,c);c.gridy++;
-        name.setFont(name.getFont().deriveFont(16f));name.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(160,184,168),1,true),BorderFactory.createEmptyBorder(8,12,8,12)));
+        name.setFont(Cabin.font(Font.PLAIN,16f));name.setBackground(new Color(255,252,243));name.setForeground(ink);name.setCaretColor(ink);name.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Cabin.BORDER,1,true),BorderFactory.createEmptyBorder(8,12,8,12)));
         c.insets=new Insets(0,0,0,0);form.add(name,c);c.gridy++;
         adopt.setUI(new javax.swing.plaf.basic.BasicButtonUI(){
             @Override protected void paintText(Graphics g,AbstractButton button,Rectangle bounds,String text){
@@ -88,15 +89,15 @@ class Adoption extends JPanel {
                     super.paintText(g,button,bounds,text);
                     return;
                 }
-                g.setColor(new Color(81,101,92));
+                g.setColor(Cabin.DISABLED_FG);
                 g.drawString(text,bounds.x,bounds.y+g.getFontMetrics().getAscent());
             }
         });
         adopt.setOpaque(false);adopt.setContentAreaFilled(false);
-        adopt.setBackground(green);adopt.setForeground(Color.WHITE);adopt.setFont(label.getFont().deriveFont(Font.BOLD,15f));
+        adopt.setBackground(green);adopt.setForeground(Color.WHITE);adopt.setFont(Cabin.font(Font.BOLD,15f));
         adopt.setBorder(BorderFactory.createEmptyBorder(12,0,12,0));
         JPanel buttonRow=new JPanel(new BorderLayout()){
-            protected void paintComponent(Graphics raw){Graphics2D g=(Graphics2D)raw.create();g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);g.setColor(adopt.isEnabled()?green:new Color(214,225,214));g.fillRoundRect(0,0,getWidth(),getHeight(),16,16);g.dispose();}
+            protected void paintComponent(Graphics raw){Graphics2D g=(Graphics2D)raw.create();g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);g.setColor(adopt.isEnabled()?green:Cabin.DISABLED_BG);g.fillRoundRect(0,0,getWidth(),getHeight(),16,16);g.dispose();}
         };buttonRow.setOpaque(false);buttonRow.add(adopt);
         c.insets=new Insets(12,0,0,0);form.add(buttonRow,c);
         Runnable refresh=()->{

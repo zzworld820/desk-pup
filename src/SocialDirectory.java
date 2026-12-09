@@ -128,7 +128,7 @@ final class LanDirectory implements SocialDirectory {
             visitors.put(m.id,c);net.signatures.put(m.id,m.signature);
             if(friend(m.id)&&!m.signature.equals(net.pet.data.getProperty("signature."+m.id,""))){net.pet.data.setProperty("signature."+m.id,m.signature);save(c);}
             if(book.containsKey(m.id)&&(c.udp!=book.get(m.id).udp||!c.address.equals(book.get(m.id).address)||!c.card.name().equals(book.get(m.id).card.name())))save(c);
-            net.nearby.put(m.id,card);net.mail.observe(m.id,ip,m.port,f[2],now);
+            net.lastPeerSeen=now;net.nearby.put(m.id,card);net.mail.observe(m.id,ip,m.port,f[2],now);
             if(m.action.equals("presence")&&visibleTo(m.id))send(c,"card",false);
         }catch(Exception ignored){}
     }

@@ -91,11 +91,15 @@ java -Ddesk.home=/tmp/desk-pup-debug -Ddesk.debug.port=8765 -jar build/desk-pup.
 
 领养并进入桌面后，在浏览器打开 `http://127.0.0.1:8765/`。调试台仅监听本机。页面可以触发摸头、真实玩球、丢帽子和围巾、躲栏杆、沿栏跳跃、吊菜单栏、击掌、吹泡泡、躲猫猫、追落叶、接雪花、查看各类日常和进食动画，以及试拖四个部位和八个方向。泡泡、躲猫猫和追逐事件可以用「参与当前玩法」按钮继续。预览进食动画无需提供任何文件。 `/state` 提供 JSON 状态。关掉宠物就会释放端口。
 
+## 自动发布
+
+推送到 `main` 后，GitHub Actions 会为该次推送的提交构建 Windows x64、macOS Apple Silicon、Linux amd64 和通用 JAR。通过校验后，构建会作为独立的预发布出现在 Releases，名称包含提交号。正式版本保留独立的版本标签和安装包。
+
 ## 构建
 
 打包前在根目录的 `VERSION` 写入产品版本号，例如 `0.1.3`。应用设置、调试页和各平台安装包使用这个版本号。局域网更新包仍使用发布签名中的整数版本。
 
-需要 Bash、JDK 17+、curl。运行 `scripts/build.sh` 编译，然后用 `java -jar build/desk-pup.jar` 启动。脚本将 Gson 及其元数据打入 jar。各安装包内含运行时。
+需要 Bash、JDK 17+、curl。运行 `scripts/build.sh` 编译，然后用 `java -jar build/desk-pup.jar` 启动。脚本将 Gson 及其元数据打入 jar，三个依赖 jar 按固定 SHA-256 校验。各安装包内含运行时。运行 `tests/unit.sh` 执行无需桌面的单元测试，CI 每次推送都会跑这一组。
 
 - Linux x64 主机安装 JDK、dpkg，运行 `scripts/package.sh linux`。
 - Linux 安装 NSIS、unzip 和 shasum，运行 `scripts/package.sh windows`，打包 Windows x64 Temurin JRE。

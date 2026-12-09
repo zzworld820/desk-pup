@@ -15,6 +15,7 @@ final class PetNetwork {
     final Map<UUID,Profile> nearby=new ConcurrentHashMap<>();
     final UUID session=UUID.randomUUID();
     final InetAddress group=InetAddress.getByName("239.192.72.34");
+    volatile long lastPeerSeen;
     volatile boolean visible;
     volatile long searchingUntil;
     volatile String status="正在连接局域网";
@@ -160,6 +161,7 @@ final class PetNetwork {
                 if(name.isBlank()||name.length()>24||name.chars().anyMatch(Character::isISOControl)||
                     !f[5].matches("#[a-fA-F0-9]{6}")||!f[6].matches("#[a-fA-F0-9]{6}")||
                     (nearby.size()>=128&&!nearby.containsKey(id)))return;
+                lastPeerSeen=now;
                 var previous=nearby.put(id,new Profile(id,name,f[4],f[5],f[6],now));
                 if(previous==null && visible) SwingUtilities.invokeLater(()->{if(visible)pet.act("迎客","隔壁工位的"+name+"来啦！",5);});
             }
@@ -167,23 +169,33 @@ final class PetNetwork {
     }
     private void serve(ServerSocket server) {
         while(!server.isClosed()) {
-            try(var client=server.accept()){
-                client.setSoTimeout(1500);
-                int request=client.getInputStream().read();
-                if(request==LanMail.REQUEST && mail!=null){
-                    var timeout=DEADLINES.schedule(()->close(client),5,TimeUnit.SECONDS);
-                    try{mail.receive(client);}finally{timeout.cancel(false);}
-                    continue;
-                }
-                if(request!=1 && request!=2)continue;
-                var bundle=updates.get(request==1?PetUpdates.Kind.APP:PetUpdates.Kind.STYLE);
-                if(bundle!=null) {
-                    var timeout=DEADLINES.schedule(()->close(client),15,TimeUnit.SECONDS);
-                    try {client.getOutputStream().write(bundle.wire());} finally {timeout.cancel(false);}
-                }
-            }catch(IOException ignored){}
+            Socket client;
+            try{client=server.accept();}catch(IOException closed){continue;}
+            // A slow peer must not hold up mail or update requests from everyone else.
+            try{HANDLERS.execute(()->handle(client));}
+            catch(RejectedExecutionException busy){close(client);}
         }
     }
+    private void handle(Socket socket) {
+        try(var client=socket){
+            client.setSoTimeout(1500);
+            int request=client.getInputStream().read();
+            if(request==LanMail.REQUEST && mail!=null){
+                var timeout=DEADLINES.schedule(()->close(client),5,TimeUnit.SECONDS);
+                try{mail.receive(client);}finally{timeout.cancel(false);}
+                return;
+            }
+            if(request!=1 && request!=2)return;
+            var bundle=updates.get(request==1?PetUpdates.Kind.APP:PetUpdates.Kind.STYLE);
+            if(bundle!=null) {
+                var timeout=DEADLINES.schedule(()->close(client),15,TimeUnit.SECONDS);
+                try {client.getOutputStream().write(bundle.wire());} finally {timeout.cancel(false);}
+            }
+        }catch(IOException ignored){}
+    }
+    private static final int MAX_HANDLERS=4;
+    private static final ThreadPoolExecutor HANDLERS=new ThreadPoolExecutor(0,MAX_HANDLERS,30,TimeUnit.SECONDS,
+            new SynchronousQueue<>(),r->{Thread t=new Thread(r,"pet-lan-request");t.setDaemon(true);return t;});
     private static final ScheduledThreadPoolExecutor DEADLINES=new ScheduledThreadPoolExecutor(1,r->{Thread t=new Thread(r,"pet-update-timeout");t.setDaemon(true);return t;});
     static {DEADLINES.setRemoveOnCancelPolicy(true);}
     private static void close(Socket s){try{s.close();}catch(IOException ignored){}}
