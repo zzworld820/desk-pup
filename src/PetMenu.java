@@ -73,7 +73,7 @@ final class PetMenu extends JPopupMenu {
         // Letters, mailbox and neighbours live together so the top level stays short.
         JMenu games=new JMenu("娱乐");
         styleSubmenu(games);
-        games.add(item("桌面飙车 · 漂移越野",()->DesktopRace.start(pet)));
+        if(DesktopRace.ENABLED)games.add(item("桌面飙车 · 漂移越野",()->DesktopRace.start(pet)));
         games.add(item("暴打老板 · 解压剧场",()->ClownTheatre.open(pet)));
         games.add(item("电子木鱼 · 赛博积德",()->ZenToys.openWoodFish(pet)));
         add(games);

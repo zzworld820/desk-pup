@@ -12,6 +12,7 @@ import javax.swing.*;
  * and the top Menu Bar is a grab-able zipline.
  */
 final class DesktopRace {
+    static final boolean ENABLED = false;
     static final double STEP_HEIGHT = 28;
     private static final double RADIUS = 18;
 
