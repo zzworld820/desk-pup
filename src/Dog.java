@@ -104,7 +104,7 @@ class Dog {
         line(g,opacity(ink,23),.32,new Line2D.Double(40,52.1,49,51.6));
     }
 
-    private enum Motion { REST,WALK,RUN,JUMP,SLEEP,STRETCH,SWIM,PUSHUP,TAP,NUZZLE,GREET,PEEK,BEG,DIG,EAT,SHIVER,PANT,WATCH,FETCH,RELEASE,TRAP,CATCH,NUDGE,VICTORY,HIGH_FIVE,PUFF,SNIFF,REFUSE,HANG,MARK }
+    private enum Motion { REST,WALK,RUN,JUMP,SLEEP,STRETCH,SWIM,PUSHUP,TAP,NUZZLE,GREET,PEEK,BEG,DIG,EAT,SHIVER,PANT,WATCH,FETCH,RELEASE,TRAP,CATCH,NUDGE,VICTORY,HIGH_FIVE,PUFF,SNIFF,REFUSE,HANG,MARK,BELLY }
     private static Motion motion(Action a) {
         return switch(a) {
             case WALK -> Motion.WALK;
@@ -136,7 +136,8 @@ class Dog {
             case SNIFF_FOOD,SNIFF_ICON -> Motion.SNIFF;
             case REFUSE_FOOD -> Motion.REFUSE;
             case EAT_RICE,EAT_SKEWER,EAT_NOODLE,EAT_WRAP,EAT_SALAD,EAT_TREAT -> Motion.EAT;
-            case GUARD,STAND,HELD,BELLY -> Motion.REST;
+            case BELLY -> Motion.BELLY;
+            case GUARD,STAND,HELD -> Motion.REST;
         };
     }
 
@@ -259,9 +260,10 @@ class Dog {
             case CATCH -> round(13*Math.sin(Math.PI*Math.min(1,Math.max(0,(elapsed-.03)/.52))));
             default -> 0;
         };
-        int hip=sleep?41:swim?39:35;
+        int hip=sleep||m==Motion.BELLY?42:swim?39:35;
         int chest=switch(m){
             case SLEEP -> 44;
+            case BELLY -> 43;
             case STRETCH -> 41+round(Math.sin(t*2));
             case PUSHUP -> 38+round(3*Math.cos(t*4));
             case EAT,DIG,SWIM,FETCH,TRAP,NUDGE -> 39;
@@ -270,7 +272,7 @@ class Dog {
             case BEG,GREET,HIGH_FIVE -> 31;
             default -> hip+1;
         };
-        double wag=sleep?.4: m==Motion.NUZZLE || m==Motion.GREET || m==Motion.RELEASE || m==Motion.VICTORY || m==Motion.HIGH_FIVE?4:2;
+        double wag=sleep?.4: m==Motion.NUZZLE || m==Motion.GREET || m==Motion.RELEASE || m==Motion.VICTORY || m==Motion.HIGH_FIVE || m==Motion.BELLY?4.2:2;
         int tip=round(wag*Math.sin(phase));
         double[] tail=sleep
                 ?new double[]{48,3,53,5,50,7,43,7}
@@ -284,8 +286,10 @@ class Dog {
                 double stride=phase+(end+side)*Math.PI;
                 if(m==Motion.RUN)stride=phase+end*2.8+side*.85;
                 int footX=x,footY=49;
-                if(act==Action.BELLY){
-                    footX+=front?-3:3;footY-=front?7:4+round(4*Math.sin(phase+side*Math.PI));
+                if(m==Motion.BELLY){
+                    // Lying low with tummy open to the viewer and paws curled outward kicking happily
+                    footX=(front?18:47)+(side==0?2:-2)+round(2.5*Math.cos(phase+side*Math.PI+end));
+                    footY=(front?34:35)+round(3.0*Math.sin(phase+side*Math.PI+end*1.4));
                 }else if(moving){
                     footX+=round((m==Motion.RUN?7:4)*Math.cos(stride));
                     footY-=round(5*Math.max(0,Math.sin(stride)));
@@ -340,6 +344,7 @@ class Dog {
             case SNIFF -> {hx-=3;hy+=3+round(Math.sin(elapsed*18));tilt=-.18;}
             case REFUSE -> {hx+=3+round(2*Math.sin(elapsed*11));hy-=2;tilt=.24*Math.sin(elapsed*11);}
             case STRETCH -> tilt=-.15;
+            case BELLY -> {hx+=2;hy+=3;tilt=.34+.09*Math.sin(t*5);}
             case NUZZLE -> {hx+=round(2*step);tilt=.12*step;}
             case RUN,JUMP -> tilt=.07*step;
             case BEG,GREET -> tilt=.14;
@@ -348,8 +353,8 @@ class Dog {
         double ear=(moving||m==Motion.JUMP?2:1)*Math.sin(phase-.9);
         double blinkPulse=Math.min(t%3.6,3.6-t%3.6);
         double blink=Math.max(0,1-blinkPulse/.16);
-        if(sleep||m==Motion.NUZZLE)blink=1;
-        double tongue=m==Motion.PANT||m==Motion.GREET||m==Motion.EAT||m==Motion.NUZZLE?3+step:0;
+        if(sleep||m==Motion.NUZZLE||m==Motion.BELLY)blink=1;
+        double tongue=m==Motion.PANT||m==Motion.GREET||m==Motion.EAT||m==Motion.NUZZLE||m==Motion.BELLY?3+step:0;
         double leftEar=.08*Math.sin(phase-.9),rightEar=.06*Math.sin(phase-1.7);
         double gaze=moving?-1:look,gazeY=0,jaw=.1;
         switch(m){
@@ -361,7 +366,7 @@ class Dog {
             case PUFF -> {gazeY=.25;jaw=.12+.45*Math.max(0,Math.sin(elapsed*9));}
             case PANT -> jaw=.77+.22*Math.sin(t*13);
             case GREET,RELEASE -> {leftEar*=2.2;rightEar*=1.7;jaw=.68+.22*step;}
-            case NUZZLE -> {leftEar=-.16+.10*step;rightEar=.17+.08*step;jaw=.28+.19*step;}
+            case NUZZLE,BELLY -> {leftEar=-.16+.10*step;rightEar=.17+.08*step;jaw=.42+.20*step;}
             case SLEEP -> {leftEar=-.21+.025*step;rightEar=.19-.025*step;gaze=gazeY=jaw=0;}
             case PEEK -> {leftEar=.15;rightEar=-.13;gazeY=-.65;jaw=.13;}
             case SNIFF -> {leftEar=.13;rightEar=-.08;gaze=-1;gazeY=.85;jaw=.04;}
@@ -501,17 +506,14 @@ class Dog {
             g.transform(placement);
         }
         if(act==Action.BELLY){
-            double turn=Math.max(0,Math.min(1,Math.min((time-changedAt)/.6,bellyRemaining/.65)));
-            double angle=Math.PI*turn*turn*(3-2*turn);
-            // Roll around the spine, keeping the head on the same side of the body.
-            var roll=new AffineTransform();
-            roll.translate(32,35+4*Math.sin(angle));
-            roll.rotate(.15*Math.sin(angle));
-            double height=Math.cos(angle);
-            // Keep a side-on silhouette while the belly turns towards the viewer.
-            roll.scale(1,Math.copySign(.42+.58*Math.abs(height),height));
-            roll.translate(-32,-35);
-            placement.concatenate(roll);g.transform(roll);
+            double settle=Math.max(0,Math.min(1,Math.min((time-changedAt)/.35,bellyRemaining/.4)));
+            // Gentle playful side-to-side belly wiggle low on the floor without inverting the whole sprite
+            double wiggle=settle*(.11*Math.sin(time*5.5));
+            var rock=new AffineTransform();
+            rock.translate(32,45);
+            rock.rotate(wiggle);
+            rock.translate(-32,-45);
+            placement.concatenate(rock);g.transform(rock);
         }
         double hip=current.hip,chest=current.chest;
         double xOffset=current.shift;
@@ -543,6 +545,11 @@ class Dog {
             drawTail(g,hip);
             drawPaws(g,chest,hip,0);
             drawInkBody(g,chest,hip,body);
+        }
+        if(m==Motion.BELLY){
+            // Exposed soft belly patch turned toward the viewer while paws kick upward
+            egg(g,opacity(cream,230),24,chest-5,22,10);
+            egg(g,opacity(PINK,65),27,chest-3,15,6);
         }
         drawPaws(g,chest,hip,1);
 
@@ -830,6 +837,12 @@ class Dog {
             case PUSHUP -> {rect(g,SCARF,10,50,34,2);rect(g,MINT,10,50,4,1);}
             case PANT -> {rect(g,WATER,32,17+b,2,3);rect(g,WATER,33,20+b,1,1);}
             case NAP -> {stroke(g,shade,1,8,20-b,11,20-b,8,23-b,11,23-b);}
+            case BELLY -> {
+                double rise=Math.abs(b);
+                egg(g,opacity(PINK,220),29,7-rise,2.3,2.3);
+                egg(g,opacity(PINK,220),31,7-rise,2.3,2.3);
+                fill(g,opacity(PINK,220),new Polygon(new int[]{29,33,31},new int[]{8-round(rise),8-round(rise),11-round(rise)},3));
+            }
             default -> {}
         }
     }
