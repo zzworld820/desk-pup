@@ -31,8 +31,7 @@ class Dog {
             case "pointed" -> Ears.POINTED;
             default -> Ears.STANDARD;
         };
-        pixelFrame=terrier?new BufferedImage(DISPLAY_WIDTH/2,DISPLAY_HEIGHT/2,BufferedImage.TYPE_INT_ARGB)
-                :rescue!=null?new BufferedImage(DISPLAY_WIDTH*2,DISPLAY_HEIGHT*2,BufferedImage.TYPE_INT_ARGB):null;
+        pixelFrame=terrier||rescue!=null?new BufferedImage(DISPLAY_WIDTH/2,DISPLAY_HEIGHT/2,BufferedImage.TYPE_INT_ARGB):null;
         Color accent=Color.decode(p.getProperty("coat"));
         coat=blend(new Color(154,149,137),accent,ears==Ears.STANDARD?.10:.83);
         cream=blend(PAPER_HIGHLIGHT,Color.decode(p.getProperty("cream")),ears==Ears.STANDARD?.12:.7);
@@ -477,13 +476,9 @@ class Dog {
             g.fillRect(0,0,layer.getWidth(),layer.getHeight());
             g.setComposite(AlphaComposite.SrcOver);
         }
-        if(terrier){
+        if(pixelFrame!=null){
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
             g.scale(.5,.5);
-        }else if(rescue!=null){
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g.scale(2,2);
         }else{
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL,RenderingHints.VALUE_STROKE_PURE);
@@ -603,8 +598,7 @@ class Dog {
                 tint.dispose();
             }
             Graphics2D output=(Graphics2D)base.create();
-            output.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
-                    terrier?RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR:RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            output.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
             output.drawImage(layer,0,0,DISPLAY_WIDTH,DISPLAY_HEIGHT,null);
             output.dispose();
         }
