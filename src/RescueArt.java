@@ -44,10 +44,10 @@ final class RescueArt {
         try(var input=RescueArt.class.getResourceAsStream(resource)){
             if(input==null)throw new IOException("Missing "+resource);
             BufferedImage atlas=ImageIO.read(input);
-            this.head=part(atlas,head,null,96);
-            this.body=part(atlas,body,bodyMask,92);
-            this.tail=part(atlas,tail,null,50);
-            this.paw=part(atlas,paw,null,26);
+            this.head=part(atlas,head,null,240);
+            this.body=part(atlas,body,bodyMask,220);
+            this.tail=part(atlas,tail,null,130);
+            this.paw=part(atlas,paw,null,72);
         }catch(IOException e){throw new ExceptionInInitializerError(e);}
         this.face=face;
         this.leg=leg;
