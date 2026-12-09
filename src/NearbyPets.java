@@ -137,23 +137,38 @@ final class NearbyPets {
         JButton knockBtn=new JButton("IP 敲门");
         knockBtn.addActionListener(e->{
             var card=list.getSelectedValue();
-            String ip=Cabin.prompt(view,"IP 敲门","输入对方的 IPv4 地址","");
+            String ip=Cabin.prompt(view,"IP 敲门","公司内网屏蔽组播时，输入同事的 IPv4 地址直接敲门：","");
             if(ip!=null&&ip.strip().matches("(?:[0-9]{1,3}\\.){3}[0-9]{1,3}"))try{
                 var address=java.net.InetAddress.getByName(ip.strip());
                 if(card!=null&&social.friend(card.id()))social.reconnect(card.id(),address);
                 else social.connect(address);
+                status.setText("已向 "+ip.strip()+" 发出敲门请求");
             }catch(Exception err){status.setText("地址无效");}
+        });
+
+        java.util.List<String> localIps=localLanAddresses();
+        JButton copyIp=new JButton(localIps.isEmpty()?"本机 IP 不可用":"复制本机 IP ("+localIps.get(0)+")");
+        copyIp.setEnabled(!localIps.isEmpty());
+        copyIp.addActionListener(e->{
+            String value=String.join(", ",localIps);
+            java.awt.Toolkit.getDefaultToolkit().getSystemClipboard()
+                    .setContents(new java.awt.datatransfer.StringSelection(localIps.get(0)),null);
+            status.setText("已复制本机 IP："+value+"（发给同事用「IP 敲门」连接）");
         });
 
         JPanel actions=new JPanel(new FlowLayout(FlowLayout.LEFT,6,0));
         actions.add(knockBtn);
+        actions.add(copyIp);
         JButton connection=new JButton("本机连接状态");actions.add(connection);
         connection.addActionListener(e->{
             long seen=net.lastPeerSeen;
             String last=seen==0?"本次启动尚未发现":new java.text.SimpleDateFormat("HH:mm:ss").format(new Date(seen));
-            var info=new JTextArea("发现服务："+net.status+"\n公开串门："+(net.visible?"开启":"关闭")+"\n最近发现伙伴："+last+
-                "\n附近小狗："+net.nearby.size()+"\n待投递信件："+(pet.services.mailbox==null?"不可用":pet.services.mailbox.pending().size()));
-            info.setEditable(false);Cabin.showInfo(view,"本机连接状态",info,380,250);
+            String ipText=localIps.isEmpty()?"未检测到可用局域网 IPv4":String.join(" / ",localIps);
+            var info=new JTextArea("本机局域网 IP："+ipText+"\n发现服务："+net.status+"\n公开串门："+(net.visible?"开启":"关闭")+"\n最近发现伙伴："+last+
+                "\n附近小狗："+net.nearby.size()+"\n待投递信件："+(pet.services.mailbox==null?"不可用":pet.services.mailbox.pending().size())+
+                "\n\n提示：部分公司 Wi-Fi 会屏蔽组播发现，此时可复制本机 IP 发给同事，对方点「IP 敲门」即可直连。");
+            info.setLineWrap(true);info.setWrapStyleWord(true);
+            info.setEditable(false);Cabin.showInfo(view,"本机连接状态",info,410,270);
         });
         JPanel lower=new JPanel(new BorderLayout(0,8));
         lower.add(top,BorderLayout.NORTH);
@@ -183,7 +198,7 @@ final class NearbyPets {
             long pending=social.book.values().stream().filter(c->c.relation().equals("incoming")).count();
             sections[2].setText(pending==0?"好友申请":"好友申请 ("+pending+")");
             if(reorder&&selected!=null)for(int i=0;i<model.size();i++)if(model.get(i).id().equals(selected.id()))list.setSelectedIndex(i);
-            status.setText(net.socketReady()?(model.isEmpty()?"暂未找到开启串门的宠物":"找到 "+model.size()+" 位伙伴"):net.status);
+            status.setText(net.socketReady()?(model.isEmpty()?"暂未搜到附近小狗；若公司内网屏蔽组播，可用「IP 敲门」直连":"找到 "+model.size()+" 位伙伴"):net.status);
 
         };
 
@@ -199,5 +214,20 @@ final class NearbyPets {
         view.setSize(760,590);
         view.setLocationRelativeTo(pet.frame);
         find.run();timer.start();view.setVisible(true);
+    }
+
+    private static java.util.List<String> localLanAddresses(){
+        var result=new ArrayList<String>();
+        try{
+            for(var nic:Collections.list(java.net.NetworkInterface.getNetworkInterfaces())){
+                if(!nic.isUp()||nic.isLoopback())continue;
+                for(var addr:Collections.list(nic.getInetAddresses())){
+                    if(addr instanceof java.net.Inet4Address&&!addr.isLoopbackAddress()&&!addr.isLinkLocalAddress()){
+                        result.add(addr.getHostAddress());
+                    }
+                }
+            }
+        }catch(java.net.SocketException ignored){}
+        return result;
     }
 }
