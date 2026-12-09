@@ -148,6 +148,7 @@ class Dog {
     private String active, previous;
     private Pose current, blended, from;
     private double changedAt;
+    double bellyRemaining=4;
     private int facing=-1;
     private Shape headHit,bodyHit,hatHit,scarfHit;
     private boolean wearingHat,wearingScarf;
@@ -284,7 +285,9 @@ class Dog {
                 double stride=phase+(end+side)*Math.PI;
                 if(m==Motion.RUN)stride=phase+end*2.8+side*.85;
                 int footX=x,footY=49;
-                if(moving){
+                if(act.equals("翻肚皮")){
+                    footX+=front?-3:3;footY-=front?7:4+round(4*Math.sin(phase+side*Math.PI));
+                }else if(moving){
                     footX+=round((m==Motion.RUN?7:4)*Math.cos(stride));
                     footY-=round(5*Math.max(0,Math.sin(stride)));
                     if(swim){footX-=3;footY-=2;}
@@ -493,6 +496,19 @@ class Dog {
             Point pivot=carry.grip().pivot();
             placement.preConcatenate(AffineTransform.getRotateInstance(carryAngle(carry),pivot.x,pivot.y));
             g.transform(placement);
+        }
+        if(act.equals("翻肚皮")){
+            double turn=Math.max(0,Math.min(1,Math.min((time-changedAt)/.6,bellyRemaining/.65)));
+            double angle=Math.PI*turn*turn*(3-2*turn);
+            // Roll around the spine, keeping the head on the same side of the body.
+            var roll=new AffineTransform();
+            roll.translate(32,35+4*Math.sin(angle));
+            roll.rotate(.15*Math.sin(angle));
+            double height=Math.cos(angle);
+            // Keep a side-on silhouette while the belly turns towards the viewer.
+            roll.scale(1,Math.copySign(.42+.58*Math.abs(height),height));
+            roll.translate(-32,-35);
+            placement.concatenate(roll);g.transform(roll);
         }
         double hip=current.hip,chest=current.chest;
         double xOffset=current.shift;

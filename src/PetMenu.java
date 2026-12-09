@@ -71,6 +71,9 @@ final class PetMenu extends JPopupMenu {
             if(version>net.updates.active)add(item("升级到版本 "+version,pet::applyUpdate));
         }
         // Letters, mailbox and neighbours live together so the top level stays short.
+        JMenu games=new JMenu("娱乐");
+        games.add(item("暴打老板 · 木偶剧场",()->ClownTheatre.open(pet)));
+        add(games);
         JMenu social=new JMenu("串门与信件");
         styleSubmenu(social);
         if(net!=null)social.add(item("附近的宠物",()->NearbyPets.open(pet)));

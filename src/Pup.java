@@ -372,6 +372,7 @@ public class Pup {
         Rectangle screen=GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();frame.setLocation(screen.x+screen.width-270,screen.y+screen.height-215);
         MouseAdapter mouse=new MouseAdapter(){
             Point press,origin;DogDrag.Grip grip;BallGame.Accessory accessory;boolean dragging;long stroked;double travel;int prevX;
+            int rubStart,rubTurn,rubDirection;long rubTime;
             javax.swing.Timer pendingGesture;
             void cancelGesture(){
                 if(pendingGesture!=null)pendingGesture.stop();
@@ -455,6 +456,25 @@ public class Pup {
             }
             @Override public void mouseMoved(MouseEvent e){
                 if(ballGame.active()||moments.active()||drag.active())return;
+                int bx=e.getX()-DOG_X,by=e.getY()-DOG_Y;
+                long now=System.currentTimeMillis();
+                if(upgrading)return;
+                if(action.equals("翻肚皮")){
+                    if(dog.hitsBody(bx,by)&&now<until-650)until=now+2400;
+                    return;
+                }
+                if(dog.hitsBody(bx,by)&&!dog.hitsHead(bx,by)){
+                    if(now-rubTime>650){rubStart=bx;rubTurn=bx;rubDirection=0;}
+                    rubTime=now;
+                    if(rubDirection==0&&Math.abs(bx-rubStart)>=9){rubDirection=Integer.signum(bx-rubStart);rubTurn=bx;}
+                    if((bx-rubTurn)*rubDirection>0)rubTurn=bx;
+                    if((rubTurn-bx)*rubDirection>=8){
+                        rubTime=0;travel=0;roaming.target=null;touched=now;
+                        mood=Math.min(100,mood+2);act("翻肚皮","再揉一下！",4);
+                    }
+                    return;
+                }
+                rubTime=0;
                 look=Integer.compare(e.getX(),122);
                 int delta=Math.abs(e.getX()-prevX);
                 prevX=e.getX();
@@ -609,6 +629,7 @@ public class Pup {
         if(action.equals("晒太阳"))Sunlight.paint(g,elapsed);
         Graphics2D body=(Graphics2D)g.create();
         moments.positionBody(body,now);
+        dog.bellyRemaining=(until-System.currentTimeMillis())/1000.0;
         dog.draw(body,action,elapsed,look,ballGame!=null&&ballGame.active()?ballGame.gazeTarget():moments.focus(),
                 Ambience.forWeather(weather),festival,drag.pose(now),ballGame==null?null:ballGame.accessory());
         dayTransition.paint(body,now);
