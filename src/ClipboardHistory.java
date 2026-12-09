@@ -27,6 +27,7 @@ final class ClipboardHistory {
     private final List<Item> items=new ArrayList<>();
     private final ScheduledExecutorService worker=Executors.newSingleThreadScheduledExecutor(r->{Thread t=new Thread(r,"local-clipboard");t.setDaemon(true);return t;});
     private volatile boolean enabled;
+    private volatile boolean memoryOnly;
     private volatile int limit;
     private Transferable previous;
     private Item last;
@@ -41,8 +42,9 @@ final class ClipboardHistory {
         this.pet=pet;
         limit=Math.max(1,Math.min(100,pet.num("clipboardLimit",10)));
         enabled=Boolean.parseBoolean(pet.data.getProperty("clipboardEnabled"));
+        memoryOnly=Boolean.parseBoolean(pet.data.getProperty("clipboardMemoryOnly"));
         worker.execute(()->{
-            if(Files.isRegularFile(path))try(var reader=Files.newBufferedReader(path)){
+            if(!memoryOnly && Files.isRegularFile(path))try(var reader=Files.newBufferedReader(path)){
                 boolean migrated=false;
                 for(Item entry:json.fromJson(reader,Item[].class)){
                     if(entry.kind.equals("image")&&!imageFile(entry.value)){
@@ -91,13 +93,14 @@ final class ClipboardHistory {
     }
     private static boolean imageFile(String name){return name.matches("[a-f0-9]{64}[.]png");}
     private Item storeImage(byte[] bytes)throws Exception{
+        if(memoryOnly)return new Item("image",Base64.getEncoder().encodeToString(bytes));
         String name=HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes))+".png";
         Files.createDirectories(pictures);
         if(!Files.exists(pictures.resolve(name)))PetUpdates.replace(pictures.resolve(name),bytes);
         return new Item("image",name);
     }
     private BufferedImage loadImage(Item item)throws IOException{
-        if(!imageFile(item.value))throw new IOException("图片索引无效");
+        if(!imageFile(item.value))return ImageIO.read(new ByteArrayInputStream(Base64.getDecoder().decode(item.value)));
         return ImageIO.read(pictures.resolve(item.value).toFile());
     }
     private void trim(){
@@ -108,7 +111,16 @@ final class ClipboardHistory {
         }
     }
     private void save(){
-        try{PetUpdates.replace(path,json.toJson(items).getBytes(StandardCharsets.UTF_8));
+        if(memoryOnly){publish();return;}
+        try{
+            for(int i=0;i<items.size();i++){
+                Item entry=items.get(i);
+                if(entry.kind.equals("image")&&!imageFile(entry.value)){
+                    try{items.set(i,storeImage(Base64.getDecoder().decode(entry.value)));}
+                    catch(Exception ignored){}
+                }
+            }
+            PetUpdates.replace(path,json.toJson(items).getBytes(StandardCharsets.UTF_8));
             if(Files.isDirectory(pictures))try(var files=Files.newDirectoryStream(pictures,"*.png")){
                 var keep=new HashSet<String>();for(Item item:items)if(item.kind.equals("image"))keep.add(item.value);
                 for(Path file:files){String name=file.getFileName().toString();if(imageFile(name)&&!keep.contains(name))Files.deleteIfExists(file);}
@@ -116,6 +128,14 @@ final class ClipboardHistory {
         }
         catch(IOException failure){notice("本次历史未能保存到磁盘");}
         publish();
+    }
+    private void wipeDisk(){
+        try{
+            Files.deleteIfExists(path);
+            if(Files.isDirectory(pictures))try(var files=Files.newDirectoryStream(pictures,"*.png")){
+                for(Path file:files)if(imageFile(file.getFileName().toString()))Files.deleteIfExists(file);
+            }
+        }catch(IOException failure){notice("清理磁盘历史失败");}
     }
     private void publish(){
         var snapshot=List.copyOf(items);
@@ -173,8 +193,16 @@ final class ClipboardHistory {
         dialog=new JDialog(pet.frame,"剪贴板历史",false);
         var page=new JPanel(new BorderLayout(8,8));page.setBorder(BorderFactory.createEmptyBorder(10,14,12,14));
         var settings=new JPanel(new FlowLayout(FlowLayout.LEFT,8,2));
-        var toggle=new JCheckBox("记录到本机",enabled);settings.add(toggle);
-        toggle.addActionListener(e->{enabled=toggle.isSelected();pet.data.setProperty("clipboardEnabled",""+enabled);pet.save();status.setText(enabled?"正在记录":"已暂停");});
+        var toggle=new JCheckBox("记录剪贴板",enabled);settings.add(toggle);
+        toggle.addActionListener(e->{enabled=toggle.isSelected();pet.data.setProperty("clipboardEnabled",""+enabled);pet.save();status.setText(enabled?(memoryOnly?"仅内存记录中":"正在记录"):"已暂停");});
+        var memoryToggle=new JCheckBox("仅内存保存（退出清空）",memoryOnly);settings.add(memoryToggle);
+        memoryToggle.addActionListener(e->{
+            memoryOnly=memoryToggle.isSelected();
+            pet.data.setProperty("clipboardMemoryOnly",""+memoryOnly);
+            pet.save();
+            if(memoryOnly){worker.execute(this::wipeDisk);status.setText("已切换为仅内存保存，退出后清空");}
+            else{worker.execute(this::save);status.setText(enabled?"正在记录到本机":"已暂停");}
+        });
         settings.add(new JLabel("最多保留"));var count=new JSpinner(new SpinnerNumberModel(limit,1,100,1));settings.add(count);settings.add(new JLabel("条"));
         count.addChangeListener(e->{limit=(int)count.getValue();pet.data.setProperty("clipboardLimit",""+limit);pet.save();worker.execute(()->{trim();save();});});
         page.add(settings,BorderLayout.NORTH);
@@ -326,7 +354,7 @@ final class ClipboardHistory {
             }
         });
         buttons.add(clear);
-        status.setText(enabled?"正在记录":"开启后记录文本、图片和文件路径");
+        status.setText(enabled?(memoryOnly?"仅内存记录中":"正在记录"):"开启后记录文本、图片和文件路径");
         status.setForeground(Cabin.MUTED);
         footer.add(buttons,BorderLayout.WEST);
         footer.add(status,BorderLayout.CENTER);
