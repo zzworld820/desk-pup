@@ -705,7 +705,7 @@ final class DesktopRace {
 
         Graphics2D dg = (Graphics2D) g.create();
         double drawY = engine.y - engine.z;
-        double popScale = 0.85 * (1.0 + Math.min(0.18, air / 420.0));
+        double popScale = 0.85;
         dg.translate(engine.x, drawY);
         double tilt = engine.driftCharge > 0 ? Math.signum(engine.vx == 0 ? engine.look : engine.vx) * 0.16
                 : Math.max(-0.14, Math.min(0.14, engine.vy / 950.0)) * engine.look;
