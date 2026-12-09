@@ -339,6 +339,10 @@ final class DesktopRace {
     private final Pup pet;
     private final Dog dog;
     private final JFrame overlay;
+    private final JPanel stage;
+    private final Rectangle overlayBounds;
+    private final boolean directPaint;
+    private final Rectangle exitHit = new Rectangle();
     private final Engine engine;
     private final Input input = new Input();
     private final long started = System.nanoTime();
@@ -351,14 +355,31 @@ final class DesktopRace {
         this.dog = new Dog(pet.pack);
         Point start = pet.frame.getLocation();
         this.engine = new Engine(track, start.x + 122, start.y + 140);
+        this.directPaint = DesktopShell.MAC
+                || "wayland".equalsIgnoreCase(System.getenv("XDG_SESSION_TYPE"))
+                || (System.getenv("WAYLAND_DISPLAY") != null && !System.getenv("WAYLAND_DISPLAY").isBlank());
 
-        overlay = new JFrame("桌面飙车");
+        Rectangle scr = track.screen();
+        int topY = DesktopShell.MAC ? track.work().y : scr.y;
+        this.overlayBounds = new Rectangle(scr.x, topY, scr.width, scr.y + scr.height - topY);
+
+        overlay = new JFrame("桌面飙车") {
+            @Override public void paint(Graphics graphics) {
+                if (directPaint && getRootPane().getWidth() > 0) {
+                    // Window.paint clears the native surface before painting its children;
+                    // bypassing it avoids fullscreen flicker on macOS translucent windows.
+                    getRootPane().paint(graphics);
+                } else {
+                    super.paint(graphics);
+                }
+            }
+        };
         overlay.setUndecorated(true);
         overlay.setAlwaysOnTop(true);
         overlay.setBackground(new Color(0, 0, 0, 0));
-        overlay.setBounds(track.screen());
+        overlay.setBounds(overlayBounds);
 
-        JPanel stage = new JPanel(null) {
+        stage = new JPanel(null) {
             private BufferedImage surface;
             @Override protected void paintComponent(Graphics raw) {
                 if (getWidth() <= 0 || getHeight() <= 0) return;
@@ -383,19 +404,17 @@ final class DesktopRace {
             }
         };
         stage.setOpaque(false);
-        stage.setDoubleBuffered(false);
-        overlay.getRootPane().setDoubleBuffered(false);
+        if (directPaint) {
+            overlay.getRootPane().setDoubleBuffered(false);
+            stage.setDoubleBuffered(false);
+        }
         overlay.setContentPane(stage);
 
-        JButton exitBtn = new JButton("退出飙车 (ESC)");
-        Cabin.styleButton(exitBtn);
-        exitBtn.setBackground(Cabin.MOSS);
-        exitBtn.setForeground(Color.WHITE);
-        exitBtn.setFocusable(false);
-        exitBtn.addActionListener(e -> close());
-        int hudW = 540;
-        exitBtn.setBounds((track.screen().width - hudW) / 2 + hudW - 122, Math.max(10, track.work().y - track.screen().y + 10), 114, 28);
-        stage.add(exitBtn);
+        stage.addMouseListener(new MouseAdapter() {
+            @Override public void mousePressed(MouseEvent e) {
+                if (SwingUtilities.isLeftMouseButton(e) && exitHit.contains(e.getPoint())) close();
+            }
+        });
 
         overlay.addKeyListener(new KeyAdapter() {
             @Override public void keyPressed(KeyEvent e) {
@@ -433,7 +452,7 @@ final class DesktopRace {
             }
         });
 
-        clock = new javax.swing.Timer(16, e -> tick());
+        clock = new javax.swing.Timer(25, e -> tick());
     }
 
     static void start(Pup pet) {
@@ -485,15 +504,15 @@ final class DesktopRace {
         lastTick = nowNs;
         double now = (nowNs - started) / 1e9;
         engine.step(dt, now, input);
-        overlay.repaint();
+        if (directPaint) overlay.repaint();
+        else stage.repaint();
     }
 
     private void paintRace(Graphics2D raw) {
         Graphics2D g = (Graphics2D) raw.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         double now = (System.nanoTime() - started) / 1e9;
-        Rectangle scr = engine.track.screen();
-        g.translate(-scr.x, -scr.y);
+        g.translate(-overlayBounds.x, -overlayBounds.y);
 
         if (now < engine.shakeUntil) {
             double mag = 6 * ((engine.shakeUntil - now) / 0.24);
@@ -504,9 +523,8 @@ final class DesktopRace {
         for (var plat : engine.track.platforms()) drawPlatform(g, plat, engine.activePlatform == plat);
         if (engine.track.dock() != null) drawPlatform(g, engine.track.dock(), engine.activePlatform == engine.track.dock());
         if (engine.track.menuBar() != null) {
-            Rectangle mb = engine.track.menuBar();
-            g.setColor(engine.hangingMenu ? new Color(76, 89, 49, 130) : new Color(76, 89, 49, 55));
-            g.fillRect(mb.x, mb.y, mb.width, mb.height);
+            g.setColor(engine.hangingMenu ? new Color(76, 89, 49, 180) : new Color(76, 89, 49, 95));
+            g.fillRect(overlayBounds.x, overlayBounds.y, overlayBounds.width, 5);
         }
 
         // 2. Desktop file/folder boulders
@@ -543,8 +561,8 @@ final class DesktopRace {
             g.drawString(c.text, cx, cy);
         }
 
-        // 6. Top HUD pill (rendered inside screen coordinates)
-        g.translate(scr.x, scr.y);
+        // 6. Top HUD pill (rendered inside overlay coordinates)
+        g.translate(overlayBounds.x, overlayBounds.y);
         drawHud(g, now);
         g.dispose();
     }
@@ -629,9 +647,9 @@ final class DesktopRace {
     }
 
     private void drawHud(Graphics2D g, double now) {
-        int hudW = 540, hudH = 44;
-        int hx = (engine.track.screen().width - hudW) / 2;
-        int hy = Math.max(6, engine.track.work().y - engine.track.screen().y + 4);
+        int hudW = 550, hudH = 44;
+        int hx = (overlayBounds.width - hudW) / 2;
+        int hy = 8;
         g.setColor(new Color(248, 238, 214, 240));
         g.fillRoundRect(hx, hy, hudW, hudH, 16, 16);
         g.setColor(Cabin.BORDER);
@@ -649,5 +667,13 @@ final class DesktopRace {
         g.setColor(Cabin.MUTED);
         g.setFont(Cabin.font(Font.PLAIN, 11f));
         g.drawString("WASD/方向键 驾驶 · Shift 漂移 · 空格 跳跃 · R 复位", hx + 14, hy + 36);
+
+        // Drawn exit pill inside the same single ARGB surface (no Swing child flicker)
+        exitHit.setBounds(hx + hudW - 122, hy + 8, 112, 28);
+        g.setColor(Cabin.MOSS);
+        g.fillRoundRect(exitHit.x, exitHit.y, exitHit.width, exitHit.height, 8, 8);
+        g.setColor(Color.WHITE);
+        g.setFont(Cabin.font(Font.BOLD, 12f));
+        g.drawString("退出飙车 (ESC)", exitHit.x + 11, exitHit.y + 19);
     }
 }
