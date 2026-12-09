@@ -77,7 +77,7 @@ final class MacFinderHome {
         }
         state=State.PREPARING;
         pet.roaming.target=null;
-        pet.act("歪头","我去开小屋的门。",3);
+        pet.act(Action.TILT,"我去开小屋的门。",3);
         var enter=new SwingWorker<FinderBounds,Void>(){
             @Override protected FinderBounds doInBackground()throws Exception{
                 Path artwork=installArtwork(directory);
@@ -100,7 +100,7 @@ final class MacFinderHome {
                     if(doorPosition.distance(desktopPosition)<24)
                         doorPosition=pet.roaming.clamp(new Point(desktopPosition.x-65,desktopPosition.y));
                     pet.look=Integer.compare(doorPosition.x,desktopPosition.x);
-                    pet.act("散步",measured.decorApplied()?"我先回家啦。":"访达没确认小屋背景。",3);
+                    pet.act(Action.WALK,measured.decorApplied()?"我先回家啦。":"访达没确认小屋背景。",3);
                     departure=System.nanoTime();
                     state=State.LEAVING;
                 }catch(InterruptedException interrupted){
@@ -131,7 +131,7 @@ final class MacFinderHome {
         if(desktopPosition!=null)pet.frame.setLocation(pet.roaming.clamp(desktopPosition));
         desktopPosition=null;
         pet.touched=System.currentTimeMillis();
-        pet.act("伸懒腰","我出来啦。",3);
+        pet.act(Action.STRETCH,"我出来啦。",3);
         pet.frame.setVisible(true);
         pet.frame.repaint();
     }
@@ -149,7 +149,7 @@ final class MacFinderHome {
                     (int)Math.round(desktopPosition.y+progress*(doorPosition.y-desktopPosition.y)));
             if(progress<1)return false;
             pet.frame.setVisible(false);
-            pet.setPose("打盹",null,0);
+            pet.setPose(Action.NAP,null,0);
             measured=null;
             roomSince=now;
             nextProbe=now;
@@ -267,7 +267,7 @@ final class MacFinderHome {
                 var animal=(Graphics2D)g.create();
                 animal.scale(SCALE,SCALE);
                 long now=System.nanoTime();
-                pet.dog.draw(animal,now<walkUntil?"散步":"打盹",
+                pet.dog.draw(animal,now<walkUntil?Action.WALK:Action.NAP,
                         (now-roomSince)/1e9,direction,null,null,(FestivalTheme)getClientProperty("festival"));
                 animal.dispose();
                 g.dispose();

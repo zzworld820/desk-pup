@@ -163,7 +163,7 @@ final class PetNetwork {
                     (nearby.size()>=128&&!nearby.containsKey(id)))return;
                 lastPeerSeen=now;
                 var previous=nearby.put(id,new Profile(id,name,f[4],f[5],f[6],now));
-                if(previous==null && visible) SwingUtilities.invokeLater(()->{if(visible)pet.act("迎客","隔壁工位的"+name+"来啦！",5);});
+                if(previous==null && visible) SwingUtilities.invokeLater(()->{if(visible)pet.act(Action.GREET,"隔壁工位的"+name+"来啦！",5);});
             }
         } catch(IllegalArgumentException ignored){}
     }

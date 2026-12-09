@@ -17,9 +17,9 @@ public class MealMemoryTest {
         Pup pet=pet(pack);
         pet.food=20;
         pet.acceptFile("test.c",1024);
-        check(pet.action.equals("闻闻食物"),"new food should get sniffed");
+        check(pet.action==Action.SNIFF_FOOD,"new food should get sniffed");
         check(!pet.continueMeal(pet.until-1),"sniff should play before eating");
-        check(pet.continueMeal(pet.until) && pet.action.equals("啃串"),"new food should use its dish animation");
+        check(pet.continueMeal(pet.until) && pet.action==Action.EAT_SKEWER,"new food should use its dish animation");
 
         Pup reopened=pet(pack);
         try(var reader=Files.newBufferedReader(Pup.home.resolve("life.properties"))){
@@ -28,35 +28,35 @@ public class MealMemoryTest {
         reopened.food=reopened.num("food",75);
         reopened.data.setProperty("mealDay","2000-01-01");
         reopened.acceptFile("test.CPP",1024);
-        check(reopened.action.equals("摇尾巴等饭"),"reloaded memory should recognize another code file");
+        check(reopened.action==Action.WAIT_FOOD,"reloaded memory should recognize another code file");
         check(reopened.meals()==1,"daily count should reset independently of memory");
-        check(reopened.continueMeal(reopened.until) && reopened.action.equals("拉面"),"category should preserve the new dish");
+        check(reopened.continueMeal(reopened.until) && reopened.action==Action.EAT_NOODLE,"category should preserve the new dish");
 
         reopened.acceptFile("test.py",1024);
-        check(reopened.action.equals("蹦跶迎饭"),"repeated food should get an excited reaction");
+        check(reopened.action==Action.HOP_FOOD,"repeated food should get an excited reaction");
         reopened.pet();
-        check(!reopened.continueMeal(Long.MAX_VALUE) && reopened.action.equals("蹭手"),"petting should cancel the pending meal animation");
+        check(!reopened.continueMeal(Long.MAX_VALUE) && reopened.action==Action.NUZZLE,"petting should cancel the pending meal animation");
         reopened.acceptFile("new.txt",1024);
-        check(reopened.action.equals("闻闻食物"),"a new category should start with a sniff");
+        check(reopened.action==Action.SNIFF_FOOD,"a new category should start with a sniff");
 
         Pup folderPet=pet(pack);
         folderPet.food=20;
         folderPet.acceptFolder();
         check(folderPet.food==32 && folderPet.meals()==1,"a folder should count as one fixed-size meal");
         check("什锦火锅".equals(folderPet.data.getProperty("lastDish")),"a folder should have its own dish");
-        check(folderPet.continueMeal(folderPet.until) && folderPet.action.equals("干饭"),"a folder should play the eating animation");
+        check(folderPet.continueMeal(folderPet.until) && folderPet.action==Action.EAT_RICE,"a folder should play the eating animation");
         folderPet.acceptFolder();
-        check(folderPet.action.equals("摇尾巴等饭"),"folders should share meal memory");
+        check(folderPet.action==Action.WAIT_FOOD,"folders should share meal memory");
 
         reopened.food=120;
         reopened.acceptFile("full.png",1024);
-        check(reopened.action.equals("摇头拒餐"),"a full pet should refuse food");
+        check(reopened.action==Action.REFUSE_FOOD,"a full pet should refuse food");
         check(!reopened.data.containsKey("mealMemory.png"),"refusal should not learn the dish");
 
         reopened.food=20;
         reopened.data.setProperty("mealCount","7");
         reopened.acceptFile("extra.png",1024);
-        check(reopened.food==20 && reopened.meals()==8 && reopened.action.equals("摇头拒餐"),"daily limit should stop feeding");
+        check(reopened.food==20 && reopened.meals()==8 && reopened.action==Action.REFUSE_FOOD,"daily limit should stop feeding");
         String previous=reopened.line("idle");
         for(int i=0;i<25;i++){
             String next=reopened.line("idle");

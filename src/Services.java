@@ -39,8 +39,9 @@ class Services {
             if(res.statusCode()!=200)throw new IllegalStateException("HTTP "+res.statusCode());
             String line=JsonParser.parseString(res.body()).getAsJsonObject().getAsJsonArray("choices").get(0).getAsJsonObject().getAsJsonObject("message").get("content").getAsString().strip();
             var decision=JsonParser.parseString(line).getAsJsonObject();
-            String pose=decision.get("pose").getAsString(), words=decision.get("speech").getAsString().strip();
-            if(!Set.of("值班","伸懒腰","打盹","歪头","蹦跶","讨饭").contains(pose)||words.isBlank())throw new IllegalArgumentException();
+            Action pose=Action.tryLabel(decision.get("pose").getAsString());
+            String words=decision.get("speech").getAsString().strip();
+            if(!Set.of(Action.GUARD,Action.STRETCH,Action.NAP,Action.TILT,Action.HOP,Action.BEG).contains(pose)||words.isBlank())throw new IllegalArgumentException();
             SwingUtilities.invokeLater(()->{ai="模型已回应";p.act(pose,words,8);});
         }catch(Exception e){SwingUtilities.invokeLater(()->ai="模型请求失败，使用本地台词");}finally{SwingUtilities.invokeLater(()->thinking=false);}});t.setDaemon(true);t.start();
     }

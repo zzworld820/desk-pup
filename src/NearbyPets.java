@@ -54,7 +54,7 @@ final class NearbyPets {
             var style=new Properties();
             style.setProperty("coat",p.coat());style.setProperty("cream",p.cream());style.setProperty("art",p.art());
             var img=new BufferedImage(60,54,BufferedImage.TYPE_INT_ARGB);
-            Graphics2D g=img.createGraphics();g.scale(.36,.36);new Dog(style).draw(g,"值班",0,0);g.dispose();
+            Graphics2D g=img.createGraphics();g.scale(.36,.36);new Dog(style).draw(g,Action.GUARD,0,0);g.dispose();
             return new ImageIcon(img);});
             JPanel row=new JPanel(new BorderLayout(10,0));
             row.add(new JLabel(icon),BorderLayout.WEST);

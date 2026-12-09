@@ -24,7 +24,7 @@ final class PetMenu extends JPopupMenu {
         title.setForeground(Adoption.ink);
         title.setFont(Cabin.font(Font.BOLD,16f));
         header.add(title,BorderLayout.WEST);
-        JLabel action=new JLabel("正在"+pet.action,SwingConstants.RIGHT);
+        JLabel action=new JLabel("正在"+pet.action.label,SwingConstants.RIGHT);
         action.setForeground(MUTED);
         action.setFont(Cabin.font(Font.PLAIN,12f));
         header.add(action,BorderLayout.CENTER);

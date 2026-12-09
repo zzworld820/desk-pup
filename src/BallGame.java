@@ -163,23 +163,23 @@ final class BallGame {
         }
         switch(next){
             case HELD -> {}
-            case WATCH -> pet.setPose("盯着球",pet.line("ballWatch"),15);
-            case CHASE -> pet.setPose("追球",null,15);
+            case WATCH -> pet.setPose(Action.WATCH_BALL,pet.line("ballWatch"),15);
+            case CHASE -> pet.setPose(Action.CHASE_BALL,null,15);
             case PICK_UP -> pet.setPose(switch(pickup){
-                case SCOOP -> "捡球";
-                case PAW -> "用爪按球";
-                case LEAP -> "跳起来接球";
+                case SCOOP -> Action.PICK_BALL;
+                case PAW -> Action.TRAP_BALL;
+                case LEAP -> Action.LEAP_BALL;
             },null,15);
             case RETURN -> {
                 ball.setVisible(false);
                 pet.look=-direction;
-                pet.setPose("叼球回来",null,15);
+                pet.setPose(Action.RETURN_BALL,null,15);
             }
             case DROP -> {
                 switch(finish){
-                    case WAG -> pet.setPose("放球摇尾巴",pet.line("ballReturn"),15);
-                    case NUDGE -> pet.setPose("用鼻子推球",pet.line("ballNudge"),15);
-                    case HOP -> pet.setPose("捡到球蹦跶",pet.line("ballCatch"),15);
+                    case WAG -> pet.setPose(Action.DROP_BALL,pet.line("ballReturn"),15);
+                    case NUDGE -> pet.setPose(Action.NUDGE_BALL,pet.line("ballNudge"),15);
+                    case HOP -> pet.setPose(Action.VICTORY_BALL,pet.line("ballCatch"),15);
                 }
                 showBall(start.x+mouth(-direction),start.y+161);
             }
@@ -188,10 +188,11 @@ final class BallGame {
 
     private void enterAccessory(Stage next){
         String item=accessory.label;
+        boolean hat=accessory==Accessory.HAT;
         switch(next){
-            case CHASE -> pet.setPose("追"+item,"哎，我的"+item+"！",15);
-            case PICK_UP -> pet.setPose("捡"+item,null,15);
-            case DROP -> pet.setPose(accessory==Accessory.HAT?"戴帽子":"系围巾","自己戴好啦！",3);
+            case CHASE -> pet.setPose(hat?Action.CHASE_HAT:Action.CHASE_SCARF,"哎，我的"+item+"！",15);
+            case PICK_UP -> pet.setPose(hat?Action.PICK_HAT:Action.PICK_SCARF,null,15);
+            case DROP -> pet.setPose(hat?Action.WEAR_HAT:Action.WEAR_SCARF,"自己戴好啦！",3);
             default -> {}
         }
     }
@@ -210,8 +211,7 @@ final class BallGame {
             case DROP -> {
                 carryProp(Math.min(1,time/.52));
                 if(time>=.65){
-                    String pose=accessory==Accessory.HAT?"戴帽子":"系围巾";
-                    pet.act(pose,null,2);
+                    pet.act(accessory==Accessory.HAT?Action.WEAR_HAT:Action.WEAR_SCARF,null,2);
                 }
             }
             default -> {}
@@ -232,7 +232,7 @@ final class BallGame {
         }
         if(!pet.roaming.usable.contains(new Rectangle(destination,pet.frame.getSize())) ||
                 !pet.roaming.usable.contains(new Rectangle(start,pet.frame.getSize()))){
-            pet.act("值班",null,4);
+            pet.act(Action.GUARD,null,4);
             return;
         }
         double t=(now-since)/1e9;
@@ -269,7 +269,7 @@ final class BallGame {
                     double roll=smooth(Math.max(0,Math.min(1,(t-.22)/.62)));
                     showBall(start.x+mouth(-direction)-direction*(int)Math.round(32*roll),start.y+161);
                 }
-                if(t>=1.05)pet.act("值班",null,6);
+                if(t>=1.05)pet.act(Action.GUARD,null,6);
             }
         }
     }

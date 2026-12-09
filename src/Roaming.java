@@ -155,7 +155,7 @@ class Roaming {
         fenceTrip=!inspect && owner.idle && p.rng.nextInt(4)==0;
         if(fenceTrip){Rectangle r=p.frame.getGraphicsConfiguration().getBounds();dest=clamp(new Point(from.x<r.getCenterX()?r.x:r.x+r.width,from.y));}
         nextWalk=now+25000+p.rng.nextInt(20000);target=dest;arrival=inspect?observation:fenceTrip?(p.affection>=16?"想和你一起去墙外走走。":"墙那边会有什么呢？"):null;if(inspect)observation=null;
-        p.act(owner.idle&&!inspect&&!fenceTrip&&p.rng.nextBoolean()?"跑步":"散步",null,Math.max(4,(int)(from.distance(dest)/65)+5));return true;
+        p.act(owner.idle&&!inspect&&!fenceTrip&&p.rng.nextBoolean()?Action.RUN:Action.WALK,null,Math.max(4,(int)(from.distance(dest)/65)+5));return true;
     }
     boolean previewWalk(boolean run){
         Rectangle work=currentWork();
@@ -164,7 +164,7 @@ class Roaming {
         Point landing=BallGame.chooseLanding(from,work,p.frame.getSize(),p.rng);
         if(landing==null)return false;
         p.touched=System.currentTimeMillis();
-        p.act(run?"跑步":"散步",null,10);
+        p.act(run?Action.RUN:Action.WALK,null,10);
         target=landing;
         arrival=null;
         visitingIcon=null;
@@ -173,20 +173,20 @@ class Roaming {
 
     void step(){
         if(target==null)return;
-        if(!p.action.equals("散步")&&!p.action.equals("跑步")){target=null;arrival=null;return;}
+        if(!p.action.isMoving()){target=null;arrival=null;return;}
         Point a=p.frame.getLocation();double len=a.distance(target);
-        int speed=p.action.equals("跑步")?5:3;
+        int speed=p.action==Action.RUN?5:3;
         if(len<=speed){
             p.frame.setLocation(target);
             target=null;
             if(visitingIcon!=null){
                 petByIcon();
-            }else p.act(arrival==null?"值班":"围观",arrival,5);
+            }else p.act(arrival==null?Action.GUARD:Action.WATCH_AROUND,arrival,5);
             arrival=null;
             return;
         }
         Point b=new Point(a.x+(int)Math.round(speed*(target.x-a.x)/len),a.y+(int)Math.round(speed*(target.y-a.y)/len));
-        if(!usable.contains(new Rectangle(b,p.frame.getSize()))){target=null;arrival=null;p.act("歪头",null,2);return;}
+        if(!usable.contains(new Rectangle(b,p.frame.getSize()))){target=null;arrival=null;p.act(Action.TILT,null,2);return;}
         p.look=Integer.compare(b.x,a.x);p.frame.setLocation(b);
     }
 
@@ -194,11 +194,11 @@ class Roaming {
         int toward=visitingIcon.x<p.frame.getBounds().getCenterX()?-1:1;
         if(p.rng.nextInt(8)==0){
             p.look=-toward;
-            p.act(Dog.MARK_ICON,null,3);
+            p.act(Action.MARK_ICON,null,3);
             return;
         }
         p.look=toward;
-        String[] poses={"嗅嗅图标","扶着图标","靠着图标打盹"};
+        Action[] poses={Action.SNIFF_ICON,Action.LEAN_ICON,Action.NAP_ICON};
         p.act(poses[p.rng.nextInt(poses.length)],arrival,5);
     }
 }

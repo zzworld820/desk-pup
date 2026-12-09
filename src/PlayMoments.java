@@ -85,7 +85,7 @@ final class PlayMoments {
     void highFive(){
         cancel();
         pet.roaming.target=null;
-        String[] poses={"左爪击掌","右爪击掌","双爪击掌"};
+        Action[] poses={Action.HIGH_FIVE_LEFT,Action.HIGH_FIVE_RIGHT,Action.HIGH_FIVE_BOTH};
         lastHighFive=lastHighFive<0?pet.rng.nextInt(poses.length):(lastHighFive+1+pet.rng.nextInt(2))%poses.length;
         pet.act(poses[lastHighFive],"击掌！",2);
     }
@@ -98,7 +98,7 @@ final class PlayMoments {
         java.util.Arrays.fill(popped,false);
         selfPop=pet.rng.nextBoolean();
         start(Scene.BUBBLES,System.nanoTime());
-        pet.setPose("吹泡泡","呼，还吹得挺圆。",5);
+        pet.setPose(Action.BLOW_BUBBLE,"呼，还吹得挺圆。",5);
     }
 
     boolean click(int x,int y,long now){
@@ -112,7 +112,7 @@ final class PlayMoments {
                 Bubble bubble=bubbles.get(i);
                 if(!popped[i] && bubble.contains(x,y)){
                     pop(i,bubble,now);
-                    pet.setPose("歪头","噗！",3);
+                    pet.setPose(Action.TILT,"噗！",3);
                     return true;
                 }
             }
@@ -179,7 +179,7 @@ final class PlayMoments {
             if(scene==Scene.DRIFT)catchDrift(System.nanoTime(),true);
         });
         pet.look=direction;
-        pet.setPose(snow?"看雪花":"盯落叶",null,1);
+        pet.setPose(snow?Action.WATCH_SNOW:Action.WATCH_LEAF,null,1);
         return true;
     }
 
@@ -193,7 +193,7 @@ final class PlayMoments {
         edge=new Point(edgeSide<0?left:right,origin.y);
         pet.look=edgeSide;
         start(Scene.WALK_TO_EDGE,now);
-        pet.setPose("散步",null,8);
+        pet.setPose(Action.WALK,null,8);
         return true;
     }
 
@@ -214,7 +214,7 @@ final class PlayMoments {
         origin=bounds.getLocation();
         edge=bar.park(origin,bounds.getSize());
         pet.look=bar.side().x;
-        pet.setPose("散步",null,8);
+        pet.setPose(Action.WALK,null,8);
         start(Scene.WALK_TO_RAIL,now);
         return true;
     }
@@ -227,7 +227,7 @@ final class PlayMoments {
             if(menu!=null)break;
         }
         if(menu==null)return false;
-        pet.act("吊单杠",null,8);
+        pet.act(Action.HANG,null,8);
         pet.look=-1;
         pet.roaming.target=null;
         bar=menu;
@@ -252,7 +252,7 @@ final class PlayMoments {
         if(!stillPresent){
             cancel();
             pet.frame.setLocation(pet.roaming.clamp(pet.frame.getLocation()));
-            pet.setPose("站稳",null,2);
+            pet.setPose(Action.STAND,null,2);
             return;
         }
         switch(scene){
@@ -264,11 +264,11 @@ final class PlayMoments {
                     if(hopAtRail){
                         hopDirection=bar.shift(edge,0,110,pet.frame.getSize()).distance(edge)>=55?1:-1;
                         pet.look=bar.side().y*hopDirection;
-                        pet.setPose("蹦跶",null,4);
+                        pet.setPose(Action.HOP,null,4);
                         start(Scene.RAIL_HOP,now);
                     }else{
                         pet.look=-bar.side().x;
-                        pet.setPose("探头",null,8);
+                        pet.setPose(Action.PEEK,null,8);
                         start(Scene.RAIL_PEEK,now);
                     }
                 }
@@ -300,18 +300,18 @@ final class PlayMoments {
 
     private void vault(long now,boolean found){
         vaultStart=barOffset;
-        pet.setPose("翻过栏杆",found?"被你找到啦！":null,2);
+        pet.setPose(Action.FLIP_RAIL,found?"被你找到啦！":null,2);
         start(Scene.RAIL_VAULT,now);
     }
 
     private void dropFromBar(long now){
-        pet.setPose("松爪跳下",null,2);
+        pet.setPose(Action.DROP_RAIL,null,2);
         start(Scene.HANG_DROP,now);
     }
 
     private void finishBar(){
         cancel();
-        pet.setPose("站稳",null,2);
+        pet.setPose(Action.STAND,null,2);
     }
 
     void step(long now){
@@ -326,7 +326,7 @@ final class PlayMoments {
                         (int)Math.round(origin.x+(edge.x-origin.x)*progress),edge.y)));
                 if(progress==1){
                     pet.look=-edgeSide;
-                    pet.setPose("探头",null,8);
+                    pet.setPose(Action.PEEK,null,8);
                     start(Scene.PEEK,now);
                 }
             }
@@ -341,7 +341,7 @@ final class PlayMoments {
             case TRASH_LOOK -> {
                 if(age>=3.5){
                     if(trash.count()>0){
-                        pet.setPose("干饭","找到一口吃的！",3);
+                        pet.setPose(Action.EAT_RICE,"找到一口吃的！",3);
                         start(Scene.TRASH_EAT,now);
                     }else finishForage();
                 }
@@ -353,14 +353,14 @@ final class PlayMoments {
 
     private void reveal(long now,boolean found){
         start(Scene.COME_OUT,now);
-        pet.setPose("蹦跶",found?"被你找到啦！":"我自己出来啦。",2);
+        pet.setPose(Action.HOP,found?"被你找到啦！":"我自己出来啦。",2);
     }
 
     private void chaseProp(long now,double age){
         Rectangle work=prop.work();
         if(!pet.roaming.screens.contains(work) || age>=7){
             cancel();
-            pet.setPose("歪头",age>=7?"飘远啦。":null,3);
+            pet.setPose(Action.TILT,age>=7?"飘远啦。":null,3);
             return;
         }
         prop.move(age);
@@ -374,7 +374,7 @@ final class PlayMoments {
         }
         int face=target.x<at.x+110?-1:1;
         pet.look=face;
-        if(!pet.action.equals("跑步"))pet.setPose("跑步",null,8);
+        if(pet.action!=Action.RUN)pet.setPose(Action.RUN,null,8);
         Dimension size=pet.frame.getSize();
         Point destination=new Point(
                 DriftingProp.clamp(target.x-(face<0?81:155),work.x,work.x+work.width-size.width),
@@ -402,7 +402,7 @@ final class PlayMoments {
         pet.look=prop.position().x<pet.frame.getX()+122?-1:1;
         closeProp();
         start(Scene.CAUGHT,now);
-        pet.setPose(snow?"接雪花":"扑落叶",snow?"接到了！":joined?"你帮我接住啦！":"捉到落叶啦！",2);
+        pet.setPose(snow?Action.CATCH_SNOW:Action.CATCH_LEAF,snow?"接到了！":joined?"你帮我接住啦！":"捉到落叶啦！",2);
     }
 
     boolean beginForage(long now,boolean preview){
@@ -415,7 +415,7 @@ final class PlayMoments {
         var dock=pet.roaming.dock;
         boolean windowsCoordinatesMatch=pet.roaming.windowsCoordinatesMatch();
         start(Scene.TRASH_QUERY,now);
-        pet.setPose("歪头",null,3);
+        pet.setPose(Action.TILT,null,3);
         trashProbe=new SwingWorker<>(){
             @Override protected DesktopShell.Trash doInBackground(){return DesktopShell.trash(dock,windowsCoordinatesMatch);}
             @Override protected void done(){
@@ -452,7 +452,7 @@ final class PlayMoments {
                 }
                 trashDestination=destination;
                 pet.look=Integer.compare(destination.x,pet.frame.getX());
-                pet.setPose("散步",null,15);
+                pet.setPose(Action.WALK,null,15);
                 start(Scene.WALK_TO_TRASH,at);
             }
         };
@@ -473,7 +473,7 @@ final class PlayMoments {
             pet.save();
         }
         String name=MAC?"废纸篓":"回收站";
-        pet.setPose(count>0?"翻找回收站":"围观",
+        pet.setPose(count>0?Action.FORAGE_TRASH:Action.WATCH_AROUND,
                 count>0?name+"里有 "+count+" 项。":name+"空空的。",4);
         start(Scene.TRASH_LOOK,now);
     }
@@ -490,7 +490,7 @@ final class PlayMoments {
             int index=pet.rng.nextInt(bubbles.size());
             pop(index,bubbles.get(index),now);
             pet.look=bubbles.get(index).x<122?-1:1;
-            pet.setPose("扑泡泡","哎呀，自己先扑破了。",2);
+            pet.setPose(Action.CATCH_BUBBLE,"哎呀，自己先扑破了。",2);
         }
         if(age>=4.6)cancel();
     }

@@ -5,7 +5,6 @@ import java.util.Properties;
 
 /** Art and hit areas follow the same independently animated joints. */
 class Dog {
-    static final String MARK_ICON="抬腿做记号";
     private static final Color MARK_DROP=new Color(213,170,72);
     static final Color ink=new Color(39,38,35);
     private static final Color SCARF=new Color(146,46,39);
@@ -105,39 +104,38 @@ class Dog {
     }
 
     private enum Motion { REST,WALK,RUN,JUMP,SLEEP,STRETCH,SWIM,PUSHUP,TAP,NUZZLE,GREET,PEEK,BEG,DIG,EAT,SHIVER,PANT,WATCH,FETCH,RELEASE,TRAP,CATCH,NUDGE,VICTORY,HIGH_FIVE,PUFF,SNIFF,REFUSE,HANG,MARK }
-    private static Motion motion(String a) {
+    private static Motion motion(Action a) {
         return switch(a) {
-            case "散步" -> Motion.WALK;
-            case "追球","跑步","叼球回来","追帽子","追围巾" -> Motion.RUN;
-            case "盯着球","盯落叶","看雪花" -> Motion.WATCH;
-            case "捡球","捡帽子","捡围巾" -> Motion.FETCH;
-            case "用爪按球" -> Motion.TRAP;
-            case "跳起来接球","扑泡泡","扑落叶","接雪花" -> Motion.CATCH;
-            case "用鼻子推球" -> Motion.NUDGE;
-            case "捡到球蹦跶" -> Motion.VICTORY;
-            case "放球摇尾巴","摇尾巴等饭" -> Motion.RELEASE;
-            case "蹦跶","蹦跶迎饭","翻过栏杆","松爪跳下" -> Motion.JUMP;
-            case "打盹","晒太阳","靠着图标打盹" -> Motion.SLEEP;
-            case "伸懒腰" -> Motion.STRETCH;
-            case "游泳" -> Motion.SWIM;
-            case "健身" -> Motion.PUSHUP;
-            case "调试" -> Motion.TAP;
-            case "蹭手" -> Motion.NUZZLE;
-            case "迎客","戴帽子","系围巾" -> Motion.GREET;
-            case "歪头","围观","探头" -> Motion.PEEK;
-            case "吊单杠" -> Motion.HANG;
+            case WALK -> Motion.WALK;
+            case CHASE_BALL,RUN,RETURN_BALL,CHASE_HAT,CHASE_SCARF -> Motion.RUN;
+            case WATCH_BALL,WATCH_LEAF,WATCH_SNOW -> Motion.WATCH;
+            case PICK_BALL,PICK_HAT,PICK_SCARF -> Motion.FETCH;
+            case TRAP_BALL -> Motion.TRAP;
+            case LEAP_BALL,CATCH_BUBBLE,CATCH_LEAF,CATCH_SNOW -> Motion.CATCH;
+            case NUDGE_BALL -> Motion.NUDGE;
+            case VICTORY_BALL -> Motion.VICTORY;
+            case DROP_BALL,WAIT_FOOD -> Motion.RELEASE;
+            case HOP,HOP_FOOD,FLIP_RAIL,DROP_RAIL -> Motion.JUMP;
+            case NAP,SUNBATHE,NAP_ICON -> Motion.SLEEP;
+            case STRETCH -> Motion.STRETCH;
+            case SWIM -> Motion.SWIM;
+            case PUSHUP -> Motion.PUSHUP;
+            case DEBUG -> Motion.TAP;
+            case NUZZLE -> Motion.NUZZLE;
+            case GREET,WEAR_HAT,WEAR_SCARF,LEAN_ICON -> Motion.GREET;
+            case TILT,WATCH_AROUND,PEEK -> Motion.PEEK;
+            case HANG -> Motion.HANG;
             case MARK_ICON -> Motion.MARK;
-            case "左爪击掌","右爪击掌","双爪击掌" -> Motion.HIGH_FIVE;
-            case "吹泡泡" -> Motion.PUFF;
-            case "讨饭" -> Motion.BEG;
-            case "翻找","翻找回收站" -> Motion.DIG;
-            case "哆嗦" -> Motion.SHIVER;
-            case "出汗" -> Motion.PANT;
-            case "闻闻食物","嗅嗅图标" -> Motion.SNIFF;
-            case "扶着图标" -> Motion.GREET;
-            case "摇头拒餐" -> Motion.REFUSE;
-            case "干饭","啃串","拉面","卷饼","拌菜","舔点心" -> Motion.EAT;
-            default -> Motion.REST;
+            case HIGH_FIVE_LEFT,HIGH_FIVE_RIGHT,HIGH_FIVE_BOTH -> Motion.HIGH_FIVE;
+            case BLOW_BUBBLE -> Motion.PUFF;
+            case BEG -> Motion.BEG;
+            case FORAGE,FORAGE_TRASH -> Motion.DIG;
+            case SHIVER -> Motion.SHIVER;
+            case PANT -> Motion.PANT;
+            case SNIFF_FOOD,SNIFF_ICON -> Motion.SNIFF;
+            case REFUSE_FOOD -> Motion.REFUSE;
+            case EAT_RICE,EAT_SKEWER,EAT_NOODLE,EAT_WRAP,EAT_SALAD,EAT_TREAT -> Motion.EAT;
+            case GUARD,STAND,HELD,BELLY -> Motion.REST;
         };
     }
 
@@ -145,7 +143,7 @@ class Dog {
                         double tilt,double ear,double gaze,double blink,double tongue,double beat,
                         double leftEar,double rightEar,double gazeY,double jaw,
                         double[] feet,double[] tail) {}
-    private String active, previous;
+    private Action active, previous;
     private Pose current, blended, from;
     private double changedAt;
     double bellyRemaining=4;
@@ -247,7 +245,7 @@ class Dog {
                 mix(a.feet,b.feet,t),mix(a.tail,b.tail,t));
     }
 
-    private Pose pose(String act,double time,int look,double elapsed,Point focus){
+    private Pose pose(Action act,double time,int look,double elapsed,Point focus){
         Motion m=motion(act);
         double t=time;
         double phase=t*(m==Motion.RUN?11:7), step=Math.sin(phase);
@@ -285,7 +283,7 @@ class Dog {
                 double stride=phase+(end+side)*Math.PI;
                 if(m==Motion.RUN)stride=phase+end*2.8+side*.85;
                 int footX=x,footY=49;
-                if(act.equals("翻肚皮")){
+                if(act==Action.BELLY){
                     footX+=front?-3:3;footY-=front?7:4+round(4*Math.sin(phase+side*Math.PI));
                 }else if(moving){
                     footX+=round((m==Motion.RUN?7:4)*Math.cos(stride));
@@ -305,7 +303,7 @@ class Dog {
                     footY=8+side*2;
                 }
                 else if(front && m==Motion.HIGH_FIVE
-                        && (act.equals("双爪击掌") || side==(act.equals("左爪击掌")?0:1))){
+                        && (act==Action.HIGH_FIVE_BOTH || side==(act==Action.HIGH_FIVE_LEFT?0:1))){
                     double up=Math.max(0,Math.sin(Math.PI*Math.min(1,elapsed/1.7)));
                     footX-=round(12*up);
                     footY-=round(19*up);
@@ -315,8 +313,8 @@ class Dog {
                 }
                 if(front && side==1 && m==Motion.EAT){
                     switch(act){
-                        case "卷饼","啃串","舔点心" -> {footX=16;footY=43+round(step);}
-                        case "拌菜" -> {footX=14+round(2*Math.cos(phase));footY=44+round(step);}
+                        case EAT_WRAP,EAT_SKEWER,EAT_TREAT -> {footX=16;footY=43+round(step);}
+                        case EAT_SALAD -> {footX=14+round(2*Math.cos(phase));footY=44+round(step);}
                         default -> {}
                     }
                 }
@@ -357,7 +355,7 @@ class Dog {
             case WATCH -> {leftEar=.2;rightEar=-.2;gaze=-1.4;gazeY=-.7;jaw=.05;}
             case FETCH,TRAP,NUDGE,BEG -> {leftEar=-.14;rightEar=.12;gaze=-.8;gazeY=1;jaw=.25;}
             case CATCH -> {leftEar=.23*Math.sin(elapsed*8);rightEar=-.2;gaze=-.65;gazeY=-1.2;jaw=.85;}
-            case RUN,JUMP,VICTORY -> {leftEar*=3.2;rightEar*=3;gaze=-1;gazeY=-.5;jaw=act.equals("叼球回来")?.08:.68+.25*step;}
+            case RUN,JUMP,VICTORY -> {leftEar*=3.2;rightEar*=3;gaze=-1;gazeY=-.5;jaw=act==Action.RETURN_BALL?.08:.68+.25*step;}
             case EAT -> {leftEar=-.08+.10*step;rightEar=.08;gazeY=.75;jaw=(1+Math.sin(t*17))*.46;}
             case PUFF -> {gazeY=.25;jaw=.12+.45*Math.max(0,Math.sin(elapsed*9));}
             case PANT -> jaw=.77+.22*Math.sin(t*13);
@@ -423,42 +421,42 @@ class Dog {
         return Math.max(-.34,Math.min(.34,angle));
     }
 
-    void draw(Graphics2D base,String act,double time,int look){
+    void draw(Graphics2D base,Action act,double time,int look){
         draw(base,act,time,look,null,null);
     }
 
-    void draw(Graphics2D base,String act,double time,int look,Point focus){
+    void draw(Graphics2D base,Action act,double time,int look,Point focus){
         draw(base,act,time,look,focus,null);
     }
 
-    void draw(Graphics2D base,String act,double time,int look,Point focus,Ambience air){
+    void draw(Graphics2D base,Action act,double time,int look,Point focus,Ambience air){
         draw(base,act,time,look,focus,air,FestivalTheme.NONE);
     }
 
-    void draw(Graphics2D base,String act,double time,int look,Point focus,Ambience air,FestivalTheme festival) {
+    void draw(Graphics2D base,Action act,double time,int look,Point focus,Ambience air,FestivalTheme festival) {
         draw(base,act,time,look,focus,air,festival,null);
     }
 
-    void draw(Graphics2D base,String act,double time,int look,Point focus,Ambience air,
+    void draw(Graphics2D base,Action act,double time,int look,Point focus,Ambience air,
               FestivalTheme festival,DogDrag.Pose carry) {
         draw(base,act,time,look,focus,air,festival,carry,null);
     }
 
-    void draw(Graphics2D base,String act,double time,int look,Point focus,Ambience air,
+    void draw(Graphics2D base,Action act,double time,int look,Point focus,Ambience air,
               FestivalTheme festival,DogDrag.Pose carry,BallGame.Accessory removed) {
         wearingHat=festival!=FestivalTheme.NONE && removed!=BallGame.Accessory.HAT;
         wearingScarf=removed!=BallGame.Accessory.SCARF;
-        if(!act.equals(active)){
+        if(act!=active){
             previous=active;
             active=act;
             from=blended;
             changedAt=time;
         }
         Motion m=motion(act);
-        if((m==Motion.WALK||m==Motion.RUN||m==Motion.SWIM||m==Motion.WATCH||m==Motion.FETCH||m==Motion.RELEASE||m==Motion.TRAP||m==Motion.CATCH||m==Motion.NUDGE||m==Motion.VICTORY||act.equals("探头"))&&look!=0)facing=look;
+        if((m==Motion.WALK||m==Motion.RUN||m==Motion.SWIM||m==Motion.WATCH||m==Motion.FETCH||m==Motion.RELEASE||m==Motion.TRAP||m==Motion.CATCH||m==Motion.NUDGE||m==Motion.VICTORY||act==Action.PEEK)&&look!=0)facing=look;
         if(m==Motion.HANG)facing=-1;
-        if((m==Motion.MARK || act.equals("嗅嗅图标") || act.equals("扶着图标")
-                || act.equals("靠着图标打盹")) && look!=0)facing=look;
+        if((m==Motion.MARK || act==Action.SNIFF_ICON || act==Action.LEAN_ICON
+                || act==Action.NAP_ICON) && look!=0)facing=look;
         double progress=Math.max(0,Math.min(1,(time-changedAt)/.36));
         double eased=progress*progress*(3-2*progress);
         Pose target=pose(act,time,-look*facing,time-changedAt,focus);
@@ -497,7 +495,7 @@ class Dog {
             placement.preConcatenate(AffineTransform.getRotateInstance(carryAngle(carry),pivot.x,pivot.y));
             g.transform(placement);
         }
-        if(act.equals("翻肚皮")){
+        if(act==Action.BELLY){
             double turn=Math.max(0,Math.min(1,Math.min((time-changedAt)/.6,bellyRemaining/.65)));
             double angle=Math.PI*turn*turn*(3-2*turn);
             // Roll around the spine, keeping the head on the same side of the body.
@@ -801,31 +799,31 @@ class Dog {
         }
     }
 
-    private static void scenery(Graphics2D g,String act,double opacity){
+    private static void scenery(Graphics2D g,Action act,double opacity){
         if(act==null||opacity<=0)return;
         g.setComposite(AlphaComposite.SrcOver.derive((float)opacity));
-        if(act.equals("游泳"))egg(g,WATER,4,40,56,12);
+        if(act==Action.SWIM)egg(g,WATER,4,40,56,12);
         g.setComposite(AlphaComposite.SrcOver);
     }
 
-    private void props(Graphics2D g,String a,double beat,int mouthX,int mouthY){
+    private void props(Graphics2D g,Action a,double beat,int mouthX,int mouthY){
         int b=round(beat);
         switch(a){
-            case "干饭","拉面","拌菜","讨饭" -> {
+            case EAT_RICE,EAT_NOODLE,EAT_SALAD,BEG -> {
                 rect(g,SCARF,4,47,14,3);rect(g,MINT,3,46,16,2);rect(g,SCARF,6,50,10,1);
-                egg(g,a.equals("拌菜")?MINT:biscuit,6,44,10,3);
-                if(a.equals("拉面"))stroke(g,biscuit,1,mouthX,mouthY,12+b,42,12,46);
+                egg(g,a==Action.EAT_SALAD?MINT:biscuit,6,44,10,3);
+                if(a==Action.EAT_NOODLE)stroke(g,biscuit,1,mouthX,mouthY,12+b,42,12,46);
             }
-            case "卷饼" -> {egg(g,biscuit,mouthX-5,mouthY,8,4);rect(g,MINT,mouthX-5,mouthY+1,2,2);}
-            case "啃串" -> {stroke(g,ink,1,mouthX-9,mouthY+5,mouthX+1,mouthY);for(int i=0;i<3;i++)rect(g,toasted,mouthX-8+i*3,mouthY+3-i,3,3);}
-            case "舔点心" -> egg(g,PINK,mouthX-4,mouthY+1,6,4);
-            case "游泳" -> {stroke(g,MINT,2,4,46,12,47,19,46);stroke(g,WATER,2,21,47,37,47+b,54,45);rect(g,Color.WHITE,7,46,4,1);}
-            case "叼球回来" -> {egg(g,PINK,mouthX-7,mouthY-4,8,8);rect(g,cream,mouthX-6,mouthY-2,4,1);}
-            case "翻找" -> {rect(g,SCARF,3,41,9,10);rect(g,MINT,2,40,11,2);rect(g,biscuit,5,38+b,4,3);}
-            case "调试" -> {rect(g,ink,2,34,12,10);rect(g,SCARF,3,35,10,7);rect(g,MINT,5,38,3,1);rect(g,ink,3,44,17,2);}
-            case "健身" -> {rect(g,SCARF,10,50,34,2);rect(g,MINT,10,50,4,1);}
-            case "出汗" -> {rect(g,WATER,32,17+b,2,3);rect(g,WATER,33,20+b,1,1);}
-            case "打盹" -> {stroke(g,shade,1,8,20-b,11,20-b,8,23-b,11,23-b);}
+            case EAT_WRAP -> {egg(g,biscuit,mouthX-5,mouthY,8,4);rect(g,MINT,mouthX-5,mouthY+1,2,2);}
+            case EAT_SKEWER -> {stroke(g,ink,1,mouthX-9,mouthY+5,mouthX+1,mouthY);for(int i=0;i<3;i++)rect(g,toasted,mouthX-8+i*3,mouthY+3-i,3,3);}
+            case EAT_TREAT -> egg(g,PINK,mouthX-4,mouthY+1,6,4);
+            case SWIM -> {stroke(g,MINT,2,4,46,12,47,19,46);stroke(g,WATER,2,21,47,37,47+b,54,45);rect(g,Color.WHITE,7,46,4,1);}
+            case RETURN_BALL -> {egg(g,PINK,mouthX-7,mouthY-4,8,8);rect(g,cream,mouthX-6,mouthY-2,4,1);}
+            case FORAGE -> {rect(g,SCARF,3,41,9,10);rect(g,MINT,2,40,11,2);rect(g,biscuit,5,38+b,4,3);}
+            case DEBUG -> {rect(g,ink,2,34,12,10);rect(g,SCARF,3,35,10,7);rect(g,MINT,5,38,3,1);rect(g,ink,3,44,17,2);}
+            case PUSHUP -> {rect(g,SCARF,10,50,34,2);rect(g,MINT,10,50,4,1);}
+            case PANT -> {rect(g,WATER,32,17+b,2,3);rect(g,WATER,33,20+b,1,1);}
+            case NAP -> {stroke(g,shade,1,8,20-b,11,20-b,8,23-b,11,23-b);}
             default -> {}
         }
     }

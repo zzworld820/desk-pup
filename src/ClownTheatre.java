@@ -74,7 +74,7 @@ final class ClownTheatre extends JPanel {
         boolean chase=taps>0&&taps%3==0&&age<2;
         int x=chase?(int)(30+85*Math.sin(Math.PI*age/2)):30;
         Graphics2D pup=(Graphics2D)g.create();pup.translate(x,floor-91);pup.scale(.66,.66);
-        dog.draw(pup,chase?"跑步":"值班",seconds(),1);pup.dispose();
+        dog.draw(pup,chase?Action.RUN:Action.GUARD,seconds(),1);pup.dispose();
         if(chase){g.setColor(Color.WHITE);g.fillRect(x+85,floor-52,24,18);}
         g.dispose();
     }

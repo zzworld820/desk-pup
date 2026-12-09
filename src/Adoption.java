@@ -56,7 +56,7 @@ class Adoption extends JPanel {
                 g.setColor(new Color(214,210,168));g.fillOval(-55,h-47,w+80,100);
                 g.setColor(new Color(186,190,140));g.fillOval(w/2,h-31,w,70);
                 g.translate((w-Dog.DISPLAY_WIDTH)/2,h-Dog.DISPLAY_HEIGHT-9);
-                dog.draw(g,"值班",System.nanoTime()/1e9,0);g.dispose();
+                dog.draw(g,Action.GUARD,System.nanoTime()/1e9,0);g.dispose();
             }
         };
         portrait.setOpaque(false);
@@ -131,7 +131,7 @@ class Adoption extends JPanel {
         var image=new BufferedImage(66,62,BufferedImage.TYPE_INT_ARGB);
         Graphics2D g=image.createGraphics();
         g.scale(.4,.4);
-        new Dog(pack).draw(g,"值班",1,0);
+        new Dog(pack).draw(g,Action.GUARD,1,0);
         g.dispose();
         return new ImageIcon(image);
     }

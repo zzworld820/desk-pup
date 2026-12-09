@@ -372,7 +372,7 @@ final class LetterDesk extends JDialog {
             Graphics2D dog = (Graphics2D) g.create();
             dog.translate(middle - 112, 0);
             dog.scale(.8, .8);
-            stationeryDog.draw(dog, sealedAt != 0 ? "蹭手" : writing ? "调试" : "值班", now, 1);
+            stationeryDog.draw(dog, sealedAt != 0 ? Action.NUZZLE : writing ? Action.DEBUG : Action.GUARD, now, 1);
             dog.dispose();
             g.setColor(PAPER);
             g.fillRoundRect(middle + 15, 67, 92, 41, 7, 7);
