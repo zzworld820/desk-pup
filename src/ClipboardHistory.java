@@ -41,7 +41,7 @@ final class ClipboardHistory {
         this.board=board;
         this.pet=pet;
         limit=Math.max(1,Math.min(100,pet.num("clipboardLimit",10)));
-        enabled=Boolean.parseBoolean(pet.data.getProperty("clipboardEnabled"));
+        enabled=Boolean.parseBoolean(pet.data.getProperty("clipboardEnabled","true"));
         memoryOnly=Boolean.parseBoolean(pet.data.getProperty("clipboardMemoryOnly"));
         worker.execute(()->{
             if(!memoryOnly && Files.isRegularFile(path))try(var reader=Files.newBufferedReader(path)){

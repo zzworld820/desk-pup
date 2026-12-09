@@ -45,15 +45,16 @@ mac)
  mkdir -p "$app"/{MacOS,Resources}
  if [ ! -d "$app/Resources/runtime" ]; then mkdir -p build/mac-runtime; tar xzf build/mac.tgz -C build/mac-runtime; mv build/mac-runtime/jdk-*-jre/Contents/Home "$app/Resources/runtime"; fi
  copy_app "$app/Resources"
+ cp assets/desk-pup.icns "$app/Resources/DeskPup.icns"
  cat > "$app/MacOS/DeskPup" <<'LAUNCH'
 #!/bin/sh
 cd "$(dirname "$0")/../Resources" || exit 1
-exec ./runtime/bin/java -Xdock:name="Desk Pup" -jar desk-pup.jar
+exec ./runtime/bin/java -Xdock:name="Desk Pup" -Xdock:icon=DeskPup.icns -jar desk-pup.jar
 LAUNCH
  chmod +x "$app/MacOS/DeskPup"
  cat > "$app/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
-<plist version="1.0"><dict><key>CFBundleExecutable</key><string>DeskPup</string><key>CFBundleIdentifier</key><string>local.deskpup.pet</string><key>CFBundleName</key><string>Desk Pup</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>$version</string><key>CFBundleShortVersionString</key><string>$version</string><key>NSAppleEventsUsageDescription</key><string>工位小狗需要访达权限，为自己的小屋设置背景并读取小屋窗口边界。</string></dict></plist>
+<plist version="1.0"><dict><key>CFBundleExecutable</key><string>DeskPup</string><key>CFBundleIdentifier</key><string>local.deskpup.pet</string><key>CFBundleName</key><string>Desk Pup</string><key>CFBundleIconFile</key><string>DeskPup</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>$version</string><key>CFBundleShortVersionString</key><string>$version</string><key>NSAppleEventsUsageDescription</key><string>工位小狗需要访达权限，为自己的小屋设置背景并读取小屋窗口边界。</string></dict></plist>
 PLIST
  ln -sfn /Applications build/mac/Applications
  if command -v hdiutil >/dev/null; then hdiutil create -ov -srcfolder build/mac -format UDZO dist/DeskPup-macOS-arm64.dmg; else
