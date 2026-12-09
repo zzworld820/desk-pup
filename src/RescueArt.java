@@ -24,11 +24,11 @@ final class RescueArt {
                 polygon(0,0,539,0,539,262,500,258,447,238,386,225,326,240,
                         278,221,223,261,173,253,144,233,111,228,71,205,0,218));
         static final RescueArt CHESTNUT=new RescueArt("/chestnut-parts.png",
-                new Rectangle(61,87,518,496),new Rectangle(642,175,554,339),
-                new Rectangle(173,713,382,451),new Rectangle(820,758,224,349),
-                new Face(-5,39,37,new Point(4,5),new Point(14,7),new Point(1,11),new Point(7,19),-10,
-                        new Color(154,86,47)),
-                new Color(138,79,46),new Color(204,150,100),1.08,null);
+                new Rectangle(104,128,312,280),new Rectangle(620,136,292,288),
+                new Rectangle(108,616,316,289),new Rectangle(700,676,136,224),
+                new Face(-6,39,35,new Point(5,13),new Point(15,14),new Point(9,18),new Point(9,22),-10,
+                        new Color(172,82,46)),
+                new Color(64,41,32),new Color(102,61,44),1.15,null);
     }
 
     static RescueArt forStyle(String style){
