@@ -75,7 +75,6 @@ final class PetMenu extends JPopupMenu {
         styleSubmenu(games);
         games.add(item("暴打老板 · 解压剧场",()->ClownTheatre.open(pet)));
         games.add(item("电子木鱼 · 赛博积德",()->ZenToys.openWoodFish(pet)));
-        games.add(item("无限捏泡泡纸",()->ZenToys.openBubbleWrap(pet)));
         add(games);
         JMenu social=new JMenu("串门与信件");
         styleSubmenu(social);
@@ -90,7 +89,6 @@ final class PetMenu extends JPopupMenu {
         JMenu clipMenu=pet.clipHistory.menu();
         styleSubmenu(clipMenu);
         add(clipMenu);
-        add(item("互动指南",()->showGuide(pet)));
         JMenu settings=new JMenu("设置");
         styleSubmenu(settings);
         settings.add(item("工位作息提醒…",()->WorkdayRhythm.configure(pet)));
@@ -146,41 +144,6 @@ final class PetMenu extends JPopupMenu {
         menu.setBorder(new EmptyBorder(7,10,7,10));
         menu.getPopupMenu().setBackground(Adoption.paper);
         menu.getPopupMenu().setBorder(BorderFactory.createLineBorder(LINE));
-    }
-
-    private static void showGuide(Pup pet){
-        String[][] rows={
-                {"靠近 / 移动光标","歪头，视线跟随光标"},
-                {"双击或来回抚摸头部","眯眼、摇尾巴，积累亲密度"},
-                {"双击身体","抛球、追球并叼回来"},
-                {"单击前爪","左爪、右爪或双爪击掌"},
-                {"单击鼻尖","吹泡泡（可点破）"},
-                {"滚动鼠标滚轮","原地蹦跶"},
-                {"拖出帽子或围巾","小狗跑去捡起并重新戴好"},
-                {"按住部位拖动","带着小狗移动，松开后站稳"},
-                {"拖入文件或文件夹","投喂饱食度（文件会移入回收站）"}
-        };
-        JPanel list=new JPanel(new GridLayout(0,1,0,6));
-        list.setOpaque(false);
-        for(String[] r:rows){
-            JPanel row=new JPanel(new BorderLayout(12,0));
-            row.setOpaque(false);
-            row.setBorder(BorderFactory.createMatteBorder(0,0,1,0,new Color(224,210,180)));
-            JLabel left=new JLabel(r[0]);
-            left.setFont(Cabin.font(Font.BOLD,13f));
-            left.setForeground(Cabin.INK);
-            JLabel right=new JLabel(r[1]);
-            right.setFont(Cabin.font(Font.PLAIN,13f));
-            right.setForeground(Cabin.MUTED);
-            row.add(left,BorderLayout.WEST);
-            row.add(right,BorderLayout.EAST);
-            list.add(row);
-        }
-        JScrollPane scroll=new JScrollPane(list);
-        scroll.setBorder(BorderFactory.createEmptyBorder());
-        scroll.setOpaque(false);
-        scroll.getViewport().setOpaque(false);
-        Cabin.showInfo(pet.frame,"工位小狗互动指南",scroll,470,450);
     }
 
     private static JMenuItem autoStartItem(Pup pet){

@@ -5,7 +5,7 @@ import java.util.*;
 import java.util.List;
 import javax.swing.*;
 
-/** Calm, low-effort office-slack toys: electronic wooden fish and endless bubble wrap. */
+/** Calm, low-effort office-slack toy: electronic wooden fish. */
 final class ZenToys {
     private static final String[] MERIT_LINES = {
             "功德 +1", "Bug -1", "需求不改", "准点下班 +1", "心平气和", "咖啡续命 +1", "甲方满意 +1"
@@ -35,30 +35,6 @@ final class ZenToys {
         d.setContentPane(Cabin.frame("电子木鱼 · 赛博积德", page));
         d.getRootPane().registerKeyboardAction(e -> panel.tap(),
                 KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
-        d.pack();
-        d.setLocationRelativeTo(pet.frame);
-        d.setVisible(true);
-    }
-
-    static void openBubbleWrap(Pup pet) {
-        JDialog d = new JDialog(pet.frame, "无限捏泡泡纸", false);
-        var panel = new BubbleWrapPanel(pet);
-        var page = new JPanel(new BorderLayout());
-        page.add(panel, BorderLayout.CENTER);
-
-        var bar = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 6));
-        JButton fresh = new JButton("换一张新的");
-        fresh.addActionListener(e -> panel.resetSheet());
-        JLabel tip = new JLabel("点击或按住拖划，捏完自动换新纸");
-        tip.setForeground(Cabin.MUTED);
-        bar.add(fresh);
-        bar.add(tip);
-        page.add(bar, BorderLayout.SOUTH);
-
-        d.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-        d.setContentPane(Cabin.frame("无限捏泡泡纸", page));
-        fresh.setBackground(Cabin.MOSS);
-        fresh.setForeground(Color.WHITE);
         d.pack();
         d.setLocationRelativeTo(pet.frame);
         d.setVisible(true);
@@ -131,7 +107,7 @@ final class ZenToys {
             g.setFont(Cabin.font(Font.BOLD, 16f));
             g.drawString("累计功德：" + count, 16, 28);
 
-            // Little dog watching peacefully on the left
+            // Little pet watching peacefully on the left
             Graphics2D pup = (Graphics2D) g.create();
             pup.translate(16, h - 115);
             pup.scale(0.65, 0.65);
@@ -194,124 +170,6 @@ final class ZenToys {
                 int a = Math.max(0, Math.min(255, (int) (255 * (1 - fa))));
                 g.setColor(new Color(Cabin.MOSS.getRed(), Cabin.MOSS.getGreen(), Cabin.MOSS.getBlue(), a));
                 g.drawString(f.text, (int) f.x - fm.stringWidth(f.text) / 2, (int) (cy - 48 - fa * 46));
-            }
-            g.dispose();
-        }
-    }
-
-    private static final class BubbleWrapPanel extends JPanel {
-        private static final int COLS = 8, ROWS = 6;
-        private final Pup pet;
-        private final boolean[] popped = new boolean[COLS * ROWS];
-        private final double[] poppedAt = new double[COLS * ROWS];
-        private final long started = System.nanoTime();
-        private int totalPopped;
-        private int remaining = popped.length;
-        private final javax.swing.Timer clock = new javax.swing.Timer(40, e -> repaint());
-
-        BubbleWrapPanel(Pup pet) {
-            this.pet = pet;
-            this.totalPopped = pet.num("bubblesPopped", 0);
-            setPreferredSize(new Dimension(430, 320));
-            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            var mouse = new MouseAdapter() {
-                @Override public void mousePressed(MouseEvent e) {
-                    if (SwingUtilities.isLeftMouseButton(e)) popAt(e.getX(), e.getY());
-                }
-                @Override public void mouseDragged(MouseEvent e) {
-                    if (SwingUtilities.isLeftMouseButton(e)) popAt(e.getX(), e.getY());
-                }
-            };
-            addMouseListener(mouse);
-            addMouseMotionListener(mouse);
-        }
-
-        private double seconds() { return (System.nanoTime() - started) / 1e9; }
-
-        void resetSheet() {
-            Arrays.fill(popped, false);
-            remaining = popped.length;
-            repaint();
-        }
-
-        private void popAt(int mx, int my) {
-            int padX = 28, padY = 46, cell = 46;
-            int col = (mx - padX) / cell, row = (my - padY) / cell;
-            if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return;
-            int cx = padX + col * cell + cell / 2, cy = padY + row * cell + cell / 2;
-            if (Point2D.distance(mx, my, cx, cy) > 20) return;
-            int idx = row * COLS + col;
-            if (popped[idx]) return;
-            popped[idx] = true;
-            poppedAt[idx] = seconds();
-            remaining--;
-            totalPopped++;
-            pet.data.setProperty("bubblesPopped", String.valueOf(totalPopped));
-            if (totalPopped % 12 == 0) pet.save();
-            SoundEffects.play(SoundEffects.Clip.POP);
-            if (remaining == 0) {
-                var refill = new javax.swing.Timer(420, e -> resetSheet());
-                refill.setRepeats(false);
-                refill.start();
-            }
-            repaint();
-        }
-
-        @Override public void addNotify() { super.addNotify(); clock.start(); }
-        @Override public void removeNotify() { clock.stop(); pet.save(); super.removeNotify(); }
-
-        @Override protected void paintComponent(Graphics raw) {
-            super.paintComponent(raw);
-            Graphics2D g = (Graphics2D) raw.create();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            int w = getWidth(), h = getHeight();
-            double now = seconds();
-
-            g.setColor(Cabin.PAPER);
-            g.fillRect(0, 0, w, h);
-
-            g.setColor(Cabin.INK);
-            g.setFont(Cabin.font(Font.BOLD, 15f));
-            g.drawString("已捏破：" + totalPopped + " 颗", 22, 28);
-            g.setFont(Cabin.font(Font.PLAIN, 12.5f));
-            g.setColor(Cabin.MUTED);
-            String rem = "本张剩余 " + remaining + " 颗";
-            g.drawString(rem, w - g.getFontMetrics().stringWidth(rem) - 22, 28);
-
-            // Kraft-tinted bubble sheet backing
-            g.setColor(Cabin.CARD);
-            g.fillRoundRect(18, 40, COLS * 46 + 20, ROWS * 46 + 14, 16, 16);
-            g.setColor(Cabin.BORDER);
-            g.drawRoundRect(18, 40, COLS * 46 + 20, ROWS * 46 + 14, 16, 16);
-
-            int padX = 28, padY = 46, cell = 46;
-            for (int r = 0; r < ROWS; r++) {
-                for (int c = 0; c < COLS; c++) {
-                    int idx = r * COLS + c;
-                    int x = padX + c * cell + 5, y = padY + r * cell + 5, d = 36;
-                    if (!popped[idx]) {
-                        g.setColor(new Color(255, 253, 248));
-                        g.fillOval(x, y, d, d);
-                        g.setColor(new Color(196, 178, 146));
-                        g.setStroke(new BasicStroke(1.4f));
-                        g.drawOval(x, y, d, d);
-                        // Gloss highlight
-                        g.setColor(new Color(255, 255, 255, 220));
-                        g.fillOval(x + 7, y + 6, 11, 7);
-                    } else {
-                        g.setColor(new Color(224, 210, 182));
-                        g.fillOval(x + 3, y + 3, d - 6, d - 6);
-                        g.setColor(new Color(188, 170, 138));
-                        g.drawOval(x + 3, y + 3, d - 6, d - 6);
-                        double age = now - poppedAt[idx];
-                        if (age >= 0 && age < 0.35) {
-                            int a = (int) (220 * (1 - age / 0.35));
-                            g.setColor(new Color(Cabin.MOSS.getRed(), Cabin.MOSS.getGreen(), Cabin.MOSS.getBlue(), a));
-                            g.setFont(Cabin.font(Font.BOLD, 12f));
-                            g.drawString("啵!", x + 9, (int) (y + 18 - age * 28));
-                        }
-                    }
-                }
             }
             g.dispose();
         }
