@@ -37,6 +37,7 @@ public class Pup {
     private int nextHomeRepair;
     private int nextHomeReminder=180;
     final Weather weather=new Weather();
+    final WorkdayRhythm rhythm=new WorkdayRhythm();
     String title,uid; long touched=System.currentTimeMillis();
     final Properties data=new Properties();
     private final Map<String,String> lastLines=new HashMap<>();
@@ -99,7 +100,7 @@ public class Pup {
             data.remove("christmas");
             initializeCompanionship(LocalDate.now());
             pack=packs.stream().filter(p->p.getProperty("id").equals(data.getProperty("id"))).findFirst().orElse(builtin);
-            title=data.getProperty("name",pack.getProperty("name"));uid=data.getProperty("uuid",UUID.randomUUID().toString());food=num("food",75);energy=loadEnergy();mood=num("mood",75);affection=num("affection",0);minutes=num("minutes",0);data.putIfAbsent("lastMealMinute",""+minutes);if(Boolean.parseBoolean(data.getProperty("weatherEnabled")))weather.toggle();save();desktop();
+            title=data.getProperty("name",pack.getProperty("name"));uid=data.getProperty("uuid",UUID.randomUUID().toString());food=num("food",75);energy=loadEnergy();mood=num("mood",75);affection=num("affection",0);minutes=num("minutes",0);data.putIfAbsent("lastMealMinute",""+minutes);if(Boolean.parseBoolean(data.getProperty("weatherEnabled")))weather.toggle();SoundEffects.setEnabled(Boolean.parseBoolean(data.getProperty("soundEnabled")));save();desktop();
         }else adopt();
     }
     String today(){return LocalDate.now().toString();}
@@ -698,7 +699,9 @@ public class Pup {
             mood+=Integer.compare(target,mood);
             save();
         }
-        if(ballGame.active()||moments.active()||drag.active()||upgrading || finderHome!=null && finderHome.active())return;
+        boolean busyScene=ballGame.active()||moments.active()||drag.active()||upgrading || finderHome!=null && finderHome.active();
+        if(rhythm.second(this,LocalDate.now(),LocalTime.now(),!roaming.owner.idle,busyScene))return;
+        if(busyScene)return;
         if(continueMeal(System.currentTimeMillis()))return;
         boolean resting=roaming.owner.busy && System.currentTimeMillis()-touched>6000;
         if(HOME_ENABLED && !hasHome && !updatingHome && !roaming.owner.busy && !showSpeech() && ticks>=nextHomeReminder

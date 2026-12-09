@@ -28,7 +28,7 @@ final class PetMenu extends JPopupMenu {
         action.setForeground(MUTED);
         action.setFont(Cabin.font(Font.PLAIN,12f));
         header.add(action,BorderLayout.CENTER);
-        JLabel companionship=new JLabel("陪伴第 "+pet.companionshipDay(LocalDate.now())+" 天");
+        JLabel companionship=new JLabel("陪伴第 "+pet.companionshipDay(LocalDate.now())+" 天  ·  "+WorkdayRhythm.countdownText(pet,java.time.LocalTime.now()));
         companionship.setForeground(MUTED);
         companionship.setFont(Cabin.font(Font.PLAIN,12f));
         companionship.setBorder(new EmptyBorder(3,0,0,0));
@@ -72,7 +72,10 @@ final class PetMenu extends JPopupMenu {
         }
         // Letters, mailbox and neighbours live together so the top level stays short.
         JMenu games=new JMenu("娱乐");
-        games.add(item("暴打老板 · 木偶剧场",()->ClownTheatre.open(pet)));
+        styleSubmenu(games);
+        games.add(item("暴打老板 · 解压剧场",()->ClownTheatre.open(pet)));
+        games.add(item("电子木鱼 · 赛博积德",()->ZenToys.openWoodFish(pet)));
+        games.add(item("无限捏泡泡纸",()->ZenToys.openBubbleWrap(pet)));
         add(games);
         JMenu social=new JMenu("串门与信件");
         styleSubmenu(social);
@@ -90,6 +93,14 @@ final class PetMenu extends JPopupMenu {
         add(item("互动指南",()->showGuide(pet)));
         JMenu settings=new JMenu("设置");
         styleSubmenu(settings);
+        settings.add(item("工位作息提醒…",()->WorkdayRhythm.configure(pet)));
+        settings.add(item(SoundEffects.enabled()?"关闭轻音效":"开启轻音效",()->{
+            boolean next=!SoundEffects.enabled();
+            SoundEffects.setEnabled(next);
+            pet.data.setProperty("soundEnabled",String.valueOf(next));
+            pet.save();
+            if(next)SoundEffects.play(SoundEffects.Clip.CHIME);
+        }));
         settings.add(item(pet.weather.enabled?"关闭定位与天气":"开启定位与天气（IP 估算城市）",()->{pet.weather.toggle();pet.save();}));
         if(AutoStart.supported())settings.add(autoStartItem(pet));
         settings.add(item("导出小狗迁移包",()->{pet.save();PetMigration.choose(pet.frame,false);}));

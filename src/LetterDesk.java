@@ -334,6 +334,7 @@ final class LetterDesk extends JDialog {
         dirty = false;
         recipient=recipientName;
         sealedAt = System.nanoTime();
+        SoundEffects.play(SoundEffects.Clip.STAMP);
         animation.setDelay(33);animation.setInitialDelay(0);animation.restart();
         JPanel footer = (JPanel) seal.getParent();
         footer.remove(seal);

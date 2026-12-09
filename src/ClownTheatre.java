@@ -158,6 +158,7 @@ final class ClownTheatre extends JPanel {
         taps++;
         combo++;
         shakeUntil = now + (weapon == Weapon.HAMMER || weapon == Weapon.KICK ? 0.24 : 0.15);
+        SoundEffects.play(weapon == Weapon.HAMMER || weapon == Weapon.KICK ? SoundEffects.Clip.BONK : SoundEffects.Clip.CLAP);
         nextAutoAttack = now + 5.0 + rng.nextDouble() * 3.0;
 
         int dmg = weapon.damage + (combo >= 5 ? 4 : 0) + (dragged ? 4 : 0);

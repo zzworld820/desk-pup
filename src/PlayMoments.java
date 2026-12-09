@@ -88,6 +88,7 @@ final class PlayMoments {
         Action[] poses={Action.HIGH_FIVE_LEFT,Action.HIGH_FIVE_RIGHT,Action.HIGH_FIVE_BOTH};
         lastHighFive=lastHighFive<0?pet.rng.nextInt(poses.length):(lastHighFive+1+pet.rng.nextInt(2))%poses.length;
         pet.act(poses[lastHighFive],"击掌！",2);
+        SoundEffects.play(SoundEffects.Clip.CLAP);
     }
 
     void blow(){
@@ -498,6 +499,7 @@ final class PlayMoments {
     private void pop(int index,Bubble bubble,long now){
         popped[index]=true;
         pops.add(new Pop(bubble.x,bubble.y,now));
+        SoundEffects.play(SoundEffects.Clip.POP);
     }
 
     Point focus(){
