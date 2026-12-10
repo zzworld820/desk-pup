@@ -12,24 +12,21 @@ final class RescueArt {
     private final BufferedImage head,body,tail,paw;
     private final Face face;
     private final Color leg,legLight;
-    private final double tailAngle;
     private final boolean calico;
 
     private static final class Packs {
         static final RescueArt SESAME=new RescueArt("/sesame-parts.png",
-                new Rectangle(112,69,416,519),new Rectangle(664,195,539,276),
-                new Rectangle(137,730,434,450),new Rectangle(809,785,231,319),
-                new Face(-9,35,42,new Point(2,10),new Point(12,13),new Point(0,16),new Point(6,22),-7,
-                        new Color(64,57,60)),
-                new Color(59,57,64),new Color(121,107,95),1.55,false,
-                polygon(0,0,539,0,539,262,500,258,447,238,386,225,326,240,
-                        278,221,223,261,173,253,144,233,111,228,71,205,0,218));
+                new Rectangle(85,173,463,432),new Rectangle(675,220,498,366),
+                new Rectangle(207,869,237,209),new Rectangle(762,834,315,266),
+                new Face(-3,31,29,new Point(1,13),new Point(10,14),new Point(2,17),new Point(3,19),-6,
+                        new Color(72,73,76)),
+                new Color(52,53,56),new Color(77,79,82),false);
         static final RescueArt CHESTNUT=new RescueArt("/chestnut-parts.png",
                 new Rectangle(120,115,407,457),new Rectangle(682,203,488,266),
                 new Rectangle(134,750,388,373),new Rectangle(827,831,183,276),
                 new Face(-5,33,37,new Point(1,13),new Point(11,14),new Point(1,17),new Point(4,20),-7,
                         new Color(252,241,224)),
-                new Color(220,198,174),new Color(252,246,234),1.05,true,null);
+                new Color(220,198,174),new Color(252,246,234),true);
     }
 
     static RescueArt forStyle(String style){
@@ -41,29 +38,27 @@ final class RescueArt {
     }
 
     private RescueArt(String resource,Rectangle head,Rectangle body,Rectangle tail,Rectangle paw,
-                      Face face,Color leg,Color legLight,double tailAngle,boolean calico,Shape bodyMask){
+                      Face face,Color leg,Color legLight,boolean calico){
         try(var input=RescueArt.class.getResourceAsStream(resource)){
             if(input==null)throw new IOException("Missing "+resource);
             BufferedImage atlas=ImageIO.read(input);
-            this.head=part(atlas,head,null,96);
-            this.body=part(atlas,body,bodyMask,92);
-            this.tail=part(atlas,tail,null,50);
-            this.paw=part(atlas,paw,null,26);
+            this.head=part(atlas,head,96);
+            this.body=part(atlas,body,92);
+            this.tail=part(atlas,tail,50);
+            this.paw=part(atlas,paw,26);
         }catch(IOException e){throw new ExceptionInInitializerError(e);}
         this.face=face;
         this.leg=leg;
         this.legLight=legLight;
-        this.tailAngle=tailAngle;
         this.calico=calico;
     }
 
-    private static BufferedImage part(BufferedImage atlas,Rectangle bounds,Shape mask,int width){
+    private static BufferedImage part(BufferedImage atlas,Rectangle bounds,int width){
         int height=(int)Math.round(width*bounds.getHeight()/bounds.getWidth());
         var texture=new BufferedImage(width,height,BufferedImage.TYPE_INT_ARGB);
         var g=texture.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         g.scale(width/bounds.getWidth(),height/bounds.getHeight());
-        if(mask!=null)g.clip(mask);
         g.drawImage(atlas,-bounds.x,-bounds.y,null);
         g.dispose();
         return texture;
@@ -127,7 +122,7 @@ final class RescueArt {
             brush.scale(.92,1);
             drawCalicoBody(brush);
         }
-        else sprite(brush,body,0,-10,41,20);
+        else sprite(brush,body,1,-13,38,25);
         brush.dispose();
     }
 
@@ -202,12 +197,14 @@ final class RescueArt {
                 new CubicCurve2D.Double(55+sway,bend,51+sway,bend-6,51+sway,bend-12,57+sway,bend-12));
     }
 
+    private static double tailX(double[] joints){return 51+(joints[6]-54)*.25;}
+
+    Shape tailHit(double hip,double[] joints){
+        return new Ellipse2D.Double(tailX(joints),hip-6,8,7);
+    }
+
     void tail(Graphics2D g,double hip,double[] joints){
-        var brush=(Graphics2D)g.create();
-        brush.translate(joints[0]+2,hip+joints[1]+2);
-        brush.rotate(Math.atan2(joints[7]-joints[1],joints[6]-joints[0])+tailAngle);
-        sprite(brush,tail,-2.5,-17,16,18);
-        brush.dispose();
+        sprite(g,tail,tailX(joints),hip-6,8,7);
     }
 
     void paw(Graphics2D g,double jointX,double jointY,double footX,double footY,boolean far,boolean front,boolean running){

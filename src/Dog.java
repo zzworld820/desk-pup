@@ -9,6 +9,7 @@ class Dog {
     static final Color ink=new Color(39,38,35);
     private static final Color SCARF=new Color(146,46,39);
     private static final Color MINT=new Color(177,153,131);
+    private static final Color PANDA_BELLY=new Color(247,248,249);
     private static final Color PINK=new Color(165,88,76);
     private static final Color WATER=new Color(129,150,151,160);
     private enum Ears { STANDARD, FLOPPY, POINTED }
@@ -554,7 +555,7 @@ class Dog {
         boolean curled=cat&&m==Motion.SLEEP;
         var catTail=cat?RescueArt.catTail(hip,tail,curled):null;
         if(cat)tailPath=catTail.outline();
-        tailHit=displayShape(placement,new BasicStroke(8,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND)
+        tailHit=displayShape(placement,rescue!=null&&!cat?rescue.tailHit(hip,tail):new BasicStroke(8,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND)
                 .createStrokedShape(tailPath));
         Shape body=bodyShape(chest,hip);
         bodyHit=displayShape(placement,body);
@@ -575,8 +576,9 @@ class Dog {
         }
         if(m==Motion.BELLY){
             // Exposed soft belly patch turned toward the viewer while paws kick upward
-            egg(g,opacity(cream,230),24,chest-5,22,10);
-            egg(g,opacity(PINK,65),27,chest-3,15,6);
+            boolean panda=rescue!=null&&!calico;
+            egg(g,opacity(panda?PANDA_BELLY:cream,230),24,chest-5,22,10);
+            if(!panda)egg(g,opacity(PINK,65),27,chest-3,15,6);
         }
         drawPaws(g,chest,hip,1);
         if(curled)catTail.draw(g);
