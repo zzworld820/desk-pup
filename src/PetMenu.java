@@ -6,29 +6,40 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.plaf.basic.BasicMenuItemUI;
 
 final class PetMenu extends JPopupMenu {
-    private static final Color LINE=Cabin.RULE;
-    private static final Color STATUS_BG=Cabin.CARD;
     private static final Color MUTED=Cabin.MUTED;
-    private static final Color HIGHLIGHT=Cabin.SELECTED;
 
     PetMenu(Pup pet){
-        setBackground(Adoption.paper);
-        setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(LINE),new EmptyBorder(6,6,6,6)));
-        JPanel status=new JPanel(new BorderLayout(0,9));
-        status.setBackground(STATUS_BG);
-        status.setBorder(new EmptyBorder(11,11,12,11));
+        boolean christmas=Cabin.isChristmas();
+        Color paper=Cabin.paper(), line=Cabin.rule(), statusBg=Cabin.card();
+        setBackground(paper);
+        setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(christmas?Christmas.CRIMSON_DARK:line,christmas?2:1),
+                new EmptyBorder(6,6,6,6)));
+        JPanel status=new JPanel(new BorderLayout(0,9)){
+            @Override protected void paintComponent(Graphics graphics){
+                super.paintComponent(graphics);
+                if(christmas){
+                    Christmas.paintFestiveTopBar((Graphics2D)graphics,getWidth());
+                    Christmas.paintHolly((Graphics2D)graphics,getWidth()-16,16,0.72);
+                }
+            }
+        };
+        status.setBackground(statusBg);
+        status.setBorder(new EmptyBorder(christmas?15:11,11,12,11));
 
         JPanel header=new JPanel(new BorderLayout(12,0));
         header.setOpaque(false);
         JLabel title=new JLabel(pet.title);
-        title.setForeground(Adoption.ink);
+        title.setForeground(christmas?Christmas.CRIMSON_DARK:Adoption.ink);
         title.setFont(Cabin.font(Font.BOLD,16f));
         header.add(title,BorderLayout.WEST);
         JLabel action=new JLabel("正在"+pet.action.label,SwingConstants.RIGHT);
         action.setForeground(MUTED);
         action.setFont(Cabin.font(Font.PLAIN,12f));
+        if(christmas)action.setBorder(new EmptyBorder(0,0,0,22));
         header.add(action,BorderLayout.CENTER);
-        JLabel companionship=new JLabel("陪伴第 "+pet.companionshipDay(LocalDate.now())+" 天  ·  "+WorkdayRhythm.countdownText(pet,java.time.LocalTime.now()));
+        String seasonTag=christmas?"  ·  圣诞季":"";
+        JLabel companionship=new JLabel("陪伴第 "+pet.companionshipDay(LocalDate.now())+" 天  ·  "+WorkdayRhythm.countdownText(pet,java.time.LocalTime.now())+seasonTag);
         companionship.setForeground(MUTED);
         companionship.setFont(Cabin.font(Font.PLAIN,12f));
         companionship.setBorder(new EmptyBorder(3,0,0,0));
@@ -102,13 +113,14 @@ final class PetMenu extends JPopupMenu {
         }));
         settings.add(item(pet.weather.enabled?"关闭定位与天气":"开启定位与天气（IP 估算城市）",()->{pet.weather.toggle();pet.save();}));
         if(AutoStart.supported())settings.add(autoStartItem(pet));
+        settings.add(item("弃养并重新领养…",pet::readopt));
         settings.add(item("导出小狗迁移包",()->{pet.save();PetMigration.choose(pet.frame,false);}));
         if(hasHome)settings.add(item("修复小狗家的桌面快捷方式",pet::createHome));
         settings.add(divider());
         JMenuItem currentVersion=new JMenuItem("当前版本  "+Pup.VERSION);
         currentVersion.setEnabled(false);
         currentVersion.setFont(Cabin.font(Font.PLAIN,12f));
-        currentVersion.setBackground(Adoption.paper);
+        currentVersion.setBackground(Cabin.paper());
         currentVersion.setBorder(new EmptyBorder(7,10,7,10));
         settings.add(currentVersion);
         add(settings);
@@ -120,7 +132,7 @@ final class PetMenu extends JPopupMenu {
 
     private static JComponent divider(){
         JPanel divider=new JPanel();
-        divider.setBackground(LINE);
+        divider.setBackground(Cabin.rule());
         divider.setPreferredSize(new Dimension(1,1));
         divider.setMaximumSize(new Dimension(Integer.MAX_VALUE,1));
         return divider;
@@ -129,22 +141,23 @@ final class PetMenu extends JPopupMenu {
     private static JButton styledAction(String text){
         JButton b=new JButton(text);
         Cabin.styleButton(b);
-        b.setBackground(Adoption.paper);
+        b.setBackground(Cabin.paper());
         b.setForeground(Adoption.ink);
         b.setFont(Cabin.font(Font.PLAIN,12f));
         b.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(LINE,1,true),new EmptyBorder(4,8,4,8)));
+                BorderFactory.createLineBorder(Cabin.rule(),1,true),new EmptyBorder(4,8,4,8)));
         return b;
     }
 
     private static void styleSubmenu(JMenu menu){
         menu.setOpaque(true);
-        menu.setBackground(Adoption.paper);
+        menu.setBackground(Cabin.paper());
         menu.setForeground(Adoption.ink);
         menu.setFont(Cabin.font(Font.PLAIN,13f));
         menu.setBorder(new EmptyBorder(7,10,7,10));
-        menu.getPopupMenu().setBackground(Adoption.paper);
-        menu.getPopupMenu().setBorder(BorderFactory.createLineBorder(LINE));
+        menu.getPopupMenu().setBackground(Cabin.paper());
+        menu.getPopupMenu().setBorder(BorderFactory.createLineBorder(
+                Cabin.isChristmas()?Christmas.CRIMSON_DARK:Cabin.rule()));
     }
 
     private static JMenuItem autoStartItem(Pup pet){
@@ -227,14 +240,19 @@ final class PetMenu extends JPopupMenu {
                 int trackX=26;
                 int trackWidth=Math.max(0,getWidth()-trackX-textWidth-8);
                 double trackY=(getHeight()-6)/2.0;
-                g.setColor(LINE);
+                g.setColor(Cabin.rule());
                 g.fill(new RoundRectangle2D.Double(trackX,trackY,trackWidth,6,6,6));
-                g.setColor(metric.color);
+                Color barColor=Cabin.isChristmas()?switch(metric){
+                    case FOOD -> Christmas.CRIMSON;
+                    case MOOD -> Christmas.PINE;
+                    case ENERGY -> Christmas.GOLD;
+                }:metric.color;
+                g.setColor(barColor);
                 g.fill(new RoundRectangle2D.Double(trackX,trackY,trackWidth*fraction,6,6,6));
                 g.setColor(MUTED);
                 g.drawString(readout,getWidth()-fm.stringWidth(readout),(getHeight()+fm.getAscent()-fm.getDescent())/2);
                 g.translate(1,(getHeight()-18)/2.0);
-                g.setColor(metric.color);
+                g.setColor(barColor);
                 metric.paintIcon(g);
                 g.dispose();
             }
@@ -253,12 +271,12 @@ final class PetMenu extends JPopupMenu {
         item.setUI(new BasicMenuItemUI(){
             @Override protected void installDefaults(){
                 super.installDefaults();
-                selectionBackground=HIGHLIGHT;
+                selectionBackground=Cabin.selected();
                 selectionForeground=Adoption.ink;
             }
         });
         item.setOpaque(true);
-        item.setBackground(Adoption.paper);
+        item.setBackground(Cabin.paper());
         item.setForeground(Adoption.ink);
         item.setFont(Cabin.font(Font.PLAIN,13f));
         item.setBorder(new EmptyBorder(7,10,7,10));

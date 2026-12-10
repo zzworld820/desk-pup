@@ -13,9 +13,14 @@ class Adoption extends JPanel {
     final JTextField name=new JTextField();
     Dog dog;
     Adoption(List<Properties> packs,BiConsumer<Properties,String> submit){
-        setBackground(paper);
+        boolean christmas=Cabin.isChristmas();
+        Color bgPaper=Cabin.paper(), accent=Cabin.accent();
+        setBackground(bgPaper);
         setLayout(new BorderLayout(0,18));
-        setBorder(BorderFactory.createEmptyBorder(22,24,24,24));
+        setBorder(christmas
+                ?BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Christmas.CRIMSON_DARK,3),
+                        BorderFactory.createEmptyBorder(19,21,21,21))
+                :BorderFactory.createEmptyBorder(22,24,24,24));
         JList<String> choices=new JList<>(packs.stream().map(p->p.getProperty("name")).toArray(String[]::new));
         Icon[] thumbnails=packs.stream().map(Adoption::thumbnail).toArray(Icon[]::new);
         choices.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -23,8 +28,8 @@ class Adoption extends JPanel {
         choices.setVisibleRowCount(1);
         choices.setFixedCellWidth(114);
         choices.setFixedCellHeight(86);
-        choices.setBackground(paper);
-        choices.getAccessibleContext().setAccessibleName("选择流浪小狗");
+        choices.setBackground(bgPaper);
+        choices.getAccessibleContext().setAccessibleName("选择流浪宠物");
         choices.setCellRenderer(new DefaultListCellRenderer(){
             @Override public Component getListCellRendererComponent(JList<?> list,Object value,int index,
                                                                     boolean selected,boolean focused){
@@ -35,35 +40,54 @@ class Adoption extends JPanel {
                 setVerticalTextPosition(BOTTOM);
                 setIconTextGap(1);
                 setForeground(ink);
-                setBackground(selected?Cabin.SELECTED:paper);
-                setBorder(BorderFactory.createLineBorder(selected?green:Cabin.RULE,1,true));
+                setBackground(selected?Cabin.selected():bgPaper);
+                setBorder(BorderFactory.createLineBorder(selected?accent:Cabin.rule(),1,true));
                 return this;
             }
         });
         choices.setSelectedIndex(0);
-        JLabel title=new JLabel("领养流浪小狗");
-        title.setForeground(ink);
+        JLabel title=new JLabel("领养流浪宠物");
+        title.setForeground(christmas?Christmas.CRIMSON_DARK:ink);
         title.setFont(Cabin.font(Font.BOLD,26f));
+        JComponent titleRow=title;
+        if(christmas){
+            JPanel header=new JPanel(new FlowLayout(FlowLayout.LEFT,8,0));
+            header.setOpaque(false);
+            JComponent holly=new JComponent(){
+                @Override protected void paintComponent(Graphics g){
+                    Christmas.paintHolly((Graphics2D)g,13,getHeight()/2.0+1,0.95);
+                }
+            };
+            holly.setPreferredSize(new Dimension(26,28));
+            header.add(holly);
+            header.add(title);
+            titleRow=header;
+        }
         JPanel portrait=new JPanel(){
             protected void paintComponent(Graphics raw){
                 super.paintComponent(raw);
                 Graphics2D g=(Graphics2D)raw.create();
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
                 int w=getWidth(),h=getHeight();
-                g.setColor(new Color(244,232,203));g.fillRoundRect(0,0,w,h,30,30);
-                g.clip(new java.awt.geom.RoundRectangle2D.Double(0,0,w,h,30,30));
-                g.setColor(new Color(252,222,158));g.fillOval(w-97,16,48,48);
-                g.setColor(new Color(214,210,168));g.fillOval(-55,h-47,w+80,100);
-                g.setColor(new Color(186,190,140));g.fillOval(w/2,h-31,w,70);
+                double seconds=System.nanoTime()/1e9;
+                if(Cabin.isChristmas()){
+                    Christmas.paintAdoptionScene(g,w,h,seconds);
+                }else{
+                    g.setColor(new Color(244,232,203));g.fillRoundRect(0,0,w,h,30,30);
+                    g.clip(new java.awt.geom.RoundRectangle2D.Double(0,0,w,h,30,30));
+                    g.setColor(new Color(252,222,158));g.fillOval(w-97,16,48,48);
+                    g.setColor(new Color(214,210,168));g.fillOval(-55,h-47,w+80,100);
+                    g.setColor(new Color(186,190,140));g.fillOval(w/2,h-31,w,70);
+                }
                 g.translate((w-Dog.DISPLAY_WIDTH)/2,h-Dog.DISPLAY_HEIGHT-9);
-                dog.draw(g,Action.GUARD,System.nanoTime()/1e9,0);g.dispose();
+                dog.draw(g,Action.GUARD,seconds,0,null,null,Cabin.theme());g.dispose();
             }
         };
         portrait.setOpaque(false);
         portrait.setPreferredSize(new Dimension(350,176));
         JPanel preview=new JPanel(new BorderLayout(0,10));
         preview.setOpaque(false);
-        preview.add(title,BorderLayout.NORTH);
+        preview.add(titleRow,BorderLayout.NORTH);
         preview.add(portrait,BorderLayout.CENTER);
         add(preview,BorderLayout.NORTH);
         JPanel form=new JPanel(new GridBagLayout());form.setOpaque(false);add(form);
@@ -94,10 +118,10 @@ class Adoption extends JPanel {
             }
         });
         adopt.setOpaque(false);adopt.setContentAreaFilled(false);
-        adopt.setBackground(green);adopt.setForeground(Color.WHITE);adopt.setFont(Cabin.font(Font.BOLD,15f));
+        adopt.setBackground(accent);adopt.setForeground(Color.WHITE);adopt.setFont(Cabin.font(Font.BOLD,15f));
         adopt.setBorder(BorderFactory.createEmptyBorder(12,0,12,0));
         JPanel buttonRow=new JPanel(new BorderLayout()){
-            protected void paintComponent(Graphics raw){Graphics2D g=(Graphics2D)raw.create();g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);g.setColor(adopt.isEnabled()?green:Cabin.DISABLED_BG);g.fillRoundRect(0,0,getWidth(),getHeight(),16,16);g.dispose();}
+            protected void paintComponent(Graphics raw){Graphics2D g=(Graphics2D)raw.create();g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);g.setColor(adopt.isEnabled()?accent:Cabin.DISABLED_BG);g.fillRoundRect(0,0,getWidth(),getHeight(),16,16);g.dispose();}
         };buttonRow.setOpaque(false);buttonRow.add(adopt);
         c.insets=new Insets(12,0,0,0);form.add(buttonRow,c);
         Runnable refresh=()->{
@@ -131,7 +155,7 @@ class Adoption extends JPanel {
         var image=new BufferedImage(66,62,BufferedImage.TYPE_INT_ARGB);
         Graphics2D g=image.createGraphics();
         g.scale(.4,.4);
-        new Dog(pack).draw(g,Action.GUARD,1,0);
+        new Dog(pack).draw(g,Action.GUARD,1,0,null,null,Cabin.theme());
         g.dispose();
         return new ImageIcon(image);
     }

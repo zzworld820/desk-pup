@@ -6,7 +6,7 @@
 
 打开 dist 中对应的安装包。Windows x64 安装时可以选择目录，默认为 `%LOCALAPPDATA%\DeskPup`，安装结束时可直接启动工位小狗。之后可从开始菜单打开 Desk Pup，或双击安装目录里的 `DeskPup.exe`。这两个入口都使用安装包自带的 Java。macOS Apple Silicon 打开磁盘映像，把 Desk Pup 拖进 Applications。Ubuntu/Debian x86-64 可运行 `sudo apt install ./dist/DeskPup-Linux-amd64.deb`，然后从应用菜单打开工位小狗。Windows 和 macOS 包为未签名开发版。Linux 桌面需要 X11 或 XWayland。
 
-首次启动进入「领养流浪小狗」，可以选择馒头（梗犬）、绿叶小熊猫枣糕或黑白立耳的芝麻。填写名字后，点击「领养它」。每个系统用户有一个领养位。存档在 ~/.desk-pup/life.properties，每分钟及右键下班时保存。程序退出期间状态暂停。饱食、精力、心情、亲密度和累计上班时间会保留。
+首次启动进入「领养流浪宠物」，可以选择馒头（梗犬）、双绿眼、砖红围巾的三花猫花卷或黑白立耳的芝麻。填写名字后，点击「领养它」。每个系统用户有一个领养位。存档在 ~/.desk-pup/life.properties，每分钟及右键下班时保存。程序退出期间状态暂停。饱食、精力、心情、亲密度和累计上班时间会保留。
 
 | 鼠标操作 | 小狗的反应 |
 |---|---|

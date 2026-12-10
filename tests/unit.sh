@@ -8,7 +8,7 @@ if [[ "${SKIP_BUILD:-0}" != 1 ]]; then scripts/build.sh; fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/classes"
-tests=(CompanionshipTest DayTransitionTest DesktopEdgesTest DesktopRaceTest DesktopScenesTest LanServerTest MacFinderHomeTest MealMemoryTest RescueDogArtTest SocialReleaseTest WorkdayRhythmTest)
+tests=(CompanionshipTest DayTransitionTest DesktopEdgesTest DesktopRaceTest DesktopScenesTest LanMailRetryTest LanServerTest MacFinderHomeTest MealMemoryTest RescueDogArtTest SocialReleaseTest WorkdayRhythmTest)
 sources=()
 for name in "${tests[@]}"; do sources+=("tests/$name.java"); done
 javac -encoding UTF-8 -cp build/desk-pup.jar -d "$work/classes" "${sources[@]}"

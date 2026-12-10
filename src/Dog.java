@@ -12,7 +12,7 @@ class Dog {
     private static final Color PINK=new Color(165,88,76);
     private static final Color WATER=new Color(129,150,151,160);
     private enum Ears { STANDARD, FLOPPY, POINTED }
-    private final boolean terrier;
+    private final boolean terrier, calico;
     private final RescueArt rescue;
     private final Ears ears;
     private final BufferedImage pixelFrame;
@@ -26,6 +26,7 @@ class Dog {
         String art=p.getProperty("art","classic");
         terrier=art.equals("terrier");
         rescue=RescueArt.forStyle(art);
+        calico=art.equals("chestnut");
         ears=switch(p.getProperty("ears","")){
             case "floppy" -> Ears.FLOPPY;
             case "pointed" -> Ears.POINTED;
@@ -220,6 +221,8 @@ class Dog {
             theme.headwear().accept(g);
         }else if(terrier){
             TerrierArt.scarfItem(g);
+        }else if(rescue!=null&&rescue.hasBandana()){
+            rescue.bandanaItem(g);
         }else{
             g.translate(-6,-15);
             g.scale(1.1,1.1);
@@ -271,6 +274,16 @@ class Dog {
             case BEG,GREET,HIGH_FIVE -> 31;
             default -> hip+1;
         };
+        if(calico&&!sleep&&!swim&&m!=Motion.BELLY){
+            hip-=3;
+            chest-=3;
+        }
+        boolean bounding=calico&&m==Motion.RUN;
+        if(bounding){
+            hip+=round(1.8*Math.cos(phase));
+            chest-=round(1.4*Math.cos(phase));
+            lift=round(3*Math.max(0,Math.cos(phase)));
+        }
         double wag=sleep?.4: m==Motion.NUZZLE || m==Motion.GREET || m==Motion.RELEASE || m==Motion.VICTORY || m==Motion.HIGH_FIVE || m==Motion.BELLY?4.2:2;
         int tip=round(wag*Math.sin(phase));
         double[] tail=sleep
@@ -281,14 +294,26 @@ class Dog {
         for(int side=0;side<2;side++){
             for(int end=0;end<2;end++){
                 boolean front=end==0;
-                int x=(front?25:44)+(side==0?3:0), y=front?chest:hip;
+                int x=legJointX(front,side), y=front?chest:hip;
                 double stride=phase+(end+side)*Math.PI;
                 if(m==Motion.RUN)stride=phase+end*2.8+side*.85;
                 int footX=x,footY=49;
+                if(calico&&!front&&!sleep)footX+=side==1?6:-5;
                 if(m==Motion.BELLY){
                     // Lying low with tummy open to the viewer and paws curled outward kicking happily
                     footX=(front?18:47)+(side==0?2:-2)+round(2.5*Math.cos(phase+side*Math.PI+end));
                     footY=(front?34:35)+round(3.0*Math.sin(phase+side*Math.PI+end*1.4));
+                }else if(bounding){
+                    // Rear feet gather under the belly, then extend as the forefeet reach forward.
+                    double cycle=phase+side*.95;
+                    if(front){
+                        double recovery=Math.max(0,Math.cos(cycle));
+                        footX=x-1-round(8*Math.sin(cycle));
+                        footY+=round(lift*(1-recovery)-6*recovery);
+                    }else{
+                        footX=x+round(12*Math.cos(cycle));
+                        footY-=round(8*Math.max(0,-Math.sin(cycle)));
+                    }
                 }else if(moving){
                     footX+=round((m==Motion.RUN?7:4)*Math.cos(stride));
                     footY-=round(5*Math.max(0,Math.sin(stride)));
@@ -327,6 +352,7 @@ class Dog {
             }
         }
         int hx=8,hy=chest-24;
+        if(calico&&!sleep&&m!=Motion.BELLY)hy-=2;
         double tilt=0;
         switch(m){
             case FETCH -> {hx-=2;hy+=10;tilt=-.27;}
@@ -522,8 +548,12 @@ class Dog {
             paws[i]=placement.transform(new Point2D.Double(current.feet[index],current.feet[index+1]),null);
         }
         var tail=current.tail;
-        var tailPath=new CubicCurve2D.Double(tail[0],hip+tail[1],tail[2],hip+tail[3],
+        Shape tailPath=new CubicCurve2D.Double(tail[0],hip+tail[1],tail[2],hip+tail[3],
                 tail[4],hip+tail[5],tail[6],hip+tail[7]);
+        boolean cat=calico;
+        boolean curled=cat&&m==Motion.SLEEP;
+        var catTail=cat?RescueArt.catTail(hip,tail,curled):null;
+        if(cat)tailPath=catTail.outline();
         tailHit=displayShape(placement,new BasicStroke(8,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND)
                 .createStrokedShape(tailPath));
         Shape body=bodyShape(chest,hip);
@@ -533,7 +563,9 @@ class Dog {
             drawPaws(g,chest,hip,0);
             TerrierArt.body(g,chest,hip);
         }else if(rescue!=null){
-            rescue.tail(g,hip,current.tail);
+            if(cat){
+                if(!curled)catTail.draw(g);
+            }else rescue.tail(g,hip,current.tail);
             drawPaws(g,chest,hip,0);
             rescue.body(g,chest,hip);
         }else{
@@ -547,10 +579,17 @@ class Dog {
             egg(g,opacity(PINK,65),27,chest-3,15,6);
         }
         drawPaws(g,chest,hip,1);
+        if(curled)catTail.draw(g);
 
         double hx=current.headX,hy=current.headY-1.5;
         AffineTransform headPose=AffineTransform.getTranslateInstance(hx,hy);
         headPose.rotate(current.tilt,15,17);
+        if(rescue!=null&&rescue.hasBandana()){
+            // Keep the neck joint anchored while restoring the calico's smaller head.
+            headPose.translate(20,25);
+            headPose.scale(.65,.71);
+            headPose.translate(-20,-25);
+        }
         Graphics2D head=(Graphics2D)g.create();
         head.transform(headPose);
         Shape face;
@@ -564,8 +603,8 @@ class Dog {
         }
         else{
             if(rescue!=null){
-                face=rescue.head(head,current.blink,current.jaw);
-                if(wearingScarf)drawScarf(head);
+                face=rescue.head(head,current.blink,current.jaw,wearingScarf);
+                if(wearingScarf&&!rescue.hasBandana())drawScarf(head);
             }else face=drawHead(head,current,wearingScarf);
             if(wearingHat){
                 Graphics2D hat=(Graphics2D)head.create();
@@ -579,7 +618,7 @@ class Dog {
         accessories.concatenate(accessoryPlacement);
         hatHit=displayShape(accessories,new Ellipse2D.Double(10,1,29,16));
         scarfHit=terrier?displayShape(accessories,new Ellipse2D.Double(11,39,24,16))
-                :displayShape(placement,new Ellipse2D.Double(12,23,16,8));
+                :displayShape(placement,rescue!=null&&rescue.hasBandana()?rescue.bandanaHit():new Ellipse2D.Double(12,23,16,8));
         nose=placement.transform(rescue==null?new Point2D.Double(5.5,terrier?17:19):rescue.nose(),null);
         head.dispose();
         Point2D mouth=headPose.transform(rescue==null?new Point2D.Double(9,terrier?20:22):rescue.mouth(),null);
@@ -640,10 +679,15 @@ class Dog {
         egg(g,biscuit,tail[6]-1.65,hip+tail[7]-1.9,3.15,3.65);
     }
 
+    private int legJointX(boolean front,int side){
+        int nearJoint=front?25:44;
+        return nearJoint+(side==0?3:0);
+    }
+
     private void drawPaws(Graphics2D g,double chest,double hip,int side){
         for(int end=0;end<2;end++){
             boolean front=end==0;
-            double x=(front?25:44)+(side==0?3:0),y=front?chest:hip;
+            double x=legJointX(front,side),y=front?chest:hip;
             int index=side*4+end*2;
             double footX=current.feet[index],footY=current.feet[index+1];
             if(terrier){
@@ -651,7 +695,7 @@ class Dog {
                 continue;
             }
             if(rescue!=null){
-                rescue.paw(g,x,y,footX,footY,side==0);
+                rescue.paw(g,x,y,footX,footY,side==0,front,calico&&motion(active)==Motion.RUN);
                 continue;
             }
             Path2D leg=new Path2D.Double();

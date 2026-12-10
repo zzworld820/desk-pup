@@ -20,6 +20,24 @@ final class Cabin {
             SELECTED = new Color(236, 222, 192);
     private static final Image WINDOW = new ImageIcon(Cabin.class.getResource("/cabin-window.jpg")).getImage();
     private static final String FAMILY = family();
+    private static volatile FestivalTheme activeTheme = FestivalTheme.forDate(java.time.LocalDate.now());
+
+    static FestivalTheme theme() { return activeTheme; }
+
+    static void theme(FestivalTheme festival) {
+        activeTheme = festival == null ? FestivalTheme.NONE : festival;
+    }
+
+    static boolean isChristmas() { return activeTheme == FestivalTheme.CHRISTMAS; }
+
+    static Color paper() { return isChristmas() ? Christmas.SNOW_PAPER : PAPER; }
+    static Color accent() { return isChristmas() ? Christmas.CRIMSON : MOSS; }
+    static Color secondaryAccent() { return isChristmas() ? Christmas.PINE : MOSS; }
+    static Color card() { return isChristmas() ? Christmas.SNOW_CARD : CARD; }
+    static Color linen() { return isChristmas() ? Christmas.SNOW_LINEN : LINEN; }
+    static Color selected() { return isChristmas() ? Christmas.SNOW_SELECTED : SELECTED; }
+    static Color rule() { return isChristmas() ? Christmas.SNOW_RULE : RULE; }
+    static Color border() { return isChristmas() ? new Color(178, 126, 118) : BORDER; }
 
     /** Prefer each platform's native CJK UI face so Chinese text never falls back to a serif. */
     private static String family() {
@@ -59,20 +77,49 @@ final class Cabin {
 
     static JPanel frame(String title, JComponent page) {
         style(page);
+        boolean christmas = isChristmas();
         JPanel root = new JPanel(new BorderLayout());
-        root.setBackground(LINEN);
+        root.setBackground(linen());
         JPanel header = new JPanel(new BorderLayout()) {
             @Override protected void paintComponent(Graphics graphics) {
                 super.paintComponent(graphics);
                 drawCover(graphics, WINDOW, getWidth(), getHeight());
+                if (isChristmas()) {
+                    Christmas.paintHeaderOverlay((Graphics2D) graphics, getWidth(), getHeight(), System.nanoTime() / 1e9);
+                }
             }
         };
         header.setPreferredSize(new Dimension(650, 88));
-        JPanel chapter = new JPanel(new FlowLayout(FlowLayout.LEFT, 20, 7));
-        chapter.setBackground(PAPER);
-        chapter.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(216, 201, 169)));
+        Timer snowTimer = new Timer(90, e -> { if (isChristmas()) header.repaint(); });
+        header.addHierarchyListener(e -> {
+            if (header.isShowing() && isChristmas()) snowTimer.start();
+            else snowTimer.stop();
+        });
+        JPanel chapter = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 7)) {
+            @Override protected void paintComponent(Graphics graphics) {
+                super.paintComponent(graphics);
+                if (isChristmas()) {
+                    Graphics2D g = (Graphics2D) graphics.create();
+                    g.setColor(Christmas.GOLD);
+                    g.fillRect(0, getHeight() - 2, getWidth(), 2);
+                    g.dispose();
+                }
+            }
+        };
+        chapter.setBackground(paper());
+        chapter.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0,
+                christmas ? Christmas.CRIMSON : new Color(216, 201, 169)));
+        if (christmas) {
+            JComponent holly = new JComponent() {
+                @Override protected void paintComponent(Graphics g) {
+                    Christmas.paintHolly((Graphics2D) g, 12, getHeight() / 2.0 + 1, 0.85);
+                }
+            };
+            holly.setPreferredSize(new Dimension(24, 24));
+            chapter.add(holly);
+        }
         JLabel text = new JLabel(title);
-        text.setForeground(INK);
+        text.setForeground(christmas ? Christmas.CRIMSON_DARK : INK);
         text.setFont(font(Font.BOLD, 22f));
         chapter.add(text);
         JPanel top = new JPanel(new BorderLayout());
@@ -80,7 +127,7 @@ final class Cabin {
         top.add(chapter, BorderLayout.SOUTH);
         root.add(top, BorderLayout.NORTH);
         root.add(page, BorderLayout.CENTER);
-        root.setBorder(new LineBorder(new Color(111, 78, 48), 3));
+        root.setBorder(new LineBorder(christmas ? Christmas.CRIMSON_DARK : new Color(111, 78, 48), 3));
         return root;
     }
 
@@ -90,13 +137,13 @@ final class Cabin {
         b.setFocusPainted(false);
         b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         if (b.getBackground() == null || b.getBackground() instanceof javax.swing.plaf.UIResource) {
-            b.setBackground(LINEN);
+            b.setBackground(linen());
         }
         if (b.getForeground() == null || b.getForeground() instanceof javax.swing.plaf.UIResource) {
             b.setForeground(INK);
         }
         b.setFont(font(Font.PLAIN, 13f));
-        b.setBorder(new CompoundBorder(new LineBorder(BORDER, 1, true), new EmptyBorder(5, 11, 5, 11)));
+        b.setBorder(new CompoundBorder(new LineBorder(border(), 1, true), new EmptyBorder(5, 11, 5, 11)));
         b.setUI(new BasicButtonUI() {
             @Override public void paint(Graphics raw, JComponent c) {
                 AbstractButton btn = (AbstractButton) c;
@@ -104,15 +151,18 @@ final class Cabin {
                 Graphics2D g = (Graphics2D) raw.create();
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 Color base = btn.getBackground();
+                boolean primary = base.equals(MOSS) || base.equals(Christmas.CRIMSON) || base.equals(Christmas.PINE);
+                Color activePrimary = isChristmas() ? Christmas.CRIMSON : MOSS;
                 Color bg;
                 if (!btn.isEnabled()) {
                     bg = DISABLED_BG;
                 } else if (model.isPressed()) {
-                    bg = base.equals(MOSS) ? MOSS.darker() : PRESSED;
+                    bg = primary ? (isChristmas() ? Christmas.CRIMSON_DARK : MOSS.darker()) : PRESSED;
                 } else if (model.isRollover()) {
-                    bg = base.equals(MOSS) ? new Color(92, 107, 61) : HOVER;
+                    bg = primary ? (isChristmas() ? new Color(196, 62, 72) : new Color(92, 107, 61))
+                            : (isChristmas() ? Christmas.SNOW_SELECTED : HOVER);
                 } else {
-                    bg = base;
+                    bg = primary ? activePrimary : base;
                 }
                 g.setColor(bg);
                 g.fillRoundRect(0, 0, c.getWidth() - 1, c.getHeight() - 1, 6, 6);
@@ -136,7 +186,7 @@ final class Cabin {
     static void style(Component c) {
         c.setForeground(INK);
         if (c instanceof JPanel || c instanceof JList<?> || c instanceof JTextArea || c instanceof JViewport) {
-            c.setBackground(PAPER);
+            c.setBackground(paper());
         }
         if (c instanceof JLabel label) {
             if (label.getFont() == null || label.getFont() instanceof javax.swing.plaf.UIResource) {
@@ -156,13 +206,13 @@ final class Cabin {
             tf.setBackground(Color.WHITE);
             tf.setForeground(INK);
             if (tf.getBorder() instanceof javax.swing.plaf.UIResource) {
-                tf.setBorder(new CompoundBorder(new LineBorder(BORDER, 1, true), new EmptyBorder(5, 8, 5, 8)));
+                tf.setBorder(new CompoundBorder(new LineBorder(border(), 1, true), new EmptyBorder(5, 8, 5, 8)));
             }
         }
         if (c instanceof JScrollPane sp) {
-            sp.getViewport().setBackground(PAPER);
+            sp.getViewport().setBackground(paper());
             if (sp.getBorder() instanceof javax.swing.plaf.UIResource) {
-                sp.setBorder(new LineBorder(BORDER, 1, true));
+                sp.setBorder(new LineBorder(border(), 1, true));
             }
         }
         if (c instanceof Container group) {

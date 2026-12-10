@@ -17,6 +17,7 @@ class FileMeal extends TransferHandler {
     private boolean checkingUpdate;
     private boolean servingBatch;
     FileMeal(Pup p){this.p=p;}
+    boolean busy(){return checkingUpdate||servingBatch;}
     public boolean canImport(TransferSupport s){boolean ok=s.isDrop()&&s.isDataFlavorSupported(DataFlavor.javaFileListFlavor);
         if(ok&&!p.data.containsKey("feedingNotice"))p.say("喂食会把文件或整个文件夹移到回收站");
         return ok;}

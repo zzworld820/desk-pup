@@ -188,7 +188,9 @@ public class Pup {
         }
     }
     void adopt(){
-        JFrame f=new JFrame("领养流浪小狗");f.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        festival=FestivalTheme.forDate(java.time.LocalDate.now());
+        Cabin.theme(festival);
+        JFrame f=new JFrame("领养流浪宠物");f.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setAppIcon(f);
         Adoption view=new Adoption(packs,(choice,nickname)->{
             title=nickname;uid=UUID.randomUUID().toString();pack=choice;
@@ -196,11 +198,80 @@ public class Pup {
             save();f.dispose();desktop();
         });
         JButton restore=new JButton("从迁移包接回小狗");
+        Cabin.styleButton(restore);
         restore.addActionListener(e->{if(PetMigration.choose(f,true)){f.dispose();try{new Pup().open();}catch(Exception failure){JOptionPane.showMessageDialog(null,"请重启小狗");}}});
         JPanel adoption=new JPanel(new BorderLayout());adoption.add(view);adoption.add(restore,BorderLayout.SOUTH);
         f.setContentPane(adoption);f.getRootPane().setDefaultButton(view.adopt);
         f.pack();f.setMinimumSize(f.getSize());f.setLocationRelativeTo(null);f.setVisible(true);view.name.requestFocusInWindow();
     }
+    void readopt(){
+        if(!canReadopt())return;
+        JDialog dialog=new JDialog(frame,"重新领养宠物",Dialog.ModalityType.APPLICATION_MODAL);
+        Adoption view=new Adoption(packs,(choice,nickname)->{
+            if(!canReadopt())return;
+            if(!Cabin.confirm(dialog,"确认重新领养",
+                    "当前宠物将离开。新宠物的陪伴天数、亲密度和喂食记录会从头开始。通讯录、信件和剪贴板仍属于本机。确定领养吗？"))return;
+            if(!canReadopt())return;
+            try{
+                replacePet(choice,nickname);
+                dialog.dispose();
+            }catch(IOException error){
+                JOptionPane.showMessageDialog(dialog,"无法保存新宠物，请检查存档目录。");
+            }
+        });
+        JButton cancel=new JButton("继续陪伴当前宠物");
+        Cabin.styleButton(cancel);
+        cancel.addActionListener(e->dialog.dispose());
+        JPanel panel=new JPanel(new BorderLayout());
+        panel.add(view);panel.add(cancel,BorderLayout.SOUTH);
+        dialog.setContentPane(panel);dialog.getRootPane().setDefaultButton(view.adopt);
+        dialog.getRootPane().registerKeyboardAction(e->dialog.dispose(),KeyStroke.getKeyStroke("ESCAPE"),
+                JComponent.WHEN_IN_FOCUSED_WINDOW);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        dialog.pack();dialog.setLocationRelativeTo(frame);dialog.setVisible(true);
+    }
+
+    private boolean canReadopt(){
+        if(!upgrading&&!(canvas.getTransferHandler() instanceof FileMeal foodDrop&&foodDrop.busy()))return true;
+        JOptionPane.showMessageDialog(frame,"请等当前喂食或升级完成后再领养。");
+        return false;
+    }
+
+    void replacePet(Properties choice,String nickname)throws IOException{
+        Dog newcomer=new Dog(choice);
+        synchronized(data){
+            Properties next=new Properties();
+            next.putAll(data);
+            next.keySet().removeIf(key->key.toString().startsWith("mealMemory."));
+            for(String key:List.of("mealDay","mealCount","forageDay","lastDish","signature"))next.remove(key);
+            next.setProperty("lastMealMinute","0");
+            next.setProperty(COMPANIONSHIP_START,today());
+            Map.of("name",nickname,"id",choice.getProperty("id"),"food","75","energy",""+MAX_ENERGY,
+                    "energyMax",""+MAX_ENERGY,"mood","75","affection","0","minutes","0",
+                    "action",Action.GUARD.label).forEach(next::setProperty);
+            next.setProperty("last",Action.GUARD.label);
+            next.setProperty("speech","");
+            next.setProperty("hunger","25");
+            next.setProperty("mealsToday","0");
+            LifeStore.write(home,next);
+            data.clear();data.putAll(next);
+        }
+        pack=choice;title=nickname;dog=newcomer;
+        food=75;energy=MAX_ENERGY;mood=75;affection=0;minutes=0;
+        lastLines.clear();
+        if(roaming!=null)roaming.target=null;
+        touched=System.currentTimeMillis();
+        act(Action.GUARD,"你好，以后请多关照！",4);
+        if(letterDesk!=null&&letterDesk.isDisplayable()){
+            letterDesk.dispatchEvent(new WindowEvent(letterDesk,WindowEvent.WINDOW_CLOSING));
+        }
+        if(services!=null&&services.network!=null){
+            services.network.updateAppearance();
+            services.network.announce();
+        }
+        if(canvas!=null)canvas.repaint();
+    }
+
     void writeLetter(){
         if(letterDesk==null || !letterDesk.isDisplayable()){
             letterDesk=new LetterDesk(this);
@@ -314,6 +385,7 @@ public class Pup {
     }
     void desktop(){
         festival=FestivalTheme.forDate(java.time.LocalDate.now());
+        Cabin.theme(festival);
         moments=new PlayMoments(this);
         dog=new Dog(pack);services=new Services(this);if(clipHistory==null)clipHistory=new ClipboardHistory(this);windowHasSpeech=null;
         directDesktopPaint=MacFinderHome.supported() || "wayland".equalsIgnoreCase(System.getenv("XDG_SESSION_TYPE"))
@@ -616,12 +688,19 @@ public class Pup {
         Graphics2D g=(Graphics2D)raw.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
         if(showSpeech()){
-            g.setColor(new Color(246,252,244,250));
+            boolean christmas=festival==FestivalTheme.CHRISTMAS;
+            g.setColor(christmas?new Color(252,246,234,252):new Color(246,252,244,250));
             g.fillRoundRect(3,3,238,35,20,20);
-            g.setColor(Dog.ink);
+            if(christmas){
+                g.setColor(Christmas.CRIMSON);
+                g.setStroke(new BasicStroke(1.5f));
+                g.drawRoundRect(4,4,236,33,19,19);
+                Christmas.paintHolly(g,15,12,0.52);
+            }
+            g.setColor(christmas?Christmas.CRIMSON_DARK:Dog.ink);
             FontMetrics metrics=g.getFontMetrics();
             String message=speech;
-            while(message.length()>1 && metrics.stringWidth(message)>222){
+            while(message.length()>1 && metrics.stringWidth(message)>214){
                 message=message.substring(0,message.offsetByCodePoints(message.length(),-1));
             }
             g.drawString(message,(244-metrics.stringWidth(message))/2,25);
@@ -691,7 +770,7 @@ public class Pup {
             energy=Math.min(MAX_ENERGY,energy+4);
         }
     }
-    void tick(){festival=FestivalTheme.forDate(java.time.LocalDate.now());ticks++;roaming.second();if(ticks%1200==0)weather.refresh();
+    void tick(){festival=FestivalTheme.forDate(java.time.LocalDate.now());Cabin.theme(festival);ticks++;roaming.second();if(ticks%1200==0)weather.refresh();
         boolean hasHome=HOME_ENABLED && hasHome();
         if(HOME_ENABLED)maintainHome(hasHome);
         boolean minuteElapsed=ticks%60==0;

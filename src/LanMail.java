@@ -61,8 +61,8 @@ final class LanMail implements PetMail {
             try{
                 var failed=new HashSet<UUID>();
                 for(Letter letter:mailbox.pending()){
-
-                    if(failed.contains(letter.recipient()))continue;
+                    // Foreign-sender letters left in the outbox cannot be sent by this identity and must not poison the recipient.
+                    if(!identity.equals(letter.sender())||failed.contains(letter.recipient()))continue;
                     try{
                         if(deliver(letter))mailbox.delivered(letter);
                         else failed.add(letter.recipient());
