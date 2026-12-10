@@ -56,18 +56,27 @@ final class LanMail implements PetMail {
         if(now<nextRetry)return;
         nextRetry=now+RETRY_MS;
         peers.values().removeIf(peer->now-peer.seen()>=PetNetwork.EXPIRY);
-        if(peers.isEmpty()||!sending.compareAndSet(false,true))return;
+        CloudService cloud=network.pet.services==null?null:network.pet.services.cloud;
+        boolean cloudReady=cloud!=null && cloud.enabled();
+        if((peers.isEmpty()&&!cloudReady)||!sending.compareAndSet(false,true))return;
         PetNetwork.background("pet-mail-outbox",()->{
             try{
-                var failed=new HashSet<UUID>();
+                // Try every pending letter independently in timestamp order: LAN first, then optional cloud relay.
                 for(Letter letter:mailbox.pending()){
-                    // Foreign-sender letters left in the outbox cannot be sent by this identity and must not poison the recipient.
-                    if(!identity.equals(letter.sender())||failed.contains(letter.recipient()))continue;
+                    if(!identity.equals(letter.sender()))continue;
+                    boolean sent=false;
                     try{
-                        if(deliver(letter))mailbox.delivered(letter);
-                        else failed.add(letter.recipient());
-                    }catch(IOException|RuntimeException unavailable){
-                        failed.add(letter.recipient());
+                        if(deliver(letter)){
+                            mailbox.delivered(letter);
+                            sent=true;
+                        }
+                    }catch(IOException|RuntimeException ignored){}
+                    if(!sent && cloudReady){
+                        CloudClient.RelayResult res=cloud.tryCloudSend(letter);
+                        try{
+                            if(res.status()==CloudClient.RelayStatus.DELIVERED_DIRECT)mailbox.delivered(letter);
+                            else if(res.status()==CloudClient.RelayStatus.STORED_OFFLINE)mailbox.markCloudQueued(letter);
+                        }catch(IOException ignored){}
                     }
                 }
             }finally{sending.set(false);}

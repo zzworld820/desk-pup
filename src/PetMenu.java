@@ -1,5 +1,7 @@
 import java.awt.*;
+import java.awt.geom.AffineTransform;
 import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
 import java.time.LocalDate;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -7,14 +9,46 @@ import javax.swing.plaf.basic.BasicMenuItemUI;
 
 final class PetMenu extends JPopupMenu {
     private static final Color MUTED=Cabin.MUTED;
+    private static final int ROOF_HEIGHT=34;
+    private static final int ROOF_BAND=ROOF_HEIGHT+7;
+    private final boolean roofScene;
+    private final Color menuPaper;
+    private final Pup owner;
+    private Timer roofTimer;
+    private BufferedImage roofBuffer;
 
     PetMenu(Pup pet){
+        this.owner=pet;
         boolean christmas=Cabin.isChristmas();
+        this.roofScene=christmas && supportsTranslucency(pet);
         Color paper=Cabin.paper(), line=Cabin.rule(), statusBg=Cabin.card();
-        setBackground(paper);
-        setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(christmas?Christmas.CRIMSON_DARK:line,christmas?2:1),
-                new EmptyBorder(6,6,6,6)));
+        this.menuPaper=paper;
+        if(roofScene){
+            setLightWeightPopupEnabled(false);
+            setOpaque(false);
+            setDoubleBuffered(false);
+            setBackground(new Color(0,0,0,0));
+            setBorder(new EmptyBorder(ROOF_HEIGHT+8,8,8,8));
+            roofTimer=new Timer(50,e->repaint(0,0,getWidth(),ROOF_BAND));
+            addHierarchyListener(e->{
+                if(isShowing()){
+                    makePopupTransparent();
+                    roofTimer.start();
+                }else{
+                    roofTimer.stop();
+                }
+            });
+            addPopupMenuListener(new javax.swing.event.PopupMenuListener(){
+                @Override public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent e){}
+                @Override public void popupMenuWillBecomeInvisible(javax.swing.event.PopupMenuEvent e){roofTimer.stop();}
+                @Override public void popupMenuCanceled(javax.swing.event.PopupMenuEvent e){roofTimer.stop();}
+            });
+        }else{
+            setBackground(paper);
+            setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(christmas?Christmas.CRIMSON_DARK:line,christmas?2:1),
+                    new EmptyBorder(6,6,6,6)));
+        }
         JPanel status=new JPanel(new BorderLayout(0,9)){
             @Override protected void paintComponent(Graphics graphics){
                 super.paintComponent(graphics);
@@ -40,6 +74,7 @@ final class PetMenu extends JPopupMenu {
         header.add(action,BorderLayout.CENTER);
         String seasonTag=christmas?"  ·  圣诞季":"";
         JLabel companionship=new JLabel("陪伴第 "+pet.companionshipDay(LocalDate.now())+" 天  ·  "+WorkdayRhythm.countdownText(pet,java.time.LocalTime.now())+seasonTag);
+        companionship.setToolTipText(pet.title+" 已累计陪伴 "+PetRoster.PetRecord.formatDuration(pet.minutes));
         companionship.setForeground(MUTED);
         companionship.setFont(Cabin.font(Font.PLAIN,12f));
         companionship.setBorder(new EmptyBorder(3,0,0,0));
@@ -76,10 +111,17 @@ final class PetMenu extends JPopupMenu {
         add(status);
 
         add(Box.createVerticalStrut(5));
+        int petCount=pet.ownedPets().size();
+        add(item("我的宠物 ("+petCount+"/"+PetRoster.MAX_PETS+") · 换班与预览",pet::openRoster));
         PetNetwork net=pet.services.network;
         if(net!=null){
             int version=net.updates.version(PetUpdates.Kind.APP);
             if(version>net.updates.active)add(item("升级到版本 "+version,pet::applyUpdate));
+        }
+        CloudService cloud=pet.services.cloud;
+        if(cloud!=null&&cloud.pendingUpdate()!=null){
+            var pushed=cloud.pendingUpdate();
+            add(item("云端推送新版本 "+pushed.label()+" · 查看…",pet::openCloudSettings));
         }
         // Letters, mailbox and neighbours live together so the top level stays short.
         JMenu games=new JMenu("娱乐");
@@ -97,6 +139,9 @@ final class PetMenu extends JPopupMenu {
             social.add(divider());
             social.add(item(net.visible?"关闭局域网串门":"开启局域网串门",net::toggle));
         }
+        if(cloud!=null){
+            social.add(item("云端联机设置（"+cloud.state().label+"）…",pet::openCloudSettings));
+        }
         add(social);
         JMenu clipMenu=pet.clipHistory.menu();
         styleSubmenu(clipMenu);
@@ -113,7 +158,6 @@ final class PetMenu extends JPopupMenu {
         }));
         settings.add(item(pet.weather.enabled?"关闭定位与天气":"开启定位与天气（IP 估算城市）",()->{pet.weather.toggle();pet.save();}));
         if(AutoStart.supported())settings.add(autoStartItem(pet));
-        settings.add(item("弃养并重新领养…",pet::readopt));
         settings.add(item("导出小狗迁移包",()->{pet.save();PetMigration.choose(pet.frame,false);}));
         if(hasHome)settings.add(item("修复小狗家的桌面快捷方式",pet::createHome));
         settings.add(divider());
@@ -128,6 +172,101 @@ final class PetMenu extends JPopupMenu {
         JMenuItem exit=item("下班退出",()->{pet.save();System.exit(0);});
         exit.setForeground(MUTED);
         add(exit);
+    }
+
+    @Override public void setVisible(boolean visible){
+        super.setVisible(visible);
+        if(roofScene){
+            if(visible){
+                makePopupTransparent();
+                if(roofTimer!=null)roofTimer.start();
+            }else if(roofTimer!=null){
+                roofTimer.stop();
+            }
+        }
+    }
+
+    private static boolean supportsTranslucency(Pup pet){
+        try{
+            GraphicsDevice dev=pet.frame!=null&&pet.frame.getGraphicsConfiguration()!=null
+                    ?pet.frame.getGraphicsConfiguration().getDevice()
+                    :GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice();
+            return dev.isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSLUCENT);
+        }catch(RuntimeException|Error unavailable){
+            return false;
+        }
+    }
+
+    private void makePopupTransparent(){
+        Window w=SwingUtilities.getWindowAncestor(this);
+        if(w==null||w==owner.frame)return;
+        try{
+            w.setBackground(new Color(0,0,0,0));
+            if(w instanceof RootPaneContainer rpc){
+                rpc.getRootPane().setOpaque(false);
+                rpc.getRootPane().setDoubleBuffered(false);
+                rpc.getRootPane().putClientProperty("Window.shadow",Boolean.FALSE);
+                if(rpc.getContentPane() instanceof JComponent cp){
+                    cp.setOpaque(false);
+                    cp.setDoubleBuffered(false);
+                }
+            }
+            if(getParent() instanceof JComponent p){
+                p.setOpaque(false);
+                p.setDoubleBuffered(false);
+            }
+            w.repaint();
+        }catch(UnsupportedOperationException|IllegalComponentStateException ignored){}
+    }
+
+    @Override protected void paintComponent(Graphics graphics){
+        if(!roofScene){
+            super.paintComponent(graphics);
+            return;
+        }
+        int w=getWidth(), h=getHeight();
+        if(w<=0||h<=0)return;
+        Rectangle clip=graphics.getClipBounds();
+        // Paint the opaque menu body below the roof band when needed
+        if(clip==null||clip.y+clip.height>ROOF_BAND){
+            Graphics2D body=(Graphics2D)graphics.create();
+            body.setColor(menuPaper);
+            body.fillRect(0,ROOF_BAND,w,Math.max(0,h-ROOF_BAND));
+            body.setColor(Christmas.CRIMSON_DARK);
+            body.setStroke(new BasicStroke(2f));
+            body.drawLine(1,ROOF_BAND,1,h-1);
+            body.drawLine(w-1,ROOF_BAND,w-1,h-1);
+            body.drawLine(1,h-1,w-1,h-1);
+            body.dispose();
+        }
+        // Render the transparent roof band into an offscreen ARGB_PRE buffer and blit atomically with Src
+        if(clip==null||clip.y<ROOF_BAND){
+            AffineTransform tx=((Graphics2D)graphics).getTransform();
+            double sx=Math.max(1.0,tx.getScaleX()), sy=Math.max(1.0,tx.getScaleY());
+            int bw=Math.max(1,(int)Math.ceil(w*sx)), bh=Math.max(1,(int)Math.ceil(ROOF_BAND*sy));
+            if(roofBuffer==null||roofBuffer.getWidth()!=bw||roofBuffer.getHeight()!=bh){
+                roofBuffer=new BufferedImage(bw,bh,BufferedImage.TYPE_INT_ARGB_PRE);
+            }
+            Graphics2D off=roofBuffer.createGraphics();
+            off.setComposite(AlphaComposite.Clear);
+            off.fillRect(0,0,bw,bh);
+            off.setComposite(AlphaComposite.SrcOver);
+            off.scale(sx,sy);
+            off.setColor(menuPaper);
+            off.fillRect(0,ROOF_HEIGHT,w,ROOF_BAND-ROOF_HEIGHT);
+            off.setColor(Christmas.CRIMSON_DARK);
+            off.setStroke(new BasicStroke(2f));
+            off.drawLine(1,ROOF_HEIGHT+1,w-1,ROOF_HEIGHT+1);
+            off.drawLine(1,ROOF_HEIGHT+1,1,ROOF_BAND);
+            off.drawLine(w-1,ROOF_HEIGHT+1,w-1,ROOF_BAND);
+            Christmas.paintMenuRoofOverlay(off,w,ROOF_HEIGHT,System.nanoTime()/1e9);
+            off.dispose();
+
+            Graphics2D out=(Graphics2D)graphics.create();
+            out.setComposite(AlphaComposite.Src);
+            out.drawImage(roofBuffer,0,0,w,ROOF_BAND,null);
+            out.dispose();
+        }
     }
 
     private static JComponent divider(){

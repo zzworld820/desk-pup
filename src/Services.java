@@ -10,14 +10,16 @@ class Services {
     final Gson json=new Gson();
     PetNetwork network;
     Mailbox mailbox;
+    CloudService cloud;
     boolean thinking;
     String ai="本地性格";
 
     Services(Pup p){this.p=p;
         try{mailbox=new Mailbox(Pup.home);}catch(java.io.IOException e){System.err.println("信箱初始化失败 "+e);}
         try{network=new PetNetwork(p,mailbox);}catch(java.io.IOException e){System.err.println("局域网初始化失败 "+e);}
+        cloud=new CloudService(p);
     }
-    Map<String,Object> status(){Map<String,Object> s=new LinkedHashMap<>(p.snapshot());s.put("version",Pup.VERSION);s.put("ai",ai);if(network!=null){s.put("nearby",network.nearby.size());s.put("lan",network.visible);s.put("network",network.status);s.put("appVersion",network.updates.active);s.put("availableApp",network.updates.version(PetUpdates.Kind.APP));s.put("styleVersion",network.updates.version(PetUpdates.Kind.STYLE));}return s;}
+    Map<String,Object> status(){Map<String,Object> s=new LinkedHashMap<>(p.snapshot());s.put("version",Pup.VERSION);s.put("ai",ai);if(network!=null){s.put("nearby",network.nearby.size());s.put("lan",network.visible);s.put("network",network.status);s.put("appVersion",network.updates.active);s.put("availableApp",network.updates.version(PetUpdates.Kind.APP));s.put("styleVersion",network.updates.version(PetUpdates.Kind.STYLE));}if(cloud!=null){s.put("cloudEnabled",cloud.enabled());s.put("cloudState",cloud.state().label);}return s;}
     void startDebug(){
         String port=System.getProperty("desk.debug.port");
         if(port==null)return;

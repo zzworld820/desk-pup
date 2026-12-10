@@ -13,6 +13,9 @@ class Adoption extends JPanel {
     final JTextField name=new JTextField();
     Dog dog;
     Adoption(List<Properties> packs,BiConsumer<Properties,String> submit){
+        this(packs,"领养流浪宠物",0,submit);
+    }
+    Adoption(List<Properties> packs,String headingTitle,int initialIndex,BiConsumer<Properties,String> submit){
         boolean christmas=Cabin.isChristmas();
         Color bgPaper=Cabin.paper(), accent=Cabin.accent();
         setBackground(bgPaper);
@@ -29,7 +32,7 @@ class Adoption extends JPanel {
         choices.setFixedCellWidth(114);
         choices.setFixedCellHeight(86);
         choices.setBackground(bgPaper);
-        choices.getAccessibleContext().setAccessibleName("选择流浪宠物");
+        choices.getAccessibleContext().setAccessibleName(headingTitle);
         choices.setCellRenderer(new DefaultListCellRenderer(){
             @Override public Component getListCellRendererComponent(JList<?> list,Object value,int index,
                                                                     boolean selected,boolean focused){
@@ -45,8 +48,8 @@ class Adoption extends JPanel {
                 return this;
             }
         });
-        choices.setSelectedIndex(0);
-        JLabel title=new JLabel("领养流浪宠物");
+        choices.setSelectedIndex(Math.max(0,Math.min(initialIndex,packs.size()-1)));
+        JLabel title=new JLabel(headingTitle);
         title.setForeground(christmas?Christmas.CRIMSON_DARK:ink);
         title.setFont(Cabin.font(Font.BOLD,26f));
         JComponent titleRow=title;

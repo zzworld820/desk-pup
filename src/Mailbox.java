@@ -6,9 +6,10 @@ import java.util.*;
 
 final class Mailbox {
     enum State {
-        WAITING("待发送"), DELIVERED("已送达"), RECEIVED("已收到"), LOCAL("本地保存，未寄出");
+        WAITING("待发送"), CLOUD_QUEUED("云端暂存"), DELIVERED("已送达"), RECEIVED("已收到"), LOCAL("本地保存，未寄出");
         final String label;
         State(String label){this.label=label;}
+        boolean cancellable(){return this==WAITING||this==CLOUD_QUEUED;}
     }
     record Entry(PetMail.Letter letter,State state,long changedAt) {}
 
@@ -46,7 +47,7 @@ final class Mailbox {
                 var entry=json.fromJson(Files.readString(path),Entry.class);
                 if(entry==null || entry.letter()==null || !entry.letter().valid())continue;
                 var letter=entry.letter();
-                if(sent && (entry.state()==State.WAITING||entry.state()==State.DELIVERED))outgoing.put(letter.id(),entry);
+                if(sent && (entry.state()==State.WAITING||entry.state()==State.CLOUD_QUEUED||entry.state()==State.DELIVERED))outgoing.put(letter.id(),entry);
                 if(!sent && entry.state()==State.RECEIVED)incoming.put(incomingKey(letter),entry);
             }catch(IOException|RuntimeException invalid){
                 System.err.println("无法读取邮件 "+path.getFileName());
@@ -66,11 +67,36 @@ final class Mailbox {
         saveOutgoing(letter,State.WAITING);
     }
 
-    synchronized void delivered(PetMail.Letter letter) throws IOException {
+    synchronized void markCloudQueued(PetMail.Letter letter) throws IOException {
         Entry entry=outgoing.get(letter.id());
         if(entry!=null && entry.state()==State.WAITING && entry.letter().equals(letter)){
+            saveOutgoing(letter,State.CLOUD_QUEUED);
+        }
+    }
+
+    synchronized void delivered(PetMail.Letter letter) throws IOException {
+        Entry entry=outgoing.get(letter.id());
+        if(entry!=null && (entry.state()==State.WAITING||entry.state()==State.CLOUD_QUEUED) && entry.letter().equals(letter)){
             saveOutgoing(letter,State.DELIVERED);
         }
+    }
+
+    synchronized boolean deliveredById(UUID letterId) throws IOException {
+        Entry entry=outgoing.get(letterId);
+        if(entry!=null && (entry.state()==State.WAITING||entry.state()==State.CLOUD_QUEUED)){
+            saveOutgoing(entry.letter(),State.DELIVERED);
+            return true;
+        }
+        return false;
+    }
+
+    synchronized boolean cancelOutgoing(UUID letterId) throws IOException {
+        Entry entry=outgoing.get(letterId);
+        if(entry==null || !entry.state().cancellable())return false;
+        Files.deleteIfExists(outbox.resolve(letterId+".json"));
+        outgoing.remove(letterId);
+        revision++;
+        return true;
     }
 
     private void saveOutgoing(PetMail.Letter letter,State state) throws IOException {
@@ -101,7 +127,17 @@ final class Mailbox {
     }
 
     synchronized List<PetMail.Letter> pending(){
-        return outgoing.values().stream().filter(e->e.state()==State.WAITING).map(Entry::letter).toList();
+        return outgoing.values().stream()
+                .filter(e->e.state()==State.WAITING)
+                .sorted(Comparator.comparingLong(e->e.letter().timestamp(e.changedAt())))
+                .map(Entry::letter).toList();
+    }
+
+    synchronized List<Entry> cloudQueued(){
+        return outgoing.values().stream()
+                .filter(e->e.state()==State.CLOUD_QUEUED)
+                .sorted(Comparator.comparingLong(e->e.letter().timestamp(e.changedAt())))
+                .toList();
     }
 
     synchronized long revision(){return revision;}

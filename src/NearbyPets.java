@@ -32,10 +32,27 @@ final class NearbyPets {
         hidden.addActionListener(e->{pet.data.setProperty("friendHidden",String.valueOf(hidden.isSelected()));pet.save();net.announce();});
         JCheckBox strangers=new JCheckBox("接收陌生来信",Boolean.parseBoolean(pet.data.getProperty("strangerMail","true")));
         strangers.addActionListener(e->{pet.data.setProperty("strangerMail",String.valueOf(strangers.isSelected()));pet.save();});
-        JPanel account=new JPanel(new FlowLayout(FlowLayout.LEFT,8,2));
-        JLabel me=new JLabel(pet.title);
+        JPanel account=new JPanel(new BorderLayout(10,0));
+        account.setOpaque(false);
+        JLabel selfThumb=new JLabel();
+        JLabel me=new JLabel();
         me.setFont(Cabin.font(Font.BOLD,14f));
-        account.add(me);account.add(edit);account.add(hidden);account.add(strangers);
+        JLabel meMeta=new JLabel();
+        meMeta.setFont(Cabin.font(Font.PLAIN,11.5f));
+        meMeta.setForeground(Cabin.MUTED);
+        JPanel meText=new JPanel(new GridLayout(2,1,0,1));
+        meText.setOpaque(false);
+        meText.add(me);meText.add(meMeta);
+        JPanel meLeft=new JPanel(new FlowLayout(FlowLayout.LEFT,8,2));
+        meLeft.setOpaque(false);
+        meLeft.add(selfThumb);meLeft.add(meText);
+        JButton switchPet=new JButton("换班/预览");
+        switchPet.addActionListener(e->pet.openRoster());
+        JPanel meRight=new JPanel(new FlowLayout(FlowLayout.RIGHT,6,2));
+        meRight.setOpaque(false);
+        meRight.add(switchPet);meRight.add(edit);meRight.add(hidden);meRight.add(strangers);
+        account.add(meLeft,BorderLayout.WEST);
+        account.add(meRight,BorderLayout.EAST);
         JTextField query=new JTextField(22);
         JButton search=new JButton("查找");
         JPanel top=new JPanel(new BorderLayout(6,4));
@@ -54,25 +71,46 @@ final class NearbyPets {
             var style=new Properties();
             style.setProperty("coat",p.coat());style.setProperty("cream",p.cream());style.setProperty("art",p.art());
             var img=new BufferedImage(60,54,BufferedImage.TYPE_INT_ARGB);
-            Graphics2D g=img.createGraphics();g.scale(.36,.36);new Dog(style).draw(g,Action.GUARD,0,0);g.dispose();
+            Graphics2D g=img.createGraphics();g.scale(.36,.36);new Dog(style).draw(g,Action.GUARD,0,0,null,null,Cabin.theme());g.dispose();
             return new ImageIcon(img);});
             JPanel row=new JPanel(new BorderLayout(10,0));
             row.add(new JLabel(icon),BorderLayout.WEST);
             var contact=social.lookup(p.id());
             boolean openAccess=contact!=null&&contact.open();
-            boolean online=net.nearby.containsKey(p.id());
-            String titleText=p.name()+(openAccess?" · 已单独开放":"")+"   ·   "+(online?"在线":"离线");
+            CloudService cloud=pet.services.cloud;
+            CloudClient.Channel channel=cloud!=null?cloud.channelFor(p.id())
+                    :(net.nearby.containsKey(p.id())?CloudClient.Channel.LAN:CloudClient.Channel.NONE);
+            String titleText=p.name()+(openAccess?" · 已单独开放":"");
             String sig=net.signatures.getOrDefault(p.id(),pet.data.getProperty("signature."+p.id(),"")).strip();
+            if(sig.isEmpty()&&cloud!=null){
+                var cc=cloud.card(p.id());
+                if(cc!=null&&cc.signature()!=null&&!cc.signature().isBlank())sig=cc.signature().strip();
+            }
             if(sig.isEmpty())sig="暂无个性签名";
             JPanel textCol=new JPanel(new GridLayout(2,1,0,3));
             textCol.setOpaque(false);
+            JPanel titleLine=new JPanel(new FlowLayout(FlowLayout.LEFT,6,0));
+            titleLine.setOpaque(false);
             JLabel primary=new JLabel(titleText);
             primary.setFont(Cabin.font(Font.BOLD,14f));
             primary.setForeground(selected?Color.WHITE:Cabin.INK);
+            JLabel channelBadge=new JLabel(channel.label);
+            channelBadge.setFont(Cabin.font(Font.BOLD,10.5f));
+            channelBadge.setOpaque(true);
+            channelBadge.setBorder(BorderFactory.createEmptyBorder(1,6,1,6));
+            channelBadge.setForeground(Color.WHITE);
+            channelBadge.setBackground(switch(channel){
+                case BOTH -> Christmas.PINE;
+                case LAN -> new Color(142,102,64);
+                case CLOUD -> new Color(56,114,158);
+                case NONE -> new Color(156,146,134);
+            });
+            titleLine.add(primary);
+            titleLine.add(channelBadge);
             JLabel secondary=new JLabel(sig);
             secondary.setFont(Cabin.font(Font.PLAIN,12f));
             secondary.setForeground(selected?Cabin.PAPER:Cabin.MUTED);
-            textCol.add(primary);
+            textCol.add(titleLine);
             textCol.add(secondary);
             row.add(textCol,BorderLayout.CENTER);
             var buttons=new JPanel(new BorderLayout(4,0));buttons.setOpaque(false);
@@ -98,11 +136,11 @@ final class NearbyPets {
         JLabel status=new JLabel();
         status.setForeground(Cabin.MUTED);
         JPanel footer=new JPanel(new BorderLayout(8,0));
-        JButton copy=new JButton("复制我的 ID");
+        JButton copy=new JButton("复制账号 ID");
         copy.addActionListener(e->{
             java.awt.Toolkit.getDefaultToolkit().getSystemClipboard()
                     .setContents(new java.awt.datatransfer.StringSelection(pet.uid),null);
-            status.setText("已复制你的宠物 ID 到剪贴板");
+            status.setText("已复制你的账号 ID 到剪贴板");
         });
 
         java.util.function.Consumer<PetNetwork.Profile> primary=card->{
@@ -156,9 +194,40 @@ final class NearbyPets {
             status.setText("已复制本机 IP："+value+"（发给同事用「IP 敲门」连接）");
         });
 
+        JButton cloudAddBtn=new JButton("云端加好友");
+        cloudAddBtn.addActionListener(e->{
+            CloudService cloud=pet.services.cloud;
+            if(cloud==null||!cloud.enabled()){
+                if(Cabin.confirm(view,"未开启云端联机","云端加好友需要先开启云端联机（默认关闭）。现在打开云端联机设置吗？")){
+                    pet.openCloudSettings();
+                }
+                return;
+            }
+            String input=Cabin.prompt(view,"云端加好友","输入对方的完整账号 ID，通过中央服务器发送好友申请：","");
+            if(input==null||input.isBlank())return;
+            try{
+                UUID target=UUID.fromString(input.strip());
+                PetNetwork.background("pet-cloud-add-friend",()->{
+                    try{
+                        var card=cloud.addFriendByCloud(target);
+                        SwingUtilities.invokeLater(()->status.setText("已通过云端向「"+card.petName()+"」发送好友申请"));
+                    }catch(Exception err){
+                        SwingUtilities.invokeLater(()->status.setText("云端加好友失败："+err.getMessage()));
+                    }
+                });
+            }catch(IllegalArgumentException invalid){
+                status.setText("账号 ID 格式无效，请输入完整 UUID");
+            }
+        });
+
+        JButton cloudBtn=new JButton("云端联机…");
+        cloudBtn.addActionListener(e->pet.openCloudSettings());
+
         JPanel actions=new JPanel(new FlowLayout(FlowLayout.LEFT,6,0));
         actions.add(knockBtn);
+        actions.add(cloudAddBtn);
         actions.add(copyIp);
+        actions.add(cloudBtn);
         JButton connection=new JButton("本机连接状态");actions.add(connection);
         connection.addActionListener(e->{
             long seen=net.lastPeerSeen;
@@ -178,20 +247,57 @@ final class NearbyPets {
         lower.add(footer,BorderLayout.SOUTH);
         body.add(lower,BorderLayout.SOUTH);
 
-        record DisplayState(String name,Look look,String signature,boolean online,boolean open,String action){}
+        record DisplayState(String name,Look look,String signature,CloudClient.Channel channel,boolean open,String action){}
         Map<UUID,DisplayState> previous=new HashMap<>();
+        Look[] lastSelfLook={null};
+        Runnable refreshSelf=()->{
+            String art=pet.pack.getProperty("art","classic"),coat=pet.pack.getProperty("coat","#E6A154"),cream=pet.pack.getProperty("cream","#FFF1D5");
+            Look cur=new Look(art,coat,cream);
+            if(!cur.equals(lastSelfLook[0])){
+                lastSelfLook[0]=cur;
+                var style=new Properties();
+                style.setProperty("coat",cur.coat());style.setProperty("cream",cur.cream());style.setProperty("art",cur.art());
+                var img=new BufferedImage(46,42,BufferedImage.TYPE_INT_ARGB);
+                Graphics2D g=img.createGraphics();g.scale(.28,.28);new Dog(style).draw(g,Action.GUARD,0,0,null,null,Cabin.theme());g.dispose();
+                selfThumb.setIcon(new ImageIcon(img));
+            }
+            me.setText(pet.title+"（当前值班）");
+            String mySig=pet.data.getProperty("signature","").strip();
+            if(mySig.isEmpty())mySig="暂无签名";
+            else if(mySig.length()>22)mySig=mySig.substring(0,22)+"…";
+            String shortId=pet.uid!=null&&pet.uid.length()>8?pet.uid.substring(0,8):String.valueOf(pet.uid);
+            meMeta.setText("账号 "+shortId+" · "+mySig);
+            meMeta.setToolTipText("账号 ID："+pet.uid+"  签名："+pet.data.getProperty("signature",""));
+        };
         Runnable refresh=()->{
+            refreshSelf.run();
+            CloudService cloud=pet.services.cloud;
+            cloudBtn.setText("云端："+(cloud==null?"已关闭":cloud.state().label));
             String term=query.getText().strip().toLowerCase(Locale.ROOT);
             var selected=list.getSelectedValue();
-            var ordered=
-            (switch(tab.getSelectedIndex()){case 0->net.nearby.values();case 1->social.contacts().values();default->social.book.values().stream().filter(c->c.relation().equals(tab.getSelectedIndex()==2?"incoming":"blocked")).map(LanDirectory.Contact::card).toList();}).stream().filter(p->p.name().toLowerCase(Locale.ROOT).contains(term)||p.id().toString().equals(term))
+            Collection<PetNetwork.Profile> source;
+            if(tab.getSelectedIndex()==0){
+                Map<UUID,PetNetwork.Profile> merged=new LinkedHashMap<>(net.nearby);
+                if(cloud!=null&&cloud.enabled()){
+                    for(var cc:cloud.directoryCards()){
+                        if(!social.blocked(cc.accountId()))merged.putIfAbsent(cc.accountId(),cc.toProfile());
+                    }
+                }
+                source=merged.values();
+            }else if(tab.getSelectedIndex()==1){
+                source=social.contacts().values();
+            }else{
+                source=social.book.values().stream().filter(c->c.relation().equals(tab.getSelectedIndex()==2?"incoming":"blocked")).map(LanDirectory.Contact::card).toList();
+            }
+            var ordered=source.stream().filter(p->p.name().toLowerCase(Locale.ROOT).contains(term)||p.id().toString().equals(term))
                 .sorted(Comparator.comparing(PetNetwork.Profile::name).thenComparing(PetNetwork.Profile::id)).toList();
             boolean reorder=model.size()!=ordered.size();
             for(int i=0;!reorder&&i<ordered.size();i++)reorder=!model.get(i).id().equals(ordered.get(i).id());
             if(reorder){model.clear();previous.clear();}
             for(int i=0;i<ordered.size();i++){
                 var card=ordered.get(i);var id=card.id();var c=social.lookup(id);
-                var state=new DisplayState(card.name(),new Look(card.art(),card.coat(),card.cream()),net.signatures.getOrDefault(id,pet.data.getProperty("signature."+id,"")),net.nearby.containsKey(id),c!=null&&c.open(),action(social,id));
+                CloudClient.Channel ch=cloud!=null?cloud.channelFor(id):(net.nearby.containsKey(id)?CloudClient.Channel.LAN:CloudClient.Channel.NONE);
+                var state=new DisplayState(card.name(),new Look(card.art(),card.coat(),card.cream()),net.signatures.getOrDefault(id,pet.data.getProperty("signature."+id,"")),ch,c!=null&&c.open(),action(social,id));
                 boolean changed=!state.equals(previous.put(id,state));
                 if(reorder)model.addElement(card);else if(changed)model.set(i,card);
             }
@@ -210,8 +316,8 @@ final class NearbyPets {
         view.setContentPane(Cabin.frame("林间通讯录",body));
         Runnable section=()->{for(int i=0;i<sections.length;i++){boolean active=i==tab.getSelectedIndex();sections[i].setBackground(active?Cabin.MOSS:Cabin.LINEN);sections[i].setForeground(active?Color.WHITE:Cabin.INK);}refresh.run();};
         tab.addActionListener(e->section.run());section.run();
-        view.setMinimumSize(new Dimension(620,480));
-        view.setSize(760,590);
+        view.setMinimumSize(new Dimension(700,480));
+        view.setSize(800,590);
         view.setLocationRelativeTo(pet.frame);
         find.run();timer.start();view.setVisible(true);
     }

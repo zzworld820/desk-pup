@@ -11,6 +11,7 @@ final class MailDirectory extends JDialog {
     private final JLabel status=new JLabel();
     private final JTextArea reading=new JTextArea();
     private final JButton reply=new JButton("给这只小狗写信");
+    private final JButton cancelSend=new JButton("删除未发信");
     private final List<Folder> folders;
     private final javax.swing.Timer refresh=new javax.swing.Timer(800,e->update());
     private long revision=-1;
@@ -20,7 +21,7 @@ final class MailDirectory extends JDialog {
         this.pet=pet;
         mailbox=pet.services.mailbox;
         folders=List.of(
-            new Folder("发件箱",state->state==Mailbox.State.WAITING||state==Mailbox.State.DELIVERED),
+            new Folder("发件箱",state->state==Mailbox.State.WAITING||state==Mailbox.State.CLOUD_QUEUED||state==Mailbox.State.DELIVERED),
             new Folder("收件箱",state->state==Mailbox.State.RECEIVED),
             new Folder("本地信件",state->state==Mailbox.State.LOCAL));
         folders.forEach(folder->tabs.addTab(folder.name,new JScrollPane(folder.list)));
@@ -45,12 +46,28 @@ final class MailDirectory extends JDialog {
         JPanel panel=new JPanel(new BorderLayout(0,8));
         panel.setBorder(BorderFactory.createEmptyBorder(12,12,12,12));
         panel.setBackground(Cabin.PAPER);
-        JPanel tools=new JPanel(new FlowLayout(FlowLayout.LEFT,0,0));
+        JPanel tools=new JPanel(new FlowLayout(FlowLayout.LEFT,8,0));
         reply.addActionListener(e->{var entry=folders.get(tabs.getSelectedIndex()).list.getSelectedValue();if(entry==null)return;
             var letter=entry.letter();var id=entry.state()==Mailbox.State.RECEIVED?letter.sender():letter.recipient();
             if(id!=null){pet.writeLetter();pet.letterDesk.address(id);}
         });
+        cancelSend.addActionListener(e->{
+            var entry=folders.get(tabs.getSelectedIndex()).list.getSelectedValue();
+            if(entry==null||!entry.state().cancellable())return;
+            if(!Cabin.confirm(this,"删除未发出的信","确定删除这封尚未送达的信件吗？删除后将不再继续投递。"))return;
+            try{
+                boolean wasCloud=entry.state()==Mailbox.State.CLOUD_QUEUED;
+                if(mailbox.cancelOutgoing(entry.letter().id())){
+                    if(wasCloud&&pet.services.cloud!=null)pet.services.cloud.cancelCloudLetter(entry.letter().id());
+                    update();
+                    status.setText("已删除未发出的信件。");
+                }
+            }catch(java.io.IOException err){
+                status.setText("删除失败："+err.getMessage());
+            }
+        });
         tools.add(reply);
+        tools.add(cancelSend);
         panel.add(tools,BorderLayout.NORTH);
         panel.add(split,BorderLayout.CENTER);
         panel.add(status,BorderLayout.SOUTH);
@@ -104,24 +121,40 @@ final class MailDirectory extends JDialog {
         if(entry==null){
             if(!reading.getText().isEmpty())reading.setText("");
             reply.setEnabled(false);
+            cancelSend.setEnabled(false);
             status.setText("这个目录还没有信件。");
             return;
         }
         var letter=entry.letter();
-        String body=letter.date()+"\n收信人  "+letter.to()+"\n落款  "+letter.from()+"\n\n"+letter.body();
+        long ts=letter.timestamp(entry.changedAt());
+        String fullTime=PetMail.Letter.formatFull(ts);
+        String timeLine=fullTime.isEmpty()?letter.date():letter.date()+"  （"+fullTime+"）";
+        String body=timeLine+"\n收信人  "+letter.to()+"\n落款  "+letter.from()+"\n\n"+letter.body();
         if(!reading.getText().equals(body)){reading.setText(body);reading.setCaretPosition(0);}
         var peer=entry.state()==Mailbox.State.RECEIVED?letter.sender():letter.recipient();
         reply.setEnabled(peer!=null);
+        cancelSend.setEnabled(entry.state().cancellable());
         var net=pet.services.network;
-        String presence=peer!=null&&net!=null&&net.social!=null&&net.social.friend(peer)?(net.nearby.containsKey(peer)?" · 好友在线":" · 好友离线"):"";
-        status.setText((entry.state()==Mailbox.State.WAITING?waitingLabel():entry.state().label)+presence);
+        var cloud=pet.services.cloud;
+        String presence="";
+        if(peer!=null&&net!=null&&net.social!=null&&net.social.friend(peer)){
+            CloudClient.Channel ch=cloud!=null?cloud.channelFor(peer):(net.nearby.containsKey(peer)?CloudClient.Channel.LAN:CloudClient.Channel.NONE);
+            presence=" · 通道："+ch.label;
+        }
+        String stateText=switch(entry.state()){
+            case WAITING -> waitingLabel();
+            case CLOUD_QUEUED -> "云端暂存 · 对方上线签收后服务器会自动删除密文";
+            default -> entry.state().label;
+        };
+        status.setText(stateText+presence);
     }
 
     private String waitingLabel(){
         PetNetwork network=pet.services.network;
-        if(network==null||network.mail==null)return "未寄出 · 局域网邮件暂不可用";
-
-        return "未寄出 · 等待双方在线并收到回执";
+        CloudService cloud=pet.services.cloud;
+        if(network==null||network.mail==null)return "未寄出 · 邮件服务暂不可用";
+        if(cloud!=null&&cloud.enabled())return "未寄出 · 将按时间戳优先局域网、再走云端轮询投递";
+        return "未寄出 · 本地暂存，等待对方局域网在线后自动投递（可删除）";
     }
 
     private final class Folder {
@@ -139,7 +172,9 @@ final class MailDirectory extends JDialog {
                 JPanel card=new JPanel(new GridLayout(2,1,0,3));
                 card.setBackground(selected?Cabin.MOSS:new Color(243,231,203));
                 JLabel who=new JLabel(partner);who.setFont(Cabin.font(Font.BOLD,15f));
-                JLabel date=new JLabel(entry.state().label+"   ·   "+entry.letter().date());
+                String shortTime=PetMail.Letter.formatShort(entry.letter().timestamp(entry.changedAt()));
+                String stamp=shortTime.isEmpty()?entry.letter().date():shortTime;
+                JLabel date=new JLabel(entry.state().label+"   ·   "+stamp);
                 date.setFont(Cabin.font(Font.PLAIN,12f));
                 who.setForeground(selected?Color.WHITE:Cabin.INK);
                 date.setForeground(selected?Cabin.PAPER:Cabin.MUTED);

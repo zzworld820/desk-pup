@@ -28,6 +28,7 @@ public class Pup {
     private PlayMoments moments;
     private final DogDrag drag=new DogDrag();
     private final DayTransition dayTransition=new DayTransition();
+    final ShiftChange shiftChange=new ShiftChange();
     private SantaSleigh sleigh;
     private FestivalTheme festival=FestivalTheme.NONE;
     private final PetHome petHome=new PetHome(home);
@@ -38,7 +39,7 @@ public class Pup {
     private int nextHomeReminder=180;
     final Weather weather=new Weather();
     final WorkdayRhythm rhythm=new WorkdayRhythm();
-    String title,uid; long touched=System.currentTimeMillis();
+    String title,uid,activePetId; long touched=System.currentTimeMillis();
     final Properties data=new Properties();
     private final Map<String,String> lastLines=new HashMap<>();
     private Action nextMealPose;
@@ -50,6 +51,8 @@ public class Pup {
     Services services;
     LetterDesk letterDesk;
     private MailDirectory mailDirectory;
+    private PetRosterDialog rosterDialog;
+    private CloudSettingsDialog cloudDialog;
     private Boolean windowHasSpeech;
     private DesktopEdges.Side windowBarSide;
     private boolean opaqueDesktop;
@@ -99,8 +102,11 @@ public class Pup {
         if(Files.exists(save)){LifeStore.read(save,data);
             data.remove("christmas");
             initializeCompanionship(LocalDate.now());
-            pack=packs.stream().filter(p->p.getProperty("id").equals(data.getProperty("id"))).findFirst().orElse(builtin);
-            title=data.getProperty("name",pack.getProperty("name"));uid=data.getProperty("uuid",UUID.randomUUID().toString());food=num("food",75);energy=loadEnergy();mood=num("mood",75);affection=num("affection",0);minutes=num("minutes",0);data.putIfAbsent("lastMealMinute",""+minutes);if(Boolean.parseBoolean(data.getProperty("weatherEnabled")))weather.toggle();SoundEffects.setEnabled(Boolean.parseBoolean(data.getProperty("soundEnabled")));save();desktop();
+            PetRoster.PetRecord active=PetRoster.ensureActiveRecord(data,builtin.getProperty("id"),builtin.getProperty("name"),LocalDate.now());
+            PetRoster.applyToLiveProperties(data,active);
+            activePetId=active.petId;
+            pack=findPack(active.packId);
+            title=active.name;uid=data.getProperty("uuid",UUID.randomUUID().toString());food=active.food;energy=active.energy;mood=active.mood;affection=active.affection;minutes=active.minutes;data.putIfAbsent("lastMealMinute",""+minutes);if(Boolean.parseBoolean(data.getProperty("weatherEnabled")))weather.toggle();SoundEffects.setEnabled(Boolean.parseBoolean(data.getProperty("soundEnabled")));save();desktop();
         }else adopt();
     }
     String today(){return LocalDate.now().toString();}
@@ -171,12 +177,63 @@ public class Pup {
         return (int)Math.round(savedEnergy*(double)MAX_ENERGY/savedMax);
     }
     boolean save(){
-        for(var e:snapshot().entrySet())data.setProperty(e.getKey(),String.valueOf(e.getValue()));
-        data.setProperty("id",pack.getProperty("id"));
-        try{LifeStore.write(home,data);return true;}
-        catch(IOException e){System.err.println(e);say("存档写入失败，请检查目录权限。");return false;}
+        synchronized(data){
+            for(var e:snapshot().entrySet())data.setProperty(e.getKey(),String.valueOf(e.getValue()));
+            data.setProperty("id",pack.getProperty("id"));
+            syncActiveRecord();
+            try{LifeStore.write(home,data);return true;}
+            catch(IOException e){System.err.println(e);say("存档写入失败，请检查目录权限。");return false;}
+        }
     }
-    Map<String,Object> snapshot(){var state=new java.util.LinkedHashMap<String,Object>(Map.of("name",title,"food",food,"energy",energy,"mood",mood,"affection",affection,"minutes",minutes,"action",action.label,"last",last,"speech",speech));state.put("energyMax",MAX_ENERGY);state.put("inputScope",roaming==null?"初始化中":roaming.owner.coverage);state.put("lastDish",data.getProperty("lastDish","暂无"));state.put("ownerActivity",roaming==null?"观察中":roaming.owner.busy?"忙碌":roaming.owner.idle?"空闲":"平常");state.put("mealsToday",meals());state.put("weatherEnabled",weather.enabled);state.put("uuid",uid);state.put("hunger",Math.max(0,100-food));state.put("localTime",java.time.LocalTime.now().withNano(0).toString());state.put("weather",weather.current()?weather.city+" "+weather.condition+" "+weather.temperature+"°C":"暂无");return state;}
+    Properties findPack(String packId){
+        if(packs.isEmpty()){
+            try{packs.addAll(builtInDogs());}catch(IOException ignored){}
+        }
+        return packs.stream().filter(p->p.getProperty("id").equals(packId)).findFirst()
+                .orElse(packs.isEmpty()?pack:packs.get(0));
+    }
+    void syncActiveRecord(){
+        if(pack==null)return;
+        synchronized(data){
+            if(activePetId==null||activePetId.isBlank()){
+                PetRoster.PetRecord rec=PetRoster.ensureActiveRecord(data,pack.getProperty("id"),
+                        title==null?pack.getProperty("name"):title,LocalDate.now());
+                activePetId=rec.petId;
+            }
+            PetRoster.PetRecord existing=PetRoster.find(data,activePetId);
+            long adoptedAt=existing!=null&&existing.adoptedAt>0?existing.adoptedAt:System.currentTimeMillis();
+            String start=data.getProperty(COMPANIONSHIP_START,
+                    existing!=null&&existing.companionshipStart!=null?existing.companionshipStart:today());
+            PetRoster.PetRecord updated=new PetRoster.PetRecord(
+                    activePetId,
+                    pack.getProperty("id"),
+                    title==null?pack.getProperty("name"):title,
+                    start,
+                    minutes,
+                    food,
+                    energy,
+                    mood,
+                    affection,
+                    data.getProperty("lastDish",""),
+                    data.getProperty("mealDay",""),
+                    num("mealCount",0),
+                    num("lastMealMinute",minutes),
+                    data.getProperty("forageDay",""),
+                    PetRoster.readMealMemory(data),
+                    adoptedAt,
+                    System.currentTimeMillis()
+            );
+            PetRoster.put(data,updated);
+            data.setProperty(PetRoster.ACTIVE_KEY,activePetId);
+        }
+    }
+    List<PetRoster.PetRecord> ownedPets(){
+        syncActiveRecord();
+        synchronized(data){
+            return PetRoster.loadAll(data);
+        }
+    }
+    Map<String,Object> snapshot(){var state=new java.util.LinkedHashMap<String,Object>(Map.of("name",title,"food",food,"energy",energy,"mood",mood,"affection",affection,"minutes",minutes,"action",action.label,"last",last,"speech",speech));state.put("energyMax",MAX_ENERGY);state.put("inputScope",roaming==null?"初始化中":roaming.owner.coverage);state.put("lastDish",data.getProperty("lastDish","暂无"));state.put("ownerActivity",roaming==null?"观察中":roaming.owner.busy?"忙碌":roaming.owner.idle?"空闲":"平常");state.put("mealsToday",meals());state.put("weatherEnabled",weather.enabled);state.put("uuid",uid);if(activePetId!=null)state.put("activePetId",activePetId);state.put("hunger",Math.max(0,100-food));state.put("localTime",java.time.LocalTime.now().withNano(0).toString());state.put("weather",weather.current()?weather.city+" "+weather.condition+" "+weather.temperature+"°C":"暂无");return state;}
     private static void setAppIcon(JFrame window){
         var icon=Pup.class.getResource("/desk-pup-icon.png");
         if(icon==null)return;
@@ -194,7 +251,10 @@ public class Pup {
         setAppIcon(f);
         Adoption view=new Adoption(packs,(choice,nickname)->{
             title=nickname;uid=UUID.randomUUID().toString();pack=choice;
-            data.setProperty(COMPANIONSHIP_START,today());
+            PetRoster.PetRecord first=PetRoster.createNew(choice.getProperty("id"),nickname,LocalDate.now());
+            activePetId=first.petId;
+            PetRoster.put(data,first);
+            PetRoster.applyToLiveProperties(data,first);
             save();f.dispose();desktop();
         });
         JButton restore=new JButton("从迁移包接回小狗");
@@ -204,72 +264,108 @@ public class Pup {
         f.setContentPane(adoption);f.getRootPane().setDefaultButton(view.adopt);
         f.pack();f.setMinimumSize(f.getSize());f.setLocationRelativeTo(null);f.setVisible(true);view.name.requestFocusInWindow();
     }
-    void readopt(){
-        if(!canReadopt())return;
-        JDialog dialog=new JDialog(frame,"重新领养宠物",Dialog.ModalityType.APPLICATION_MODAL);
-        Adoption view=new Adoption(packs,(choice,nickname)->{
-            if(!canReadopt())return;
-            if(!Cabin.confirm(dialog,"确认重新领养",
-                    "当前宠物将离开。新宠物的陪伴天数、亲密度和喂食记录会从头开始。通讯录、信件和剪贴板仍属于本机。确定领养吗？"))return;
-            if(!canReadopt())return;
-            try{
-                replacePet(choice,nickname);
-                dialog.dispose();
-            }catch(IOException error){
-                JOptionPane.showMessageDialog(dialog,"无法保存新宠物，请检查存档目录。");
-            }
-        });
-        JButton cancel=new JButton("继续陪伴当前宠物");
-        Cabin.styleButton(cancel);
-        cancel.addActionListener(e->dialog.dispose());
-        JPanel panel=new JPanel(new BorderLayout());
-        panel.add(view);panel.add(cancel,BorderLayout.SOUTH);
-        dialog.setContentPane(panel);dialog.getRootPane().setDefaultButton(view.adopt);
-        dialog.getRootPane().registerKeyboardAction(e->dialog.dispose(),KeyStroke.getKeyStroke("ESCAPE"),
-                JComponent.WHEN_IN_FOCUSED_WINDOW);
-        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-        dialog.pack();dialog.setLocationRelativeTo(frame);dialog.setVisible(true);
+    void openRoster(){
+        if(rosterDialog==null||!rosterDialog.isDisplayable()){
+            rosterDialog=new PetRosterDialog(this);
+            rosterDialog.setVisible(true);
+        }else{
+            rosterDialog.refreshView();
+            rosterDialog.toFront();
+        }
     }
 
-    private boolean canReadopt(){
-        if(!upgrading&&!(canvas.getTransferHandler() instanceof FileMeal foodDrop&&foodDrop.busy()))return true;
-        JOptionPane.showMessageDialog(frame,"请等当前喂食或升级完成后再领养。");
+    void openCloudSettings(){
+        if(cloudDialog==null||!cloudDialog.isDisplayable()){
+            cloudDialog=new CloudSettingsDialog(this);
+            cloudDialog.setVisible(true);
+        }else{
+            cloudDialog.refreshState();
+            cloudDialog.toFront();
+        }
+    }
+
+    boolean canSwitchPet(){
+        if(!upgrading&&!(canvas!=null&&canvas.getTransferHandler() instanceof FileMeal foodDrop&&foodDrop.busy()))return true;
+        JOptionPane.showMessageDialog(frame,"请等当前喂食或升级完成后再换班或领养。");
         return false;
     }
 
-    void replacePet(Properties choice,String nickname)throws IOException{
-        Dog newcomer=new Dog(choice);
-        synchronized(data){
-            Properties next=new Properties();
-            next.putAll(data);
-            next.keySet().removeIf(key->key.toString().startsWith("mealMemory."));
-            for(String key:List.of("mealDay","mealCount","forageDay","lastDish","signature"))next.remove(key);
-            next.setProperty("lastMealMinute","0");
-            next.setProperty(COMPANIONSHIP_START,today());
-            Map.of("name",nickname,"id",choice.getProperty("id"),"food","75","energy",""+MAX_ENERGY,
-                    "energyMax",""+MAX_ENERGY,"mood","75","affection","0","minutes","0",
-                    "action",Action.GUARD.label).forEach(next::setProperty);
-            next.setProperty("last",Action.GUARD.label);
-            next.setProperty("speech","");
-            next.setProperty("hunger","25");
-            next.setProperty("mealsToday","0");
-            LifeStore.write(home,next);
-            data.clear();data.putAll(next);
+    PetRoster.PetRecord adoptAdditionalPet(Properties choice,String nickname,boolean animate)throws IOException{
+        syncActiveRecord();
+        List<PetRoster.PetRecord> current=ownedPets();
+        if(current.size()>=PetRoster.MAX_PETS){
+            throw new IllegalStateException("目前最多可以养 "+PetRoster.MAX_PETS+" 只宠物。");
         }
-        pack=choice;title=nickname;dog=newcomer;
-        food=75;energy=MAX_ENERGY;mood=75;affection=0;minutes=0;
+        PetRoster.PetRecord newcomer=PetRoster.createNew(choice.getProperty("id"),nickname,LocalDate.now());
+        synchronized(data){
+            PetRoster.put(data,newcomer);
+        }
+        switchToPet(newcomer.petId,animate);
+        return newcomer;
+    }
+
+    void switchToPet(String targetPetId,boolean animate)throws IOException{
+        if(targetPetId==null||targetPetId.equals(activePetId))return;
+        syncActiveRecord();
+        PetRoster.PetRecord target;
+        synchronized(data){
+            target=PetRoster.find(data,targetPetId);
+            if(target==null)throw new IOException("找不到目标宠物档案");
+        }
+        Properties nextPack=findPack(target.packId);
+        Dog previousDog=dog;
+        Dog nextDog=new Dog(nextPack);
+        synchronized(data){
+            target.lastActiveAt=System.currentTimeMillis();
+            PetRoster.put(data,target);
+            PetRoster.applyToLiveProperties(data,target);
+            LifeStore.write(home,data);
+        }
+        activePetId=target.petId;
+        pack=nextPack;
+        title=target.name;
+        dog=nextDog;
+        food=target.food;
+        energy=target.energy;
+        mood=target.mood;
+        affection=target.affection;
+        minutes=target.minutes;
         lastLines.clear();
         if(roaming!=null)roaming.target=null;
         touched=System.currentTimeMillis();
-        act(Action.GUARD,"你好，以后请多关照！",4);
-        if(letterDesk!=null&&letterDesk.isDisplayable()){
-            letterDesk.dispatchEvent(new WindowEvent(letterDesk,WindowEvent.WINDOW_CLOSING));
+        if(animate&&previousDog!=null&&frame!=null){
+            action=Action.GUARD;
+            until=0;
+            shiftChange.start(this,previousDog,nextDog,title,System.nanoTime());
+        }else{
+            act(Action.GREET,title+" 上班打卡！接下来换我陪你~",4);
         }
         if(services!=null&&services.network!=null){
             services.network.updateAppearance();
             services.network.announce();
         }
         if(canvas!=null)canvas.repaint();
+    }
+
+    boolean renamePet(String targetPetId,String newName){
+        if(targetPetId==null||newName==null||newName.isBlank()||newName.length()>24)return false;
+        syncActiveRecord();
+        synchronized(data){
+            PetRoster.PetRecord rec=PetRoster.find(data,targetPetId);
+            if(rec==null)return false;
+            rec.name=newName;
+            PetRoster.put(data,rec);
+            if(targetPetId.equals(activePetId)){
+                title=newName;
+                data.setProperty("name",newName);
+            }
+        }
+        boolean ok=save();
+        if(ok&&targetPetId.equals(activePetId)&&services!=null&&services.network!=null){
+            services.network.updateAppearance();
+            services.network.announce();
+        }
+        return ok;
     }
 
     void writeLetter(){
@@ -582,7 +678,9 @@ public class Pup {
                 sleigh.step(this,now,false,false);
                 return;
             }
-            if(drag.active()){
+            if(shiftChange.active(now)){
+                shiftChange.step(this,now);
+            }else if(drag.active()){
                 Point destination=roaming.clamp(drag.destination());
                 frame.setLocation(roaming.clamp(drag.step(now,destination)));
             }else if(ballGame.active())ballGame.step(now);
@@ -599,6 +697,7 @@ public class Pup {
             tick();
         }).start();
         if(services.network!=null){refreshStyle();services.network.start();}
+        if(services.cloud!=null)services.cloud.start();
         services.startDebug();
     }
     int appliedStyleVersion;
@@ -716,10 +815,14 @@ public class Pup {
         if(action==Action.SUNBATHE)Sunlight.paint(g,elapsed);
         Graphics2D body=(Graphics2D)g.create();
         moments.positionBody(body,now);
-        dog.bellyRemaining=(until-System.currentTimeMillis())/1000.0;
-        dog.draw(body,action,elapsed,look,ballGame!=null&&ballGame.active()?ballGame.gazeTarget():moments.focus(),
-                Ambience.forWeather(weather),festival,drag.pose(now),ballGame==null?null:ballGame.accessory());
-        dayTransition.paint(body,now);
+        if(shiftChange.active(now)){
+            shiftChange.paint(body,now,elapsed,festival);
+        }else{
+            dog.bellyRemaining=(until-System.currentTimeMillis())/1000.0;
+            dog.draw(body,action,elapsed,look,ballGame!=null&&ballGame.active()?ballGame.gazeTarget():moments.focus(),
+                    Ambience.forWeather(weather),festival,drag.pose(now),ballGame==null?null:ballGame.accessory());
+            dayTransition.paint(body,now);
+        }
         body.dispose();
         moments.paint(g,now);
         g.dispose();
