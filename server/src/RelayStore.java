@@ -1646,8 +1646,12 @@ final class RelayStore implements AutoCloseable {
 
     private static String sanitizeArt(String art) {
         if (art == null) return "classic";
-        return switch (art.trim()) {
-            case "terrier", "classic", "chestnut", "sesame" -> art.trim();
+        String trimmed = art.trim();
+        if (trimmed.matches("petdex:[a-zA-Z0-9._-]{1,80}")) {
+            return trimmed;
+        }
+        return switch (trimmed) {
+            case "terrier", "classic", "chestnut", "sesame" -> trimmed;
             default -> "classic";
         };
     }

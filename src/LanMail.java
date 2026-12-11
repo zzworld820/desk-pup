@@ -123,7 +123,10 @@ final class LanMail implements PetMail {
                     ||!identity.equals(incoming.recipient())||!network.social.visibleTo(sender))return;
             remember(sender,peer);
             boolean fresh=mailbox.receive(incoming);
-            if(fresh)SwingUtilities.invokeLater(()->network.pet.say(I18n.t("有一封新邮件！")));
+            if(fresh){
+                String from=incoming.from()==null||incoming.from().isBlank()?I18n.t("好友"):incoming.from();
+                SwingUtilities.invokeLater(()->network.pet.say(from+I18n.t(" 给你寄来了一封信！")));
+            }
             byte[] reply=cipher.seal(peer.key(),context("receipt",sender,identity),
                     incoming.id().toString().getBytes(StandardCharsets.US_ASCII));
             writeFrame(new DataOutputStream(connection.getOutputStream()),reply);

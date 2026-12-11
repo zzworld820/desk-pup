@@ -19,6 +19,18 @@ final class NearbyPets {
         LanDirectory social=net.social;
         if(social==null){pet.say(I18n.t("局域网名片暂时不可用"));return;}
         JComboBox<String> tab=new JComboBox<>(new String[]{I18n.t("附近小狗"),I18n.t("我的好友"),I18n.t("好友申请"),I18n.t("已屏蔽")});
+        JButton editAccount=new JButton(I18n.t("账号昵称"));
+        editAccount.addActionListener(e->{
+            String value=Cabin.prompt(view,I18n.t("设置账号昵称"),I18n.t("你的账号名字（最多 16 字，写信与好友列表会显示「你的名字 的 宠物名」）"),pet.accountName());
+            if(value!=null&&value.strip().codePointCount(0,value.strip().length())<=16){
+                pet.data.setProperty("accountName",value.strip());
+                pet.save();
+                net.announce();
+                if(pet.services.cloud!=null&&pet.services.cloud.enabled()){
+                    PetNetwork.background("pet-cloud-sync-name",pet.services.cloud::syncOnce);
+                }
+            }
+        });
         JButton edit=new JButton(I18n.t("编辑签名"));
         edit.addActionListener(e->{
             String value=Cabin.prompt(view,I18n.t("编辑签名"),I18n.t("我的签名（最多 80 字）"),pet.data.getProperty("signature",""));
@@ -50,7 +62,7 @@ final class NearbyPets {
         switchPet.addActionListener(e->pet.openRoster());
         JPanel meRight=new JPanel(new FlowLayout(FlowLayout.RIGHT,6,2));
         meRight.setOpaque(false);
-        meRight.add(switchPet);meRight.add(edit);meRight.add(hidden);meRight.add(strangers);
+        meRight.add(switchPet);meRight.add(editAccount);meRight.add(edit);meRight.add(hidden);meRight.add(strangers);
         account.add(meLeft,BorderLayout.WEST);
         account.add(meRight,BorderLayout.EAST);
         JTextField query=new JTextField(22);
@@ -66,13 +78,46 @@ final class NearbyPets {
         Map<Look,ImageIcon> portraits=new LinkedHashMap<>(32,.75f,true){
             protected boolean removeEldestEntry(Map.Entry<Look,ImageIcon> e){return size()>128;}
         };
+        Set<String> fetchingSlugs=java.util.concurrent.ConcurrentHashMap.newKeySet();
         list.setCellRenderer((rows,p,i,selected,focus)->{
-            var icon=portraits.computeIfAbsent(new Look(p.art(),p.coat(),p.cream()),look->{
-            var style=new Properties();
-            style.setProperty("coat",p.coat());style.setProperty("cream",p.cream());style.setProperty("art",p.art());
-            var img=new BufferedImage(60,54,BufferedImage.TYPE_INT_ARGB);
-            Graphics2D g=img.createGraphics();g.scale(.36,.36);new Dog(style).draw(g,Action.GUARD,0,0,null,null,Cabin.theme());g.dispose();
-            return new ImageIcon(img);});
+            Look cellLook=new Look(p.art(),p.coat(),p.cream());
+            var icon=portraits.computeIfAbsent(cellLook,look->{
+                if(look.art()!=null&&look.art().startsWith("petdex:")){
+                    String slug=look.art().substring("petdex:".length());
+                    BufferedImage cached=PetdexArt.peekCachedThumbnail(slug);
+                    if(cached!=null)return fitAvatarIcon(cached,60,54);
+                    if(fetchingSlugs.add(slug)){
+                        PetNetwork.background("petdex-friend-avatar-"+slug,()->{
+                            BufferedImage loaded=PetdexArt.loadThumbnailBySlug(slug);
+                            SwingUtilities.invokeLater(()->{
+                                if(loaded!=null){
+                                    portraits.put(look,fitAvatarIcon(loaded,60,54));
+                                    list.repaint();
+                                }
+                            });
+                        });
+                    }
+                    // Soft placeholder while the friend's Petdex thumbnail downloads in background
+                    var placeholder=new BufferedImage(60,54,BufferedImage.TYPE_INT_ARGB);
+                    Graphics2D pg=placeholder.createGraphics();
+                    pg.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+                    pg.setColor(new Color(235,228,214));
+                    pg.fillRoundRect(6,4,48,46,14,14);
+                    pg.setColor(Cabin.MUTED);
+                    pg.setFont(Cabin.font(Font.BOLD,14f));
+                    pg.drawString("🐾",22,33);
+                    pg.dispose();
+                    return new ImageIcon(placeholder);
+                }
+                var style=new Properties();
+                style.setProperty("coat",p.coat());style.setProperty("cream",p.cream());style.setProperty("art",p.art());
+                var img=new BufferedImage(60,54,BufferedImage.TYPE_INT_ARGB);
+                Graphics2D g=img.createGraphics();
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                g.scale(.36,.36);new Dog(style).draw(g,Action.GUARD,0,0,null,null,Cabin.theme());g.dispose();
+                return new ImageIcon(img);
+            });
             JPanel row=new JPanel(new BorderLayout(10,0));
             row.add(new JLabel(icon),BorderLayout.WEST);
             var contact=social.lookup(p.id());
@@ -355,13 +400,15 @@ final class NearbyPets {
                 g.dispose();
                 selfThumb.setIcon(new ImageIcon(img));
             }
-            me.setText(pet.title+I18n.t("（当前值班）"));
+            String accName=pet.accountName();
+            me.setText((accName.isEmpty()?pet.title:accName+" · "+pet.title)+I18n.t("（当前值班）"));
             String mySig=pet.data.getProperty("signature","").strip();
             if(mySig.isEmpty())mySig=I18n.t("暂无签名");
             else if(mySig.length()>22)mySig=mySig.substring(0,22)+"…";
             String shortId=pet.uid!=null&&pet.uid.length()>8?pet.uid.substring(0,8):String.valueOf(pet.uid);
-            meMeta.setText(I18n.t("账号 ")+shortId+" · "+mySig);
-            meMeta.setToolTipText(I18n.t("账号 ID：")+pet.uid+I18n.t("  签名：")+pet.data.getProperty("signature",""));
+            String accLabel=accName.isEmpty()?I18n.t("账号 ")+shortId+I18n.t("（未设昵称）"):I18n.t("账号 ")+accName+" ("+shortId+")";
+            meMeta.setText(accLabel+" · "+mySig);
+            meMeta.setToolTipText(I18n.t("账号昵称：")+(accName.isEmpty()?I18n.t("未设置"):accName)+I18n.t("  账号 ID：")+pet.uid+I18n.t("  签名：")+pet.data.getProperty("signature",""));
         };
         Runnable refresh=()->{
             refreshSelf.run();
@@ -424,5 +471,19 @@ final class NearbyPets {
             }
         }catch(java.net.SocketException ignored){}
         return result;
+    }
+
+    private static ImageIcon fitAvatarIcon(BufferedImage src,int w,int h){
+        var img=new BufferedImage(w,h,BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g=img.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.setRenderingHint(RenderingHints.KEY_RENDERING,RenderingHints.VALUE_RENDER_QUALITY);
+        double scale=Math.min((w-4)/(double)Math.max(1,src.getWidth()),(h-4)/(double)Math.max(1,src.getHeight()));
+        int dw=Math.max(1,(int)Math.round(src.getWidth()*scale));
+        int dh=Math.max(1,(int)Math.round(src.getHeight()*scale));
+        g.drawImage(src,(w-dw)/2,(h-dh)/2,dw,dh,null);
+        g.dispose();
+        return new ImageIcon(img);
     }
 }

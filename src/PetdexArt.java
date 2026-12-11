@@ -226,6 +226,41 @@ final class PetdexArt {
         return msg;
     }
 
+    /** Fast local-only lookup for an already cached thumbnail (never blocks on network). */
+    static BufferedImage peekCachedThumbnail(String slug) {
+        if (slug == null || slug.isBlank()) return null;
+        try {
+            String safeSlug = slug.replaceAll("[^a-zA-Z0-9._-]", "-");
+            Path thumbFile = Pup.home.resolve("petdex-thumbs").resolve(safeSlug + ".png");
+            if (Files.isRegularFile(thumbFile) && Files.size(thumbFile) > 0) {
+                return ImageIO.read(thumbFile.toFile());
+            }
+        } catch (Exception ignored) {}
+        return null;
+    }
+
+    /** Loads or downloads a Petdex pet's 124x124 thumbnail by its slug (e.g. for remote friends' avatars). */
+    static BufferedImage loadThumbnailBySlug(String slug) {
+        if (slug == null || slug.isBlank()) return null;
+        BufferedImage cached = peekCachedThumbnail(slug);
+        if (cached != null) return cached;
+        try {
+            String safeSlug = slug.replaceAll("[^a-zA-Z0-9._-]", "-");
+            Path localWebp = Path.of(System.getProperty("user.home", ".")).resolve(".petdex/pets").resolve(safeSlug).resolve("spritesheet.webp");
+            Path localPng = Path.of(System.getProperty("user.home", ".")).resolve(".petdex/pets").resolve(safeSlug).resolve("spritesheet.png");
+            if (Files.isRegularFile(localPng) || Files.isRegularFile(localWebp)) {
+                return loadThumbnail(new CatalogEntry(safeSlug, safeSlug, "", "", "", "", 1));
+            }
+            List<CatalogEntry> all = loadCatalog();
+            for (CatalogEntry e : all) {
+                if (e.slug().equalsIgnoreCase(slug) || e.slug().replaceAll("[^a-zA-Z0-9._-]", "-").equalsIgnoreCase(safeSlug)) {
+                    return loadThumbnail(e);
+                }
+            }
+        } catch (Exception ignored) {}
+        return null;
+    }
+
     /** Downloads & crops cell (0,0) of a Petdex spritesheet into a cached 124x124 PNG thumbnail for fast preview browsing. */
     static BufferedImage loadThumbnail(CatalogEntry entry) {
         if (entry == null || entry.slug() == null || entry.spritesheetUrl() == null) return null;

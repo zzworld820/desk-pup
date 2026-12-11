@@ -117,6 +117,24 @@ public class Pup {
         }
     }
     String today(){return LocalDate.now().toString();}
+    String accountName(){
+        return data.getProperty("accountName","").strip();
+    }
+    /** Display name sent to friends & letters: "<accountName> 的 <petName>" when accountName is set, else "<petName>". */
+    String networkDisplayName(){
+        String petName=(title==null||title.isBlank())?(pack==null?I18n.t("小伙伴"):pack.getProperty("name",I18n.t("小伙伴"))):title.strip();
+        String acc=accountName();
+        return acc.isEmpty()?petName:acc+I18n.t(" 的 ")+petName;
+    }
+    /** Art identifier sent over LAN & cloud so remote friends render the exact Petdex avatar when applicable. */
+    String networkArt(){
+        if(pack!=null){
+            String id=pack.getProperty("id","");
+            if(id.startsWith("petdex:"))return id;
+            return pack.getProperty("art","classic");
+        }
+        return "classic";
+    }
     void initializeCompanionship(LocalDate today){
         if(savedDate(COMPANIONSHIP_START)!=null)return;
         LocalDate start=today;

@@ -80,7 +80,7 @@ final class LanDirectory implements SocialDirectory {
     void send(Contact c,String action,boolean broadcast){
         try{
             Pup p=net.pet;
-            Message m=new Message(action,UUID.fromString(p.uid),p.title,p.data.getProperty("signature",""),p.pack.getProperty("art","classic"),p.pack.getProperty("coat"),p.pack.getProperty("cream"),net.port,System.currentTimeMillis(),UUID.randomUUID(),net.privateSocket.getLocalPort());
+            Message m=new Message(action,UUID.fromString(p.uid),p.networkDisplayName(),p.data.getProperty("signature",""),p.networkArt(),p.pack.getProperty("coat"),p.pack.getProperty("cream"),net.port,System.currentTimeMillis(),UUID.randomUUID(),net.privateSocket.getLocalPort());
             String encrypted=Base64.getUrlEncoder().encodeToString(cipher.seal(MailCipher.publicKey(c.key),"social",json.toJson(m).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
             String packet="PUP3 MSG "+cipher.publicText()+" "+encrypted;
             if(broadcast)net.send("PUP3 KNOCK "+cipher.discoveryTag(c.key,System.currentTimeMillis()/60000)+" "+encrypted);else net.direct(packet,InetAddress.getByName(c.address),c.udp);

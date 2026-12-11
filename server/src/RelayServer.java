@@ -20,7 +20,7 @@ import java.util.concurrent.*;
  * authentication + /admin embedded web console.
  */
 public final class RelayServer implements AutoCloseable {
-    static final String SERVER_VERSION = "0.1.32-relay.7";
+    static final String SERVER_VERSION = "0.1.38-relay.8";
     private static final int MAX_JSON_BYTES = 128 * 1024;
     private static final int MAX_INSTALLER_BYTES = 160 * 1024 * 1024;
 

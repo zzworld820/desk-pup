@@ -265,8 +265,8 @@ final class CloudService {
             CloudClient.AccountCard selfCard = new CloudClient.AccountCard(
                     selfId,
                     net.mail.cipher.publicText(),
-                    pet.title == null ? I18n.t("小狗") : pet.title,
-                    pet.pack == null ? "classic" : pet.pack.getProperty("art", "classic"),
+                    pet.networkDisplayName(),
+                    pet.networkArt(),
                     pet.pack == null ? "#E6A154" : pet.pack.getProperty("coat", "#E6A154"),
                     pet.pack == null ? "#FFF1D5" : pet.pack.getProperty("cream", "#FFF1D5"),
                     pet.data.getProperty("signature", ""),
@@ -375,7 +375,10 @@ final class CloudService {
                 return;
             }
             boolean fresh = mailbox.receive(letter);
-            if (fresh) SwingUtilities.invokeLater(() -> pet.say(I18n.t("收到一封云端新邮件！")));
+            if (fresh) {
+                String from = letter.from() == null || letter.from().isBlank() ? I18n.t("云端好友") : letter.from();
+                SwingUtilities.invokeLater(() -> pet.say(from + I18n.t(" 给你寄来了一封信！")));
+            }
             // Self-heal: if we received a verified cloud letter from someone still marked outgoing/incoming, promote to friend
             if (net.social != null && !net.social.friend(relay.senderId()) && !net.social.blocked(relay.senderId())) {
                 LanDirectory.Contact existing = net.social.lookup(relay.senderId());

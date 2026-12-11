@@ -394,7 +394,7 @@ final class LetterDesk extends JDialog {
         }
         var box=pet.services.mailbox;
         var message=new PetMail.Letter(messageId,UUID.fromString(pet.uid),recipientId,
-                pet.title,recipientName,originalDate,letter.getText());
+                pet.networkDisplayName(),recipientName,originalDate,letter.getText());
         Path draft=mailbox.resolve("draft.properties");
         try {
             if(recipientId==null){
