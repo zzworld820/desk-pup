@@ -166,6 +166,79 @@
   }
   .pet-card p { margin: 0; font-size: 13.8px; color: var(--ink-soft); }
 
+  /* Ecosystem / Petdex Community Showcase */
+  .eco-band {
+    background: linear-gradient(180deg, rgba(251,247,239,0.72), rgba(234,240,234,0.68));
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  }
+  .eco-badge {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 999px;
+    background: var(--cedar-soft); color: var(--cedar); font-size: 12.5px; font-weight: 700;
+    margin-bottom: 12px; border: 1px solid rgba(178,125,78,0.2);
+  }
+  .eco-pillars {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;
+    margin-bottom: 26px;
+  }
+  .eco-pillar {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+    padding: 15px 16px; display: flex; gap: 12px; align-items: flex-start;
+  }
+  .eco-pillar-ico {
+    width: 36px; height: 36px; border-radius: 11px; background: var(--pine-soft);
+    display: grid; place-items: center; font-size: 18px; flex: 0 0 auto;
+  }
+  .eco-pillar h4 { margin: 0 0 3px; font-size: 14.5px; color: var(--ink); }
+  .eco-pillar p { margin: 0; font-size: 12.8px; color: var(--muted); line-height: 1.55; }
+  .eco-gallery {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 900px) { .eco-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .eco-pet {
+    background: var(--surface-solid); border: 1px solid var(--line); border-radius: 18px;
+    padding: 16px 12px 14px; text-align: center; cursor: pointer; position: relative;
+    box-shadow: var(--shadow-sm); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  }
+  .eco-pet:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); border-color: var(--pine); }
+  .eco-pet.hop .eco-thumb img { animation: ecoHop .55s ease; }
+  @keyframes ecoHop {
+    0%,100% { transform: translateY(0) scale(1); }
+    35% { transform: translateY(-12px) scale(1.06); }
+    65% { transform: translateY(-3px) scale(0.98); }
+  }
+  .eco-thumb {
+    height: 116px; border-radius: 14px; margin-bottom: 10px;
+    background: radial-gradient(circle at 50% 62%, #f7f4e8 0%, #edf3ea 100%);
+    border: 1px solid rgba(45,94,72,0.07);
+    display: grid; place-items: center; overflow: hidden;
+  }
+  .eco-thumb img {
+    max-width: 96px; max-height: 96px; width: auto; height: auto; object-fit: contain;
+    transition: transform .2s ease;
+  }
+  .eco-pet:hover .eco-thumb img { transform: scale(1.07); }
+  .eco-pet-name { font-family: var(--serif); font-weight: 700; font-size: 15.5px; color: var(--ink); }
+  .eco-pet-tag {
+    display: inline-block; margin-top: 4px; font-size: 11.5px; font-weight: 600;
+    color: var(--pine); background: var(--pine-soft); padding: 1px 9px; border-radius: 999px;
+  }
+  .eco-heart {
+    position: absolute; top: 10px; right: 12px; font-size: 15px; color: #e0635a;
+    opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .5s ease;
+  }
+  .eco-pet.hop .eco-heart { opacity: 1; transform: translateY(-10px); }
+  .eco-toast {
+    text-align: center; min-height: 24px; margin: -8px 0 18px;
+    font-size: 13.5px; font-weight: 600; color: var(--pine);
+  }
+  .eco-footer {
+    display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center;
+  }
+  .eco-credit {
+    max-width: 680px; margin: 0; font-size: 12.8px; color: var(--muted);
+  }
+
   /* Features */
   .feat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
   .feat-card {
@@ -227,7 +300,8 @@
       </span>
     </a>
     <div class="nav-links">
-      <a href="#pets" data-i18n="navPets">三位伙伴</a>
+      <a href="#pets" data-i18n="navPets">原创伙伴</a>
+      <a href="#ecosystem" data-i18n="navEco">5,400+ 图鉴</a>
       <a href="#features" data-i18n="navFeatures">能陪你干嘛</a>
       <a href="#download" data-i18n="navDownload">免费下载</a>
       <a href="#guide" data-i18n="navGuide">怎么玩</a>
@@ -257,7 +331,7 @@
           </p>
           <div class="cta-row">
             <a class="btn primary" href="#download" data-i18n="ctaDownload">立即免费下载</a>
-            <a class="btn" href="#pets" data-i18n="ctaMeet">认识三位伙伴</a>
+            <a class="btn" href="#ecosystem" data-i18n="ctaEco">逛逛 5,400+ 社区图鉴</a>
           </div>
           <p class="hero-note" id="heroNote" data-i18n="heroNote">
             不弹窗、不打扰工作、不用注册账号，装好就能领养回家。
@@ -302,7 +376,63 @@
         </div>
       </div>
     </section>
+  </div>
 
+  <section class="eco-band" id="ecosystem">
+    <div class="container">
+      <div class="sec-head" style="max-width:740px">
+        <div class="eco-badge" data-i18n="ecoBadge">✨ 开放宠物新生态 · 已接通 5,400+ 社区萌宠</div>
+        <h2 data-i18n="ecoTitle">不止三位原创伙伴，更有海量社区萌宠一键领回家</h2>
+        <p data-i18n="ecoSub">内置可视化 Petdex 社区图鉴，按热度、最新或盲盒随心逛！水豚、机器人、龙猫、柴犬……看中哪只点一下就搬上桌角，原汁原味高清呈现，导入后没网也能照常陪伴。</p>
+      </div>
+
+      <div class="eco-pillars">
+        <div class="eco-pillar">
+          <div class="eco-pillar-ico">🖼️</div>
+          <div>
+            <h4 data-i18n="ecoP1Title">边看图边挑，无限下滑</h4>
+            <p data-i18n="ecoP1Desc">热门精选、最新发布、随机盲盒随时切换，像逛画廊一样挑一只最合眼缘的桌角搭子。</p>
+          </div>
+        </div>
+        <div class="eco-pillar">
+          <div class="eco-pillar-ico">🔍</div>
+          <div>
+            <h4 data-i18n="ecoP2Title">全库直搜，一秒找到</h4>
+            <p data-i18n="ecoP2Desc">直接搜名字、编号或贴上 Petdex 链接，五千多只社区伙伴里想养谁都能精准定位。</p>
+          </div>
+        </div>
+        <div class="eco-pillar">
+          <div class="eco-pillar-ico">✨</div>
+          <div>
+            <h4 data-i18n="ecoP3Title">高清原画，分区清晰</h4>
+            <p data-i18n="ecoP3Desc">完整保留社区原画质感，领养小屋里原创伙伴与外部导入清晰分区，各显神通不混杂。</p>
+          </div>
+        </div>
+        <div class="eco-pillar">
+          <div class="eco-pillar-ico">🏡</div>
+          <div>
+            <h4 data-i18n="ecoP4Title">离线陪伴，随时换班</h4>
+            <p data-i18n="ecoP4Desc">领回家后断网照样活蹦乱跳；小窝随时换班值守，想腾位置给新欢也能一键弃养。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="eco-gallery" id="ecoGallery"></div>
+      <div class="eco-toast" id="ecoToast" data-i18n="ecoHint">🐾 点一点上面的社区小伙伴，下载软件后打开「导入 Petdex 宠物」就能把它请上桌面！</div>
+
+      <div class="eco-footer">
+        <div class="cta-row" style="justify-content:center">
+          <a class="btn primary" href="#download" data-i18n="ecoCtaDownload">下载软件，逛内置图鉴</a>
+          <a class="btn" href="https://petdex.dev" target="_blank" rel="noopener" data-i18n="ecoCtaSite">去 Petdex 社区逛逛 ↗</a>
+        </div>
+        <p class="eco-credit" data-i18n="ecoCredit">
+          原创工位伙伴（馒头、花卷、芝麻及更多持续推出的原创萌宠）拥有全套细腻动作与剧情互动；外部社区伙伴来自开放的 Petdex 社区创作者们，二者共同组成越来越热闹的工位小狗大家庭。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <div class="container">
     <section id="features">
       <div class="sec-head">
         <h2 data-i18n="featTitle">在桌面上，它们都能陪你做什么？</h2>
@@ -395,24 +525,36 @@ const I18N = {
   'zh-CN': {
     pageTitle: '工位小狗 Desk Pup · 守在电脑桌角的像素小伙伴',
     brandTitle: '工位小狗', brandSub: 'Desk Pup',
-    navPets: '三位伙伴', navFeatures: '能陪你干嘛', navDownload: '免费下载', navGuide: '怎么玩',
+    navPets: '原创伙伴', navEco: '5,400+ 图鉴', navFeatures: '能陪你干嘛', navDownload: '免费下载', navGuide: '怎么玩',
     liveDefault: '小家伙们值班中',
     liveFmt: (on, tot) => on > 0 ? `此刻有 ${on} 只小家伙在线值班` : `已有 ${tot} 位伙伴领养了小家伙`,
-    eyebrow: '免费桌面小宠物 · 陪你开心上班',
-    eyebrowVer: v => `最新版 ${v} · 免费桌面小宠物`,
+    eyebrow: '免费桌面小宠物 · 原创伙伴 + 5,400+ 社区图鉴',
+    eyebrowVer: v => `最新版 ${v} · 原创 + 5,400+ 社区宠物生态`,
     heroTitle: '在你的电脑桌角，<br>养一只<em>会撒娇的小家伙</em>',
-    heroLead: '它会歪着脑袋看你的鼠标、接住你丢掉的文件当零食吃、跟着你城市的天气一起看雪吹风，还能替你给朋友的小宠物寄一封盖着爪印的手写信。',
-    ctaDownload: '立即免费下载', ctaMeet: '认识三位伙伴',
+    heroLead: '它会歪着脑袋看你的鼠标、接住你丢掉的文件当零食吃、跟着你城市的天气一起看雪吹风，还能替你给朋友寄爪印手写信——更已打通 5,400+ 社区萌宠图鉴，想养谁都能一键请回桌面！',
+    ctaDownload: '立即免费下载', ctaEco: '逛逛 5,400+ 社区图鉴', ctaMeet: '认识原创伙伴',
     heroNote: '不弹窗、不打扰工作、不用注册账号，装好就能领养回家。',
     stageTip: '🐾 点一点草地上的小家伙，它们会跳起来跟你打招呼哦！', stageTag: '可互动动画',
-    petsTitle: '三位性格各异的桌角小伙伴',
-    petsSub: '一个小窝最多可以收养 3 只，随时换班值守你的工位，点卡片逗逗它们吧',
+    petsTitle: '三位原创桌角小伙伴',
+    petsSub: '全套细腻动作与专属剧情互动，点卡片逗逗它们吧（未来还会持续上新原创伙伴）',
     pet1Name: '馒头', pet1Role: '绿领巾小梗犬',
     pet1Desc: '精力最旺的工位保安！最喜欢你双击抛球让它叼回来，准点惦记饭碗，摸摸头就会眯眼摇尾巴。',
     pet2Name: '花卷', pet2Role: '砖红围巾三花猫',
     pet2Desc: '有着碧绿大眼睛的优雅小猫，走路轻飘飘的。心情好的时候会仰头翻肚皮蹬爪爪，还会安静陪你打盹。',
     pet3Name: '芝麻', pet3Role: '圆滚滚大熊猫',
     pet3Desc: '慢吞吞又爱撒娇的国宝气氛组！最擅长吹泡泡、追飘过的落叶和雪花，在工位上陪你把烦恼吃光光。',
+    ecoBadge: '✨ 开放宠物新生态 · 已接通 5,400+ 社区萌宠',
+    ecoTitle: '不止三位原创伙伴，更有海量社区萌宠一键领回家',
+    ecoSub: '内置可视化 Petdex 社区图鉴，按热度、最新或盲盒随心逛！水豚、机器人、龙猫、柴犬……看中哪只点一下就搬上桌角，原汁原味高清呈现，导入后没网也能照常陪伴。',
+    ecoP1Title: '边看图边挑，无限下滑', ecoP1Desc: '热门精选、最新发布、随机盲盒随时切换，像逛画廊一样挑一只最合眼缘的桌角搭子。',
+    ecoP2Title: '全库直搜，一秒找到', ecoP2Desc: '直接搜名字、编号或贴上 Petdex 链接，五千多只社区伙伴里想养谁都能精准定位。',
+    ecoP3Title: '高清原画，分区清晰', ecoP3Desc: '完整保留社区原画质感，领养小屋里原创伙伴与外部导入清晰分区，各显神通不混杂。',
+    ecoP4Title: '离线陪伴，随时换班', ecoP4Desc: '领回家后断网照样活蹦乱跳；小窝随时换班值守，想腾位置给新欢也能一键弃养。',
+    ecoHint: '🐾 点一点上面的社区小伙伴，下载软件后打开「导入 Petdex 宠物」就能把它请上桌面！',
+    ecoPickToast: (name, slug) => `✨ 喜欢「${name}」？打开软件里的宠物图鉴，搜 "${slug}" 一键就能领回桌角！`,
+    ecoCtaDownload: '下载软件，逛内置图鉴', ecoCtaSite: '去 Petdex 社区逛逛 ↗',
+    ecoCredit: '原创工位伙伴（馒头、花卷、芝麻及更多持续推出的原创萌宠）拥有全套细腻动作与剧情互动；外部社区伙伴来自开放的 Petdex 社区创作者们，二者共同组成越来越热闹的工位小狗大家庭。',
+    ecoTags: ['水豚萌宠', '科幻机器人', '经典瓦力', '像素吉祥物', '森林龙猫', '元气卡比', '呆萌柴犬', '月亮小狐'],
     featTitle: '在桌面上，它们都能陪你做什么？',
     featSub: '不是呆呆不动的贴纸，而是有脾气、会互动、懂你作息的贴心小生命',
     f1Title: '随时摸头、抛球、吹泡泡', f1Desc: '鼠标靠近会歪头看你，摸摸头会眯眼摇尾巴、翻肚皮撒娇；双击身体陪你玩抛球，点点鼻尖会吹出五彩泡泡，点点前爪还能跟你击掌！',
@@ -420,7 +562,7 @@ const I18N = {
     f3Title: '和你一起看日落、听雨、等下雪', f3Desc: '每天随早中晚变换柔和光影，打开天气还能感受你所在城市的微风、细雨和雪花；到了圣诞季还会戴上小红帽，偶遇圣诞老人雪橇！',
     f4Title: '给朋友的小宠物寄一封手写信', f4Desc: '同屋同事可以互相串门打招呼，一键开启云端联机还能跨越距离给异地好友寄信。小家伙会认真折信、盖上爪印，信件只属于你和对方。',
     f5Title: '摸鱼解压小玩具 & 作息提醒', f5Desc: '工作累了？右键打开「电子木鱼」敲两下，或去「暴打老板」解压剧场松松气，还能定时温柔提醒你喝口水、活动肩膀、准点下班。',
-    f6Title: '三只轮班，安静陪伴不打扰', f6Desc: '你专注敲键盘时它会乖乖打盹不抢镜，闲下来才出来追叶子玩。最多领养三只小家伙随时换班，换新电脑也能打包一起带走。',
+    f6Title: '多宠轮班与自由弃养，安静陪伴不打扰', f6Desc: '专注敲键盘时它会乖乖打盹不抢镜；原创伙伴与社区萌宠随时换班值守、自由弃养，换新电脑也能打包一起带走。',
     dlTitle: '把小家伙领养回你的桌面', dlSub: '选择你的电脑系统，下载打开即可领养，完全免费',
     dlLoading: '正在准备安装包…', dlBtn: '立即下载', dlCount: n => `已被领养下载 ${n} 次`,
     platWin: 'Windows 电脑版', platMac: '苹果 Mac 电脑版', platLinux: 'Linux 电脑版', platJar: '跨平台通用版',
@@ -429,7 +571,7 @@ const I18N = {
     dlFallbackBtn: '前往下载页',
     guideTitle: '3 步开启工位陪伴', guideSub: '零门槛上手，一分钟拥有你的第一只桌角小伙伴',
     s1Title: '下载并打开', s1Desc: '在上方选好你的电脑版本下载安装，点开图标就能看到温暖的领养小屋。',
-    s2Title: '挑一只起个名字', s2Desc: '在馒头、花卷和芝麻之间选一只最合眼缘的小伙伴，起个专属昵称带回桌面。',
+    s2Title: '挑一只起个名字', s2Desc: '从馒头、花卷、芝麻里领养原创伙伴，或直接打开内置的 5,400+ 社区图鉴一键请回桌面，起个专属昵称！',
     s3Title: '摸头互动，随时吐槽', s3Desc: '右键可以一键开启云端联机写信、换班玩耍；有任何想法或想吐槽的地方，在「设置 → 吐槽与问题反馈」里直接告诉我们！',
     footerCopy: '© 工位小狗 Desk Pup · 愿每个忙碌的工位，都有一只毛茸茸的小家伙陪着你',
     footerAdmin: '管理员入口',
@@ -442,24 +584,36 @@ const I18N = {
   'zh-TW': {
     pageTitle: '工位小狗 Desk Pup · 守在電腦桌角的像素小夥伴',
     brandTitle: '工位小狗', brandSub: 'Desk Pup',
-    navPets: '三位夥伴', navFeatures: '能陪你做什麼', navDownload: '免費下載', navGuide: '怎麼玩',
+    navPets: '原創夥伴', navEco: '5,400+ 圖鑑', navFeatures: '能陪你做什麼', navDownload: '免費下載', navGuide: '怎麼玩',
     liveDefault: '小傢伙們值班中',
     liveFmt: (on, tot) => on > 0 ? `此刻有 ${on} 隻小傢伙在線值班` : `已有 ${tot} 位夥伴領養了小傢伙`,
-    eyebrow: '免費桌面小寵物 · 陪你開心上班',
-    eyebrowVer: v => `最新版 ${v} · 免費桌面小寵物`,
+    eyebrow: '免費桌面小寵物 · 原創夥伴 + 5,400+ 社區圖鑑',
+    eyebrowVer: v => `最新版 ${v} · 原創 + 5,400+ 社區寵物生態`,
     heroTitle: '在你的電腦桌角，<br>養一隻<em>會撒嬌的小傢伙</em>',
-    heroLead: '牠會歪著腦袋看你的滑鼠、接住你丟掉的檔案當點心吃、跟著你城市的天氣一起看雪吹風，還能替你給朋友的小寵物寄一封蓋著爪印的手寫信。',
-    ctaDownload: '立即免費下載', ctaMeet: '認識三位夥伴',
+    heroLead: '牠會歪著腦袋看你的滑鼠、接住你丟掉的檔案當點心吃、跟著你城市的天氣一起看雪吹風，還能寄爪印手寫信——更已打通 5,400+ 社區萌寵圖鑑，想養誰都能一鍵請回桌面！',
+    ctaDownload: '立即免費下載', ctaEco: '逛逛 5,400+ 社區圖鑑', ctaMeet: '認識原創夥伴',
     heroNote: '不彈窗、不打擾工作、不用註冊帳號，裝好就能領養回家。',
     stageTip: '🐾 點一點草地上的小傢伙，牠們會跳起來跟你打招呼喔！', stageTag: '可互動動畫',
-    petsTitle: '三位性格各異的桌角小夥伴',
-    petsSub: '一個小窩最多可以收養 3 隻，隨時換班值守你的工位，點卡片逗逗牠們吧',
+    petsTitle: '三位原創桌角小夥伴',
+    petsSub: '全套細膩動作與專屬劇情互動，點卡片逗逗牠們吧（未來還會持續上新原創夥伴）',
     pet1Name: '饅頭', pet1Role: '綠領巾小梗犬',
     pet1Desc: '精力最旺的工位保全！最喜歡你雙擊拋球讓牠叼回來，準點惦記飯碗，摸摸頭就會瞇眼搖尾巴。',
     pet2Name: '花捲', pet2Role: '磚紅圍巾三花貓',
     pet2Desc: '有著碧綠大眼睛的優雅小貓，走路輕飄飄的。心情好的時候會仰頭翻肚皮蹬爪爪，還會安靜陪你打盹。',
     pet3Name: '芝麻', pet3Role: '圓滾滾大熊貓',
     pet3Desc: '慢吞吞又愛撒嬌的國寶氣氛組！最擅長吹泡泡、追飄過的落葉和雪花，在工位上陪你把煩惱吃光光。',
+    ecoBadge: '✨ 開放寵物新生態 · 已接通 5,400+ 社區萌寵',
+    ecoTitle: '不止三位原創夥伴，更有海量社區萌寵一鍵領回家',
+    ecoSub: '內建視覺化 Petdex 社區圖鑑，按熱度、最新或盲盒隨心逛！水豚、機器人、龍貓、柴犬……看中哪隻點一下就搬上桌角，原汁原味高清呈現，匯入後沒網也能照常陪伴。',
+    ecoP1Title: '邊看圖邊挑，無限下滑', ecoP1Desc: '熱門精選、最新發布、隨機盲盒隨時切換，像逛畫廊一樣挑一隻最合眼緣的桌角搭子。',
+    ecoP2Title: '全庫直搜，一秒找到', ecoP2Desc: '直接搜名字、編號或貼上 Petdex 連結，五千多隻社區夥伴裡想養誰都能精準定位。',
+    ecoP3Title: '高清原畫，分區清晰', ecoP3Desc: '完整保留社區原畫質感，領養小屋裡原創夥伴與外部匯入清晰分區，各顯神通不混雜。',
+    ecoP4Title: '離線陪伴，隨時換班', ecoP4Desc: '領回家後斷網照樣活蹦亂跳；小窩隨時換班值守，想騰位置給新歡也能一鍵棄養。',
+    ecoHint: '🐾 點一點上面的社區小夥伴，下載軟體後打開「匯入 Petdex 寵物」就能把牠請上桌面！',
+    ecoPickToast: (name, slug) => `✨ 喜歡「${name}」？打開軟體裡的寵物圖鑑，搜 "${slug}" 一鍵就能領回桌角！`,
+    ecoCtaDownload: '下載軟體，逛內建圖鑑', ecoCtaSite: '去 Petdex 社區逛逛 ↗',
+    ecoCredit: '原創工位夥伴（饅頭、花捲、芝麻及更多持續推出的原創萌寵）擁有全套細膩動作與劇情互動；外部社區夥伴來自開放的 Petdex 社區創作者們，二者共同組成越來越熱鬧的工位小狗大家庭。',
+    ecoTags: ['水豚萌寵', '科幻機器人', '經典瓦力', '像素吉祥物', '森林龍貓', '元氣卡比', '呆萌柴犬', '月亮小狐'],
     featTitle: '在桌面上，牠們都能陪你做什麼？',
     featSub: '不是呆呆不動的貼紙，而是有脾氣、會互動、懂你作息的貼心小生命',
     f1Title: '隨時摸頭、拋球、吹泡泡', f1Desc: '滑鼠靠近會歪頭看你，摸摸頭會瞇眼搖尾巴、翻肚皮撒嬌；雙擊身體陪你玩拋球，點點鼻尖會吹出五彩泡泡，點點前爪還能跟你擊掌！',
@@ -467,7 +621,7 @@ const I18N = {
     f3Title: '和你一起看日落、聽雨、等下雪', f3Desc: '每天隨早中晚變換柔和光影，打開天氣還能感受你所在城市的微風、細雨和雪花；到了聖誕季還會戴上小紅帽！',
     f4Title: '給朋友的小寵物寄一封手寫信', f4Desc: '同屋同事可以互相串門打招呼，一鍵開啟雲端連線還能跨越距離給異地好友寄信。小傢伙會認真折信、蓋上爪印。',
     f5Title: '摸魚解壓小玩具 & 作息提醒', f5Desc: '工作累了？右鍵打開「電子木魚」敲兩下，或去「暴打老闆」解壓劇場鬆鬆氣，還能定時溫柔提醒你喝口水、準點下班。',
-    f6Title: '三隻輪班，安靜陪伴不打擾', f6Desc: '你專注敲鍵盤時牠會乖乖打盹不搶鏡，閒下來才出來追葉子玩。最多領養三隻小傢伙隨時換班。',
+    f6Title: '多寵輪班與自由棄養，安靜陪伴不打擾', f6Desc: '專注敲鍵盤時牠會乖乖打盹不搶鏡；原創夥伴與社區萌寵隨時換班值守、自由棄養，換新電腦也能打包一起帶走。',
     dlTitle: '把小傢伙領養回你的桌面', dlSub: '選擇你的電腦系統，下載打開即可領養，完全免費',
     dlLoading: '正在準備安裝包…', dlBtn: '立即下載', dlCount: n => `已被領養下載 ${n} 次`,
     platWin: 'Windows 電腦版', platMac: '蘋果 Mac 電腦版', platLinux: 'Linux 電腦版', platJar: '跨平台通用版',
@@ -476,7 +630,7 @@ const I18N = {
     dlFallbackBtn: '前往下載頁',
     guideTitle: '3 步開啟工位陪伴', guideSub: '零門檻上手，一分鐘擁有你的第一隻桌角小夥伴',
     s1Title: '下載並打開', s1Desc: '在上方選好你的電腦版本下載安裝，點開圖示就能看到溫暖的領養小屋。',
-    s2Title: '挑一隻起個名字', s2Desc: '在饅頭、花捲和芝麻之間選一隻最合眼緣的小夥伴，起個專屬暱稱帶回桌面。',
+    s2Title: '挑一隻起個名字', s2Desc: '從饅頭、花捲、芝麻裡領養原創夥伴，或直接打開內建的 5,400+ 社區圖鑑一鍵請回桌面，起個專屬暱稱！',
     s3Title: '摸頭互動，隨時吐槽', s3Desc: '右鍵可以一鍵開啟雲端連線寫信、換班玩耍；有任何想法，在「設定 → 吐槽與問題回饋」直接告訴我們！',
     footerCopy: '© 工位小狗 Desk Pup · 願每個忙碌的工位，都有一隻毛茸茸的小傢伙陪著你',
     footerAdmin: '管理員入口',
@@ -489,24 +643,36 @@ const I18N = {
   'en': {
     pageTitle: 'Desk Pup · Cozy Pixel Companions for Your Desktop',
     brandTitle: 'Desk Pup', brandSub: 'Desktop Companion',
-    navPets: 'Meet the Pets', navFeatures: 'What They Do', navDownload: 'Download', navGuide: 'Get Started',
+    navPets: 'Originals', navEco: '5,400+ Gallery', navFeatures: 'What They Do', navDownload: 'Download', navGuide: 'Get Started',
     liveDefault: 'Pets on duty',
     liveFmt: (on, tot) => on > 0 ? `${on} little pals online right now` : `${tot} companions adopted so far`,
-    eyebrow: 'Free Desktop Pet · Cozy Workday Companion',
-    eyebrowVer: v => `Latest ${v} · Free Desktop Pet`,
+    eyebrow: 'Free Desktop Pet · Originals + 5,400+ Community Pals',
+    eyebrowVer: v => `Latest ${v} · Originals + 5,400+ Community Pets`,
     heroTitle: 'Adopt a <em>playful pixel pal</em><br>right on your desktop',
-    heroLead: 'They tilt their heads at your cursor, happily munch unwanted files you drag into the trash, watch your local rain and snow with you, and even deliver paw-stamped letters to your friends’ pets.',
-    ctaDownload: 'Download Free', ctaMeet: 'Meet the Trio',
+    heroLead: 'They tilt their heads at your cursor, munch unwanted files into your trash, watch local rain and snow with you, deliver paw-stamped letters — and now unlock 5,400+ community pets in one click!',
+    ctaDownload: 'Download Free', ctaEco: 'Browse 5,400+ Gallery', ctaMeet: 'Meet the Originals',
     heroNote: 'No ads, no sign-up, never gets in the way of your work.',
     stageTip: '🐾 Click any pet on the grass to pet them and say hi!', stageTag: 'Live Interactive',
-    petsTitle: 'Three Little Pals with Big Personalities',
-    petsSub: 'Adopt up to 3 pets in one cozy cabin and rotate shifts anytime. Click a card to poke them!',
+    petsTitle: 'Three Original Desk Pals',
+    petsSub: 'Crafted with rich actions and cozy stories — click a card to poke them! More originals on the way.',
     pet1Name: 'Mantou', pet1Role: 'Green-Scarf Terrier',
     pet1Desc: 'Your energetic desk guardian! Loves chasing the ball when you double-click, never forgets mealtime, and wags happily when petted.',
     pet2Name: 'Huajuan', pet2Role: 'Calico Cat',
     pet2Desc: 'A graceful green-eyed calico in a cozy brick-red scarf. Loves rolling onto her belly for rubs and curling up for quiet afternoon naps.',
     pet3Name: 'Sesame', pet3Role: 'Chubby Giant Panda',
     pet3Desc: 'A laid-back bamboo lover who blows shiny bubbles, chases drifting leaves and snowflakes, and melts away workday stress.',
+    ecoBadge: '✨ Open Pet Ecosystem · 5,400+ Community Pals Ready',
+    ecoTitle: 'Beyond Our Originals — Bring 5,400+ Community Pets Home',
+    ecoSub: 'Explore a visual Petdex gallery right inside Desk Pup! Browse Popular, Newest, or Random mystery picks — capybaras, robots, forest spirits, shibas — adopt in one click with crisp original art, and enjoy them offline anytime.',
+    ecoP1Title: 'Visual Gallery, Endless Scroll', ecoP1Desc: 'Switch between Popular, Newest, and Random blind-box picks — browse visually until one steals your heart.',
+    ecoP2Title: 'Search All 5,400+ Instantly', ecoP2Desc: 'Search by name, slug, or paste a Petdex link to find your exact favorite companion in seconds.',
+    ecoP3Title: 'Crisp Art, Clean Separation', ecoP3Desc: 'Preserves full original artwork quality, with Original pals and Community imports neatly separated in your cabin.',
+    ecoP4Title: 'Works Offline, Swap Anytime', ecoP4Desc: 'Once adopted, they stay lively even without Wi-Fi. Rotate shifts or release a pet anytime to welcome someone new.',
+    ecoHint: '🐾 Click a community pal above — open "Import Petdex Pet" inside Desk Pup to bring them to your desktop!',
+    ecoPickToast: (name, slug) => `✨ Love ${name}? Search "${slug}" in Desk Pup's built-in gallery to adopt them in one click!`,
+    ecoCtaDownload: 'Download & Open Gallery', ecoCtaSite: 'Visit Petdex Community ↗',
+    ecoCredit: 'Our original pals (Mantou, Huajuan, Sesame, and future originals) feature full bespoke animations and stories; external community pets come from open Petdex creators — together building a richer desktop pet world.',
+    ecoTags: ['Capybara', 'Sci-Fi Bot', 'Classic Wall-E', 'Pixel Mascot', 'Forest Spirit', 'Pink Puff', 'Shiba Inu', 'Moon Fox'],
     featTitle: 'What Can They Do on Your Desk?',
     featSub: 'Far more than a static sticker — lively, responsive little friends that share your day',
     f1Title: 'Pet, Play Fetch & Blow Bubbles', f1Desc: 'They follow your cursor with curious head tilts, squint and wag when you rub their heads, fetch balls, high-five your clicks, and blow poppable bubbles!',
@@ -514,7 +680,7 @@ const I18N = {
     f3Title: 'Sunrises, Real Weather & Festive Snow', f3Desc: 'Soft morning and sunset moods, live rain, wind, and snowflakes matching your city, plus cozy Santa hats and sleighs in winter.',
     f4Title: 'Send Paw-Stamped Letters to Friends', f4Desc: 'Visit coworkers nearby or flip one switch to connect online and mail handwritten letters to faraway friends — private between just the two of you.',
     f5Title: 'Break-Time Toys & Gentle Reminders', f5Desc: 'Unwind with a cyber wooden fish, a silly stress-relief mini theater, and friendly nudges to hydrate, stretch, and clock out on time.',
-    f6Title: '3-Pet Shift Cabin, Zero Distraction', f6Desc: 'They nap quietly while you type and come out to play when you pause. Adopt all three, swap shifts anytime, and take them along to any new PC.',
+    f6Title: 'Multi-Pet Shifts & Freedom to Swap', f6Desc: 'They nap quietly while you type. Rotate between original pals and community imports anytime, release pets freely, or pack them to a new PC.',
     dlTitle: 'Bring a Little Friend Home', dlSub: 'Pick your computer below — download, open, and adopt for free',
     dlLoading: 'Loading downloads…', dlBtn: 'Download Now', dlCount: n => `${n} downloads`,
     platWin: 'Windows', platMac: 'macOS (Apple Silicon)', platLinux: 'Linux Desktop', platJar: 'Universal Package',
@@ -523,7 +689,7 @@ const I18N = {
     dlFallbackBtn: 'Open Downloads',
     guideTitle: 'Start in 3 Easy Steps', guideSub: 'Adopt your first desktop pal in under a minute',
     s1Title: 'Download & Open', s1Desc: 'Choose your system above, install, and open the cozy adoption cabin.',
-    s2Title: 'Pick & Name Your Pal', s2Desc: 'Choose Mantou, Huajuan, or Sesame, give them a nickname, and welcome them to your desk.',
+    s2Title: 'Pick & Name Your Pal', s2Desc: 'Adopt Mantou, Huajuan, or Sesame — or explore the built-in 5,400+ Petdex gallery to welcome any community pet home!',
     s3Title: 'Play, Write & Share Ideas', s3Desc: 'Right-click to connect with friends or swap shifts. Have an idea or gripe? Tell us anytime in Settings → Feedback!',
     footerCopy: '© Desk Pup · Wishing every busy desk a warm, furry little companion',
     footerAdmin: 'Admin',
@@ -536,24 +702,36 @@ const I18N = {
   'ja': {
     pageTitle: 'Desk Pup · デスクのすみっこで見守るドット絵ペット',
     brandTitle: 'Desk Pup', brandSub: 'デスクの相棒',
-    navPets: '3匹の仲間', navFeatures: 'できること', navDownload: '無料ダウンロード', navGuide: 'はじめ方',
+    navPets: 'オリジナル仲間', navEco: '5,400+ 図鑑', navFeatures: 'できること', navDownload: '無料ダウンロード', navGuide: 'はじめ方',
     liveDefault: '見守り当番中',
     liveFmt: (on, tot) => on > 0 ? `ただいま ${on} 匹がお当番中` : `${tot} 人のデスクにお迎え済み`,
-    eyebrow: '無料デスクトップペット · 毎日に小さな癒やしを',
-    eyebrowVer: v => `最新 ${v} · 無料デスクトップペット`,
+    eyebrow: '無料デスクトップペット · オリジナル + 5,400+ 図鑑',
+    eyebrowVer: v => `最新 ${v} · オリジナル + 5,400+ コミュニティ図鑑`,
     heroTitle: 'パソコンのすみっこに、<br><em>甘えん坊の相棒</em>をお迎えしよう',
-    heroLead: 'マウスに合わせて首をかしげ、いらないファイルをおいしく食べてゴミ箱へ。街の天気にあわせて雨や雪をながめたり、友達のペットにお手紙を送ったりできます。',
-    ctaDownload: '無料でダウンロード', ctaMeet: '仲間たちを見る',
+    heroLead: 'マウスに合わせて首をかしげ、いらないファイルをおいしく食べ、街の天気やお手紙もいっしょ。さらに 5,400 匹以上のコミュニティペット図鑑とも連携し、好きな子をワンクリックでお迎えできます！',
+    ctaDownload: '無料でダウンロード', ctaEco: '5,400+ 図鑑をのぞく', ctaMeet: '仲間たちを見る',
     heroNote: '広告なし・登録不要・仕事のじゃまをしない、やさしい相棒です。',
     stageTip: '🐾 草原の子たちをクリックしてみて！喜んであいさつするよ', stageTag: 'クリックで反応',
-    petsTitle: '個性ゆたかな3匹の仲間たち',
-    petsSub: 'おうちには最大3匹までお迎えOK。いつでも当番を交代できます！',
+    petsTitle: '個性ゆたかな3匹のオリジナル仲間',
+    petsSub: 'たっぷりの動きと物語を楽しめるオリジナル相棒。クリックして遊んでみて！（今後も続々追加予定）',
     pet1Name: 'マントウ', pet1Role: '緑スカーフのテリア犬',
     pet1Desc: '元気いっぱいのデスク見張り番！ボール投げが大好きで、頭をなでると目を細めてしっぽを振ります。',
     pet2Name: 'ホアジュアン', pet2Role: '赤いマフラーの三毛猫',
     pet2Desc: 'エメラルド色の瞳がチャームポイント。ご機嫌なときはお腹を見せて甘えたり、静かにお昼寝します。',
     pet3Name: 'ゴマ', pet3Role: 'まるまるジャイアントパンダ',
     pet3Desc: 'のんびりマイペースな癒やし担当。シャボン玉や落ち葉・雪の結晶を追いかけるのが得意です。',
+    ecoBadge: '✨ オープンペット生態系 · 5,400+ 匹のコミュニティ仲間',
+    ecoTitle: 'オリジナルだけじゃない、5,400+ 匹のコミュニティペットをお迎え',
+    ecoSub: 'アプリ内蔵のビジュアル Petdex 図鑑で、人気順・新着・ランダムガチャを気軽に散策！カピバラ、ロボット、トトロ風、柴犬まで、原画のまま高画質でお迎えできてオフラインでもずっと一緒です。',
+    ecoP1Title: '見て選べる無限ギャラリー', ecoP1Desc: '人気・新着・ランダムを切り替えながら、画廊を歩くようにピンとくる子を見つけられます。',
+    ecoP2Title: '5,400+ 匹から一発検索', ecoP2Desc: '名前やID、Petdex リンクをそのまま検索して、推しの子をすぐお迎えできます。',
+    ecoP3Title: 'くっきり高画質＆すっきり分類', ecoP3Desc: '元のドット絵や質感をそのまま再現。お迎え画面ではオリジナルとコミュニティ仲間を分けて整理。',
+    ecoP4Title: 'オフラインOK・交代も自由', ecoP4Desc: '一度お迎えすればネットがなくても元気いっぱい。当番交代もお別れ（卒業）もワンクリックです。',
+    ecoHint: '🐾 上の子をクリックしてみて！アプリ内の「Petdex からお迎え」で検索するとすぐ連れてこられます',
+    ecoPickToast: (name, slug) => `✨ 「${name}」が気になる？アプリ内図鑑で "${slug}" と検索するだけでお迎えできます！`,
+    ecoCtaDownload: 'ダウンロードして図鑑を開く', ecoCtaSite: 'Petdex コミュニティを見る ↗',
+    ecoCredit: 'オリジナル仲間（マントウ・ホアジュアン・ゴマ＆今後の新作）はフルアクション対応。コミュニティ仲間はオープンな Petdex クリエイターの作品で、両方が集まるにぎやかなデスク世界を目指しています。',
+    ecoTags: ['カピバラ', 'ロボット', 'ウォーリー', 'マスコット', '森の精霊', 'カービィ', '柴犬', '月のキツネ'],
     featTitle: 'デスクの上で、こんなことができます',
     featSub: 'ただの飾りじゃない、あなたの毎日に寄り添う小さなともだち',
     f1Title: 'なでなで・ボール投げ・シャボン玉', f1Desc: 'カーソルをじっと追いかけ、なでるとご機嫌に。ダブルクリックでボール遊び、鼻をクリックでシャボン玉、前足でハイタッチも！',
@@ -561,7 +739,7 @@ const I18N = {
     f3Title: '夕焼け・雨・雪をいっしょに', f3Desc: '朝昼晩のやさしい光の変化や、お住まいの街の雨・風・雪に連動。クリスマスにはサンタ帽とそりも登場！',
     f4Title: '友達のペットに肉球スタンプのお手紙', f4Desc: '近くの人とあいさつしたり、ワンクリックで離れた友達とも手紙のやりとり。二人だけの大切な手紙を届けます。',
     f5Title: '息抜きミニおもちゃ＆休憩リマインド', f5Desc: '疲れたら電子木魚やストレス発散ミニ劇場でリフレッシュ。水分補給や定時の合図もやさしく教えてくれます。',
-    f6Title: '3匹で交代当番、集中中はそっと見守り', f6Desc: 'タイピング中は静かにお昼寝。手が止まると遊びに出てきます。新しいPCへの引っ越しもかんたんです。',
+    f6Title: '交代当番も自由自在、集中中はそっと見守り', f6Desc: 'タイピング中は静かにお昼寝。オリジナルもコミュニティ仲間もいつでも交代・卒業でき、新しいPCへの引っ越しもかんたんです。',
     dlTitle: 'デスクトップにお迎えする', dlSub: 'お使いのパソコンに合わせて選ぶだけ・完全無料',
     dlLoading: '読み込み中…', dlBtn: 'ダウンロード', dlCount: n => `${n} 回ダウンロード`,
     platWin: 'Windows 版', platMac: 'Mac 版 (Apple Silicon)', platLinux: 'Linux 版', platJar: '汎用パッケージ',
@@ -570,7 +748,7 @@ const I18N = {
     dlFallbackBtn: 'ダウンロードページへ',
     guideTitle: '3ステップではじめよう', guideSub: '1分であなたのデスクに最初の仲間がやってきます',
     s1Title: 'ダウンロードして起動', s1Desc: '上のボタンからダウンロードして開くと、あたたかいお迎え小屋が開きます。',
-    s2Title: 'お気に入りを選んで命名', s2Desc: 'マントウ・ホアジュアン・ゴマから選んで、好きな名前をつけてあげよう。',
+    s2Title: 'お気に入りを選んで命名', s2Desc: 'オリジナル3匹から選ぶのはもちろん、内蔵の 5,400+ コミュニティ図鑑から推しの子をワンクリックでお迎えできます。',
     s3Title: 'なでて遊んで、感想も気軽に', s3Desc: '右クリックで友達とつながったり当番交代。ご意見は「設定 → フィードバック」からいつでも送れます！',
     footerCopy: '© Desk Pup · 忙しいデスクに、ふわふわの小さな相棒を',
     footerAdmin: '管理画面',
@@ -583,24 +761,36 @@ const I18N = {
   'ko': {
     pageTitle: 'Desk Pup · 내 책상 위 작은 픽셀 친구들',
     brandTitle: 'Desk Pup', brandSub: '책상 위 작은 친구',
-    navPets: '세 친구', navFeatures: '할 수 있는 일', navDownload: '무료 다운로드', navGuide: '시작하기',
+    navPets: '오리지널 친구', navEco: '5,400+ 도감', navFeatures: '할 수 있는 일', navDownload: '무료 다운로드', navGuide: '시작하기',
     liveDefault: '당번 근무 중',
     liveFmt: (on, tot) => on > 0 ? `지금 ${on}마리가 책상을 지키는 중` : `지금까지 ${tot}명의 책상에 입양됨`,
-    eyebrow: '무료 바탕화면 펫 · 즐거운 하루의 동반자',
-    eyebrowVer: v => `최신 ${v} · 무료 바탕화면 펫`,
+    eyebrow: '무료 바탕화면 펫 · 오리지널 + 5,400+ 커뮤니티 도감',
+    eyebrowVer: v => `최신 ${v} · 오리지널 + 5,400+ 커뮤니티 생태계`,
     heroTitle: '내 컴퓨터 책상 한켠에,<br><em>귀여운 픽셀 친구</em>를 키워보세요',
-    heroLead: '마우스를 따라 고개를 갸웃거리고, 버릴 파일을 맛있게 먹어 치워주며, 우리 동네 날씨에 맞춰 눈과 비를 함께 구경해요. 친구의 펫에게 발도장 편지도 보낼 수 있어요.',
-    ctaDownload: '무료 다운로드', ctaMeet: '친구들 만나기',
+    heroLead: '마우스를 따라 고개를 갸웃거리고, 버릴 파일을 먹고, 눈과 비를 함께 구경하며 친구에게 발도장 편지도 보내요. 이제 5,400마리 이상의 커뮤니티 펫 도감까지 한 번에 입양할 수 있어요!',
+    ctaDownload: '무료 다운로드', ctaEco: '5,400+ 도감 구경하기', ctaMeet: '친구들 만나기',
     heroNote: '광고 없음 · 회원가입 없음 · 업무를 방해하지 않는 조용한 친구입니다.',
     stageTip: '🐾 풀밭 위의 친구들을 클릭해 보세요! 반갑게 인사해요', stageTag: '클릭해 보세요',
-    petsTitle: '개성 넘치는 세 친구를 소개해요',
-    petsSub: '최대 3마리까지 입양해 언제든 교대 근무할 수 있어요. 카드를 눌러 인사해 보세요!',
+    petsTitle: '개성 넘치는 세 오리지널 친구',
+    petsSub: '풍부한 모션과 이야기가 담긴 오리지널 펫! 카드를 눌러 인사해 보세요 (계속 추가 예정)',
     pet1Name: '만두', pet1Role: '초록 스카프 테리어',
     pet1Desc: '에너지 넘치는 책상 지킴이! 공놀이를 가장 좋아하고 머리를 쓰다듬으면 눈을 가늘게 뜨며 꼬리를 흔들어요.',
     pet2Name: '화권', pet2Role: '붉은 목도리 삼색고양이',
     pet2Desc: '초록 눈망울이 매력적인 우아한 고양이. 기분이 좋으면 배를 보이며 애교를 부리고 조용히 낮잠을 자요.',
     pet3Name: '참깨', pet3Role: '동글동글 자이언트 판다',
     pet3Desc: '느긋하고 애교 많은 분위기 메이커! 비눗방울 불기와 낙엽·눈송이 쫓기의 달인이랍니다.',
+    ecoBadge: '✨ 열린 펫 생태계 · 5,400+ 커뮤니티 펫 연동',
+    ecoTitle: '오리지널을 넘어, 5,400+ 커뮤니티 펫을 클릭 한 번으로',
+    ecoSub: '앱 안의 비주얼 Petdex 도감에서 인기순·최신순·랜덤 뽑기로 마음껏 구경하세요! 카피바라, 로봇, 토토로, 시바견까지 원본 화질 그대로 데려오고, 오프라인에서도 계속 함께할 수 있어요.',
+    ecoP1Title: '그림 보며 고르는 무한 갤러리', ecoP1Desc: '인기·최신·랜덤 뽑기를 넘기며 갤러리 구경하듯 딱 맞는 책상 메이트를 골라보세요.',
+    ecoP2Title: '5,400+ 전체 검색으로 1초 만에', ecoP2Desc: '이름, ID 또는 Petdex 링크만 입력하면 원하는 친구를 바로 찾아 입양할 수 있어요.',
+    ecoP3Title: '원본 화질 그대로, 깔끔한 구분', ecoP3Desc: '원작의 선명한 감성을 그대로 살리고, 입양 화면에서 오리지널과 커뮤니티 펫을 깔끔히 나눴어요.',
+    ecoP4Title: '오프라인 동행, 자유로운 교대', ecoP4Desc: '한 번 데려오면 인터넷 없이도 활발하게 놀고, 언제든 교대 근무나 떠나보내기도 간편해요.',
+    ecoHint: '🐾 위 친구를 클릭해 보세요! 앱의 「Petdex 펫 가져오기」에서 검색하면 바로 책상으로 데려올 수 있어요',
+    ecoPickToast: (name, slug) => `✨ 「${name}」가 마음에 드시나요? 앱 도감에서 "${slug}" 검색 한 번으로 입양할 수 있어요!`,
+    ecoCtaDownload: '다운로드하고 도감 열기', ecoCtaSite: 'Petdex 커뮤니티 가기 ↗',
+    ecoCredit: '오리지널 친구(만두·화권·참깨 및 향후 신규 펫)는 풀 모션 상호작용을 제공하며, 외부 커뮤니티 펫은 열린 Petdex 크리에이터들의 작품으로 함께 더 풍성한 책상 생태계를 만들어 갑니다.',
+    ecoTags: ['카피바라', 'SF 로봇', '클래식 월-E', '픽셀 마스코트', '숲의 정령', '커비', '시바견', '달빛 여우'],
     featTitle: '바탕화면에서 무엇을 함께할 수 있을까요?',
     featSub: '가만히 있는 스티커가 아니라, 교감하고 하루를 함께 보내는 작은 생명',
     f1Title: '쓰다듬기, 공놀이, 비눗방울', f1Desc: '커서를 바라보며 고개를 갸웃하고, 쓰다듬으면 꼬리를 흔들어요. 더블클릭 공놀이, 코 클릭 비눗방울, 앞발 하이파이브까지!',
@@ -608,7 +798,7 @@ const I18N = {
     f3Title: '노을과 비, 첫눈을 함께 구경', f3Desc: '시간대에 맞춰 부드럽게 분위기가 변하고, 내 도시의 바람·비·눈을 그대로 느껴요. 크리스마스 산타 모자도 쓴답니다!',
     f4Title: '친구의 펫에게 발도장 편지 보내기', f4Desc: '가까운 동료와 인사하거나 버튼 하나로 멀리 있는 친구와 편지를 주고받으세요. 둘만의 비밀 편지로 안전하게 전해져요.',
     f5Title: '힐링 미니 장난감 & 휴식 알림', f5Desc: '지칠 땐 전자 목탁과 스트레스 해소 미니 극장으로 기분 전환! 물 마시기와 퇴근 시간도 다정하게 알려줘요.',
-    f6Title: '3마리 교대 근무, 방해 없는 힐링', f6Desc: '집중해서 타이핑할 땐 조용히 낮잠을 자고, 잠시 쉴 때 나와서 놀아요. 새 컴퓨터로 이사도 간편해요.',
+    f6Title: '자유로운 교대 & 입양, 방해 없는 힐링', f6Desc: '타이핑할 땐 조용히 낮잠을 자요. 오리지널과 커뮤니티 펫을 자유롭게 교대하거나 떠나보내고, 새 컴퓨터로 이사도 간편해요.',
     dlTitle: '내 책상으로 데려오기', dlSub: '사용 중인 컴퓨터에 맞춰 선택해 무료로 시작하세요',
     dlLoading: '다운로드 준비 중…', dlBtn: '지금 다운로드', dlCount: n => `${n}회 다운로드`,
     platWin: 'Windows용', platMac: 'Mac용 (Apple Silicon)', platLinux: 'Linux용', platJar: '범용 패키지',
@@ -617,7 +807,7 @@ const I18N = {
     dlFallbackBtn: '다운로드 페이지 열기',
     guideTitle: '3단계로 바로 시작해요', guideSub: '1분 만에 첫 번째 책상 친구를 만날 수 있어요',
     s1Title: '다운로드 후 실행', s1Desc: '위에서 컴퓨터 버전을 골라 설치하고 실행하면 아늑한 입양 오두막이 열려요.',
-    s2Title: '친구를 골라 이름 짓기', s2Desc: '만두, 화권, 참깨 중 마음에 드는 친구를 골라 애칭을 지어주세요.',
+    s2Title: '친구를 골라 이름 짓기', s2Desc: '만두·화권·참깨 중 고르거나, 내장된 5,400+ 커뮤니티 도감에서 마음에 드는 펫을 원클릭으로 입양해 보세요!',
     s3Title: '교감하고 의견 남기기', s3Desc: '우클릭으로 친구와 편지를 주고받고, 하고 싶은 말은 「설정 → 피드백」으로 언제든 보내주세요!',
     footerCopy: '© Desk Pup · 바쁜 모든 책상에 포근한 작은 친구가 함께하길',
     footerAdmin: '관리자',
@@ -660,7 +850,50 @@ function setLang(lang) {
   document.querySelectorAll('[data-i18n-html]').forEach(el => {
     el.innerHTML = t(el.dataset.i18nHtml);
   });
+  renderEcoGallery();
   renderDynamicSite();
+}
+
+// ==================== Petdex Community Ecosystem Showcase ====================
+const ECO_PETS = [
+  { slug: 'lulu-capybara-2', name: '噜噜',   url: 'https://assets.petdex.dev/pets/lulu-capybara-9f9107636ecc/sprite.webp' },
+  { slug: 'eve',             name: 'EVE',    url: 'https://assets.petdex.dev/pets/eve-743f1e0e6b0d/sprite.webp' },
+  { slug: 'wall-e',          name: 'Wall-E', url: 'https://assets.petdex.dev/pets/wall-e-fa55b7ec9f31/sprite.webp' },
+  { slug: 'tiko',            name: 'Tiko',   url: 'https://assets.petdex.dev/pets/tiko-beefcdec1197/sprite.webp' },
+  { slug: 'totoro',          name: 'Totoro', url: 'https://assets.petdex.dev/community/totoro/spritesheet.webp' },
+  { slug: 'kirby',           name: 'Kirby',  url: 'https://assets.petdex.dev/pets/kirby-602269bf05c2/sprite.png' },
+  { slug: 'shiba-4',         name: 'Shiba',  url: 'https://assets.petdex.dev/pets/shiba-45151da349d6/sprite.webp' },
+  { slug: 'yueya-moon-fox',  name: '月芽',   url: 'https://assets.petdex.dev/pets/yueya-moon-fox-5d05020f901f/sprite.webp' }
+];
+
+function renderEcoGallery() {
+  const el = document.getElementById('ecoGallery');
+  if (!el) return;
+  const tags = (I18N[currentLang] && I18N[currentLang].ecoTags) || I18N['zh-CN'].ecoTags;
+  el.innerHTML = ECO_PETS.map((p, i) => `
+    <div class="eco-pet" onclick="pokeEcoPet(this, ${i})" title="${esc(p.name)}">
+      <span class="eco-heart">♥</span>
+      <div class="eco-thumb">
+        <img loading="lazy" src="/api/v1/petdex/png?thumb=1&url=${encodeURIComponent(p.url)}" alt="${esc(p.name)}" onerror="this.style.opacity='0.35'">
+      </div>
+      <div class="eco-pet-name">${esc(p.name)}</div>
+      <span class="eco-pet-tag">${esc(tags[i] || '')}</span>
+    </div>
+  `).join('');
+}
+
+function pokeEcoPet(card, idx) {
+  const p = ECO_PETS[idx];
+  if (!p) return;
+  card.classList.remove('hop');
+  void card.offsetWidth;
+  card.classList.add('hop');
+  setTimeout(() => card.classList.remove('hop'), 600);
+  const toast = document.getElementById('ecoToast');
+  if (toast) {
+    const fn = (I18N[currentLang] && I18N[currentLang].ecoPickToast) || I18N['zh-CN'].ecoPickToast;
+    toast.textContent = fn(p.name, p.slug);
+  }
 }
 
 // ==================== Authentic Pre-Rendered Pet Animation Strips (from real Dog.java!) ====================
