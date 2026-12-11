@@ -20,7 +20,7 @@ import java.util.concurrent.*;
  * authentication + /admin embedded web console.
  */
 public final class RelayServer implements AutoCloseable {
-    static final String SERVER_VERSION = "0.1.27-relay.4";
+    static final String SERVER_VERSION = "0.1.28-relay.5";
     private static final int MAX_JSON_BYTES = 128 * 1024;
     private static final int MAX_INSTALLER_BYTES = 160 * 1024 * 1024;
 
@@ -38,6 +38,9 @@ public final class RelayServer implements AutoCloseable {
     private final byte[] siteHtml;
     private final byte[] adminHtml;
     private final byte[] appIconPng;
+    private final byte[] terrierPng;
+    private final byte[] chestnutPng;
+    private final byte[] sesamePng;
     private final byte[] cabinWindowJpg;
     private final HttpServer http;
     private final ExecutorService workers;
@@ -58,6 +61,12 @@ public final class RelayServer implements AutoCloseable {
                 "<h1>Desk Pup Relay Admin</h1>".getBytes(StandardCharsets.UTF_8));
         this.appIconPng = loadResource("/desk-pup-icon.png",
                 List.of("../assets/desk-pup-icon.png", "assets/desk-pup-icon.png"), new byte[0]);
+        this.terrierPng = loadResource("/terrier-anim.png",
+                List.of("web/pets/terrier-anim.png", "server/web/pets/terrier-anim.png"), new byte[0]);
+        this.chestnutPng = loadResource("/chestnut-anim.png",
+                List.of("web/pets/chestnut-anim.png", "server/web/pets/chestnut-anim.png"), new byte[0]);
+        this.sesamePng = loadResource("/sesame-anim.png",
+                List.of("web/pets/sesame-anim.png", "server/web/pets/sesame-anim.png"), new byte[0]);
         this.cabinWindowJpg = loadResource("/cabin-window.jpg",
                 List.of("../assets/cabin-window.jpg", "assets/cabin-window.jpg"), new byte[0]);
 
@@ -149,6 +158,21 @@ public final class RelayServer implements AutoCloseable {
                 sendBytes(ex, 200, "image/png", appIconPng);
                 return;
             }
+            if ("GET".equals(method) && "/assets/terrier-anim.png".equals(path) && terrierPng.length > 0) {
+                ex.getResponseHeaders().set("Cache-Control", "public, max-age=86400");
+                sendBytes(ex, 200, "image/png", terrierPng);
+                return;
+            }
+            if ("GET".equals(method) && "/assets/chestnut-anim.png".equals(path) && chestnutPng.length > 0) {
+                ex.getResponseHeaders().set("Cache-Control", "public, max-age=86400");
+                sendBytes(ex, 200, "image/png", chestnutPng);
+                return;
+            }
+            if ("GET".equals(method) && "/assets/sesame-anim.png".equals(path) && sesamePng.length > 0) {
+                ex.getResponseHeaders().set("Cache-Control", "public, max-age=86400");
+                sendBytes(ex, 200, "image/png", sesamePng);
+                return;
+            }
             if ("GET".equals(method) && "/assets/cabin-window.jpg".equals(path) && cabinWindowJpg.length > 0) {
                 ex.getResponseHeaders().set("Cache-Control", "public, max-age=86400");
                 sendBytes(ex, 200, "image/jpeg", cabinWindowJpg);
@@ -177,6 +201,12 @@ public final class RelayServer implements AutoCloseable {
             }
             if ("POST".equals(method) && "/api/v1/feedback".equals(path)) {
                 handleSubmitFeedback(ex, clientIp);
+                return;
+            }
+            if ("GET".equals(method) && "/api/v1/feedback/mine".equals(path)) {
+                Map<String, String> q = parseQuery(ex.getRequestURI().getRawQuery());
+                UUID accountId = parseUuid(q.get("account"), "account");
+                sendJson(ex, 200, store.listFeedbacksByAccount(accountId.toString(), 30));
                 return;
             }
             if ("POST".equals(method) && "/api/v1/auth/challenge".equals(path)) {

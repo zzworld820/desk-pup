@@ -25,6 +25,9 @@ rm -rf build/classes/*
 javac --release 21 -encoding UTF-8 -cp "build/lib/gson.jar:build/lib/sqlite-jdbc.jar" -d build/classes src/*.java
 cp web/site.html build/classes/site.html
 cp web/admin.html build/classes/admin.html
+cp web/pets/terrier-anim.png build/classes/terrier-anim.png
+cp web/pets/chestnut-anim.png build/classes/chestnut-anim.png
+cp web/pets/sesame-anim.png build/classes/sesame-anim.png
 cp ../assets/release-key.der build/classes/release-key.der
 cp ../assets/desk-pup-icon.png build/classes/desk-pup-icon.png
 cp ../assets/cabin-window.jpg build/classes/cabin-window.jpg

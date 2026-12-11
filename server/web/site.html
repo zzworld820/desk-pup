@@ -3,36 +3,33 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>工位小狗 Desk Pup · 城市桌角的远山木屋</title>
+<title>工位小狗 Desk Pup · 守在电脑桌角的像素小伙伴</title>
 <link rel="icon" type="image/png" href="/assets/desk-pup-icon.png">
 <style>
   :root {
     --bg: #f5f7f3;
     --bg-mist: #eaf0ea;
     --bg-warm: #fbf7ef;
-    --surface: rgba(255, 255, 255, 0.78);
+    --surface: rgba(255, 255, 255, 0.82);
     --surface-solid: #ffffff;
     --ink: #1e2f27;
     --ink-soft: #43574d;
     --muted: #6c7f75;
-    --line: rgba(45, 90, 69, 0.11);
+    --line: rgba(45, 90, 69, 0.12);
     --line-strong: rgba(45, 90, 69, 0.22);
     --pine: #2d5e48;
     --pine-deep: #214937;
     --pine-soft: #e6f0ea;
-    --pine-tint: rgba(45, 94, 72, 0.06);
     --cedar: #b27d4e;
     --cedar-soft: #f7efe5;
-    --shadow-sm: 0 6px 24px rgba(26, 46, 36, 0.045);
-    --shadow-md: 0 18px 48px rgba(26, 46, 36, 0.075);
+    --shadow-sm: 0 6px 24px rgba(26, 46, 36, 0.05);
+    --shadow-md: 0 18px 48px rgba(26, 46, 36, 0.08);
     --radius: 22px;
-    --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif;
+    --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
     --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
   }
-
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
-
   body {
     margin: 0;
     font-family: var(--sans);
@@ -40,646 +37,182 @@
     background-color: var(--bg);
     background-image:
       radial-gradient(ellipse 80% 55% at 12% -5%, rgba(206, 226, 213, 0.65), transparent 65%),
-      radial-gradient(ellipse 65% 48% at 90% 6%, rgba(246, 232, 209, 0.55), transparent 60%),
+      radial-gradient(ellipse 65% 48% at 90% 6%, rgba(246, 232, 209, 0.58), transparent 60%),
       radial-gradient(ellipse 70% 50% at 50% 100%, rgba(214, 230, 220, 0.45), transparent 70%);
     background-attachment: fixed;
     line-height: 1.72;
     -webkit-font-smoothing: antialiased;
   }
-
   a { color: inherit; text-decoration: none; }
 
-  /* Floating Glass Navigation */
   .nav {
-    position: sticky;
-    top: 0;
-    z-index: 60;
-    background: rgba(245, 247, 243, 0.76);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    position: sticky; top: 0; z-index: 60;
+    background: rgba(245, 247, 243, 0.82);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
     border-bottom: 1px solid var(--line);
   }
   .nav-inner {
-    max-width: 1140px;
-    margin: 0 auto;
-    padding: 13px 24px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
+    max-width: 1140px; margin: 0 auto; padding: 12px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
   }
-  .brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 11px;
-  }
+  .brand { display: inline-flex; align-items: center; gap: 10px; }
   .brand-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 11px;
-    background: var(--surface-solid);
-    border: 1px solid var(--line);
-    padding: 3px;
-    box-shadow: 0 3px 10px rgba(30, 47, 39, 0.06);
-    display: grid;
-    place-items: center;
+    width: 36px; height: 36px; border-radius: 11px; background: var(--surface-solid);
+    border: 1px solid var(--line); padding: 3px; display: grid; place-items: center;
+    box-shadow: 0 3px 10px rgba(30,47,39,0.06);
   }
-  .brand-icon img {
-    width: 100%;
-    height: 100%;
-    image-rendering: pixelated;
-    border-radius: 7px;
-  }
-  .brand-text {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.2;
-  }
-  .brand-title {
-    font-family: var(--serif);
-    font-size: 17px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    color: var(--ink);
-  }
-  .brand-sub {
-    font-size: 11px;
-    color: var(--muted);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-  .nav-links {
-    display: flex;
-    align-items: center;
-    gap: 26px;
-    font-size: 14px;
-    color: var(--ink-soft);
-  }
-  .nav-links a {
-    position: relative;
-    transition: color 0.2s ease;
-  }
+  .brand-icon img { width: 100%; height: 100%; image-rendering: pixelated; border-radius: 7px; }
+  .brand-title { font-family: var(--serif); font-size: 17px; font-weight: 700; letter-spacing: 0.03em; }
+  .brand-sub { font-size: 11px; color: var(--muted); }
+  .nav-links { display: flex; align-items: center; gap: 24px; font-size: 14px; font-weight: 500; color: var(--ink-soft); }
   .nav-links a:hover { color: var(--pine); }
+  .nav-right { display: flex; align-items: center; gap: 10px; }
   .live-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 5px 14px;
-    border-radius: 999px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    color: var(--pine);
-    font-size: 12.5px;
-    font-weight: 500;
-    box-shadow: 0 2px 10px rgba(30, 47, 39, 0.03);
+    display: inline-flex; align-items: center; gap: 7px; padding: 5px 13px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--line); color: var(--pine);
+    font-size: 12.5px; font-weight: 600;
   }
   .pulse-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #42976e;
-    box-shadow: 0 0 0 4px rgba(66, 151, 110, 0.16);
-    animation: breathe 3s ease-in-out infinite;
+    width: 7px; height: 7px; border-radius: 50%; background: #42976e;
+    box-shadow: 0 0 0 4px rgba(66,151,110,0.18); animation: breathe 3s ease-in-out infinite;
   }
-  @keyframes breathe {
-    0%, 100% { transform: scale(1); opacity: 0.9; }
-    50% { transform: scale(1.25); opacity: 0.55; }
+  @keyframes breathe { 0%,100%{transform:scale(1);opacity:.95} 50%{transform:scale(1.25);opacity:.55} }
+  .lang-select {
+    padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line-strong);
+    background: var(--surface-solid); color: var(--ink); font-size: 12.5px; font-weight: 600;
+    cursor: pointer; outline: none;
   }
+  .lang-select:hover { border-color: var(--pine); }
 
-  .container {
-    max-width: 1140px;
-    margin: 0 auto;
-    padding: 0 24px;
-  }
+  .container { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
 
-  /* Hero Section */
-  .hero {
-    padding: 56px 0 44px;
-  }
-  .hero-grid {
-    display: grid;
-    grid-template-columns: 1.15fr 0.95fr;
-    gap: 38px;
-    align-items: center;
-  }
+  .hero { padding: 48px 0 36px; }
+  .hero-grid { display: grid; grid-template-columns: 1.05fr 1.05fr; gap: 36px; align-items: center; }
   @media (max-width: 900px) {
-    .hero { padding-top: 32px; }
-    .hero-grid { grid-template-columns: 1fr; gap: 28px; }
+    .hero { padding-top: 28px; }
+    .hero-grid { grid-template-columns: 1fr; gap: 24px; }
     .nav-links { display: none; }
   }
-
   .eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 5px 14px;
-    border-radius: 999px;
-    background: var(--pine-soft);
-    color: var(--pine);
-    font-size: 12.5px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    margin-bottom: 18px;
+    display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px; border-radius: 999px;
+    background: var(--pine-soft); color: var(--pine); font-size: 12.5px; font-weight: 600; margin-bottom: 16px;
   }
   .hero h1 {
-    font-family: var(--serif);
-    font-size: clamp(32px, 4.4vw, 48px);
-    font-weight: 700;
-    line-height: 1.28;
-    letter-spacing: 0.02em;
-    margin: 0 0 18px;
-    color: var(--ink);
+    font-family: var(--serif); font-size: clamp(30px, 4.2vw, 46px); font-weight: 700;
+    line-height: 1.26; margin: 0 0 16px;
   }
-  .hero h1 em {
-    font-style: normal;
-    color: var(--pine);
-  }
-  .hero-lead {
-    font-size: 16px;
-    color: var(--ink-soft);
-    margin: 0 0 28px;
-    max-width: 540px;
-    font-weight: 400;
-  }
-
-  .cta-wrap {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
-  }
+  .hero h1 em { font-style: normal; color: var(--pine); }
+  .hero-lead { font-size: 16px; color: var(--ink-soft); margin: 0 0 24px; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
   .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    padding: 13px 24px;
-    border-radius: 999px;
-    font-size: 14.5px;
-    font-weight: 600;
-    border: 1px solid var(--line-strong);
-    background: var(--surface);
-    color: var(--ink);
-    cursor: pointer;
-    transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-    backdrop-filter: blur(8px);
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 12px 24px; border-radius: 999px; font-weight: 700; font-size: 14.5px;
+    border: 1px solid var(--line-strong); background: var(--surface-solid); color: var(--ink);
+    cursor: pointer; transition: all .18s ease;
   }
-  .btn:hover {
-    border-color: var(--pine);
-    color: var(--pine);
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-sm);
-  }
+  .btn:hover { transform: translateY(-2px); border-color: var(--pine); color: var(--pine); }
   .btn.primary {
-    background: linear-gradient(135deg, #2f644c 0%, #244f3c 100%);
-    border-color: transparent;
-    color: #fff;
-    padding: 14px 28px;
-    box-shadow: 0 12px 28px rgba(36, 79, 60, 0.22);
+    background: var(--pine); border-color: var(--pine); color: #fff;
+    box-shadow: 0 10px 26px rgba(45,94,72,0.22);
   }
-  .btn.primary:hover {
-    background: linear-gradient(135deg, #275641 0%, #1d4131 100%);
-    color: #fff;
-    box-shadow: 0 16px 34px rgba(36, 79, 60, 0.28);
+  .btn.primary:hover { background: var(--pine-deep); color: #fff; }
+  .hero-note { font-size: 13px; color: var(--muted); margin-top: 14px; }
+
+  /* Interactive Animated Pet Stage */
+  .stage-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 26px;
+    padding: 16px; box-shadow: var(--shadow-md); position: relative; overflow: hidden;
   }
-  .btn svg {
-    width: 17px;
-    height: 17px;
-    flex-shrink: 0;
+  .stage-wrap {
+    position: relative; width: 100%; border-radius: 18px; overflow: hidden;
+    border: 1px solid rgba(45,94,72,0.1); background: #edf4ea;
+  }
+  #heroStage {
+    display: block; width: 100%; height: 290px; cursor: pointer;
+    image-rendering: pixelated;
+  }
+  .stage-tip {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    padding: 10px 6px 2px; font-size: 12.5px; color: var(--muted);
+  }
+  .stage-tag {
+    background: var(--cedar-soft); color: var(--cedar); padding: 2px 10px;
+    border-radius: 999px; font-weight: 600; font-size: 12px;
   }
 
-  .hero-subnote {
-    margin-top: 15px;
-    font-size: 13px;
-    color: var(--muted);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px 16px;
-    align-items: center;
-  }
-  .hero-subnote span {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
+  section { padding: 48px 0; }
+  .sec-head { text-align: center; max-width: 640px; margin: 0 auto 30px; }
+  .sec-head h2 { font-family: var(--serif); margin: 0 0 8px; font-size: clamp(24px, 3vw, 32px); }
+  .sec-head p { margin: 0; color: var(--muted); font-size: 15px; }
 
-  /* Cabin Window Sanctuary Card */
-  .sanctuary-card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 26px;
-    overflow: hidden;
-    box-shadow: var(--shadow-md);
-    backdrop-filter: blur(18px);
+  /* Pet Trio Showcase */
+  .pets-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px; }
+  .pet-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 20px; box-shadow: var(--shadow-sm); text-align: center;
+    transition: transform .18s ease, box-shadow .18s ease; cursor: pointer;
   }
-  .cabin-banner {
-    position: relative;
-    height: 148px;
-    background: #3b4f44 url('/assets/cabin-window.jpg') center center / cover no-repeat;
+  .pet-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); border-color: var(--line-strong); }
+  .pet-canvas-box {
+    width: 100%; height: 170px; border-radius: 16px; margin-bottom: 14px;
+    background: linear-gradient(180deg, #f9f4e6 0%, #eef3e5 74%, #dce7d3 74%, #d1e0c6 100%);
+    border: 1px solid rgba(45,94,72,0.08); overflow: hidden; display: grid; place-items: center;
   }
-  .cabin-banner::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, rgba(25, 42, 34, 0.08) 0%, rgba(25, 42, 34, 0.34) 100%);
+  .pet-canvas { width: 220px; height: 165px; image-rendering: pixelated; }
+  .pet-card h3 { margin: 0 0 4px; font-size: 18px; font-family: var(--serif); }
+  .pet-role {
+    display: inline-block; font-size: 12px; font-weight: 600; color: var(--pine);
+    background: var(--pine-soft); padding: 2px 10px; border-radius: 999px; margin-bottom: 10px;
   }
-  .cabin-caption {
-    position: absolute;
-    left: 18px;
-    right: 18px;
-    bottom: 14px;
-    z-index: 2;
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    color: #fff;
-  }
-  .cabin-caption-title {
-    font-family: var(--serif);
-    font-size: 15px;
-    font-weight: 600;
-    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
-  }
-  .cabin-caption-tag {
-    font-size: 11.5px;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.22);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.28);
-  }
-  .sanctuary-body {
-    padding: 20px 22px 22px;
-  }
-  .sanctuary-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 14px;
-  }
-  .sanctuary-head h2 {
-    margin: 0;
-    font-family: var(--serif);
-    font-size: 16.5px;
-    font-weight: 700;
-    color: var(--ink);
-  }
-  .sanctuary-head span {
-    font-size: 12px;
-    color: var(--muted);
-  }
+  .pet-card p { margin: 0; font-size: 13.8px; color: var(--ink-soft); }
 
-  .pet-list {
-    display: grid;
-    gap: 10px;
+  /* Features */
+  .feat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+  .feat-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 22px; box-shadow: var(--shadow-sm); transition: transform .18s ease;
   }
-  .pet-row {
-    display: flex;
-    align-items: center;
-    gap: 13px;
-    padding: 11px 14px;
-    border-radius: 15px;
-    background: rgba(245, 248, 244, 0.85);
-    border: 1px solid var(--line);
-    transition: transform 0.18s ease, background 0.18s ease;
+  .feat-card:hover { transform: translateY(-3px); border-color: var(--line-strong); }
+  .feat-emoji {
+    width: 44px; height: 44px; border-radius: 14px; background: var(--cedar-soft);
+    display: grid; place-items: center; font-size: 22px; margin-bottom: 12px;
   }
-  .pet-row:hover {
-    transform: translateX(3px);
-    background: #ffffff;
-  }
-  .pet-avatar {
-    width: 38px;
-    height: 38px;
-    border-radius: 12px;
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    position: relative;
-    overflow: hidden;
-  }
-  .pet-swatch {
-    width: 22px;
-    height: 22px;
-    border-radius: 7px;
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
-  }
-  .pet-row strong {
-    font-size: 14.5px;
-    color: var(--ink);
-    font-weight: 600;
-  }
-  .pet-row p {
-    margin: 2px 0 0;
-    font-size: 12.5px;
-    color: var(--muted);
-    line-height: 1.45;
-  }
+  .feat-card h3 { margin: 0 0 8px; font-size: 17px; }
+  .feat-card p { margin: 0; font-size: 14px; color: var(--ink-soft); }
 
-  /* Section Framing */
-  section.block {
-    padding: 58px 0;
+  /* Download Band */
+  .download-band {
+    background: linear-gradient(180deg, rgba(230,240,234,0.65), rgba(247,239,229,0.55));
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
   }
-  .sec-header {
-    text-align: center;
-    max-width: 620px;
-    margin: 0 auto 36px;
+  .dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 16px; }
+  .dl-card {
+    background: var(--surface-solid); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 22px; box-shadow: var(--shadow-sm);
+    display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
   }
-  .sec-kicker {
-    font-size: 12px;
-    letter-spacing: 0.16em;
-    color: var(--pine);
-    text-transform: uppercase;
-    font-weight: 600;
-    margin-bottom: 8px;
-  }
-  .sec-header h2 {
-    font-family: var(--serif);
-    font-size: clamp(24px, 3vw, 31px);
-    font-weight: 700;
-    margin: 0 0 10px;
-    color: var(--ink);
-  }
-  .sec-header p {
-    margin: 0;
-    font-size: 14.5px;
-    color: var(--muted);
-  }
+  .dl-icon { font-size: 28px; margin-bottom: 6px; }
+  .dl-card h3 { margin: 0 0 4px; font-size: 17px; }
+  .dl-meta { font-size: 13px; color: var(--muted); }
 
-  /* Tranquil Feature Bento Grid */
-  .moments-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 18px;
-  }
-  @media (max-width: 900px) { .moments-grid { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 600px) { .moments-grid { grid-template-columns: 1fr; } }
-
-  .moment-card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 24px 24px 26px;
-    box-shadow: var(--shadow-sm);
-    backdrop-filter: blur(12px);
-    transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
-  }
-  .moment-card:hover {
-    transform: translateY(-4px);
-    border-color: var(--line-strong);
-    box-shadow: var(--shadow-md);
-  }
-  .moment-icon {
-    width: 42px;
-    height: 42px;
-    border-radius: 13px;
-    background: var(--pine-soft);
-    color: var(--pine);
-    display: grid;
-    place-items: center;
-    margin-bottom: 16px;
-  }
-  .moment-icon.warm {
-    background: var(--cedar-soft);
-    color: var(--cedar);
-  }
-  .moment-icon svg {
-    width: 21px;
-    height: 21px;
-    stroke-width: 1.75;
-  }
-  .moment-card h3 {
-    margin: 0 0 8px;
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--ink);
-  }
-  .moment-card p {
-    margin: 0;
-    font-size: 13.8px;
-    color: var(--muted);
-    line-height: 1.7;
-  }
-
-  /* Download Sanctuary Section (OS-Aware, Non-Programmer Friendly) */
-  .download-section {
-    padding: 66px 0;
-    background: linear-gradient(180deg, rgba(232, 241, 234, 0.55) 0%, rgba(248, 246, 239, 0.7) 100%);
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-  }
-  .os-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
-  }
-  @media (max-width: 860px) { .os-grid { grid-template-columns: 1fr; } }
-
-  .os-card {
-    position: relative;
-    background: rgba(255, 255, 255, 0.88);
-    border: 1px solid var(--line);
-    border-radius: 24px;
-    padding: 28px 24px 24px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 20px;
-    box-shadow: var(--shadow-sm);
-    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
-  }
-  .os-card:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--shadow-md);
-  }
-  .os-card.recommended {
-    border: 1.5px solid var(--pine);
-    background: #ffffff;
-    box-shadow: 0 18px 44px rgba(45, 94, 72, 0.11);
-  }
-  .rec-tag {
-    position: absolute;
-    top: 18px;
-    right: 18px;
-    padding: 4px 11px;
-    border-radius: 999px;
-    background: var(--pine-soft);
-    color: var(--pine);
-    font-size: 11.5px;
-    font-weight: 700;
-  }
-  .os-head {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin-bottom: 12px;
-  }
-  .os-logo {
-    width: 48px;
-    height: 48px;
-    border-radius: 15px;
-    background: var(--bg);
-    border: 1px solid var(--line);
-    display: grid;
-    place-items: center;
-    color: var(--ink);
-    flex-shrink: 0;
-  }
-  .os-card.recommended .os-logo {
-    background: var(--pine-soft);
-    color: var(--pine);
-    border-color: rgba(45, 94, 72, 0.18);
-  }
-  .os-logo svg { width: 24px; height: 24px; }
-  .os-title {
-    margin: 0;
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--ink);
-  }
-  .os-ext {
-    font-size: 12.5px;
-    color: var(--muted);
-    margin-top: 2px;
-  }
-  .os-desc {
-    margin: 0 0 12px;
-    font-size: 13.8px;
-    color: var(--ink-soft);
-    line-height: 1.65;
-  }
-  .os-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 14px;
-    font-size: 12.5px;
-    color: var(--muted);
-  }
-  .os-sha {
-    margin-top: 10px;
-    font-size: 11.5px;
-    color: var(--muted);
-  }
-  .os-sha code {
-    cursor: pointer;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    background: var(--bg);
-    padding: 2px 7px;
-    border-radius: 6px;
-    border: 1px solid var(--line);
-    transition: border-color 0.15s ease;
-  }
-  .os-sha code:hover { border-color: var(--pine); color: var(--pine); }
-
-  .os-btn {
-    width: 100%;
-    padding: 12px 18px;
-    border-radius: 14px;
-    font-size: 14px;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    border: 1px solid var(--line-strong);
-    background: var(--bg);
-    color: var(--ink);
-    transition: all 0.2s ease;
-  }
-  .os-btn:hover {
-    border-color: var(--pine);
-    background: var(--pine-soft);
-    color: var(--pine);
-  }
-  .os-card.recommended .os-btn {
-    background: var(--pine);
-    border-color: var(--pine);
-    color: #fff;
-  }
-  .os-card.recommended .os-btn:hover {
-    background: var(--pine-deep);
-    color: #fff;
-  }
-
-  /* Quiet 3-Step Guide */
-  .steps-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 18px;
-  }
-  @media (max-width: 780px) { .steps-grid { grid-template-columns: 1fr; } }
-
-  .step-card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 24px;
-    box-shadow: var(--shadow-sm);
+  /* Steps */
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .step {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px;
   }
   .step-num {
-    font-family: var(--serif);
-    font-size: 26px;
-    font-weight: 700;
-    color: var(--pine);
-    opacity: 0.45;
-    line-height: 1;
-    margin-bottom: 12px;
+    display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--pine); color: #fff; font-weight: 800; font-size: 13.5px; margin-bottom: 10px;
   }
-  .step-card h3 {
-    margin: 0 0 8px;
-    font-size: 16px;
-    color: var(--ink);
-  }
-  .step-card p {
-    margin: 0;
-    font-size: 13.8px;
-    color: var(--muted);
-  }
-  .inline-code {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 12px;
-    background: var(--pine-soft);
-    color: var(--pine-deep);
-    padding: 2px 7px;
-    border-radius: 6px;
-    word-break: break-all;
-  }
+  .step h4 { margin: 0 0 6px; font-size: 16px; }
+  .step p { margin: 0; font-size: 13.8px; color: var(--ink-soft); }
 
-  /* Footer */
   footer {
-    padding: 32px 0 46px;
-    border-top: 1px solid var(--line);
-    color: var(--muted);
-    font-size: 13px;
+    padding: 32px 0 46px; color: var(--muted); font-size: 13px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
   }
-  .footer-inner {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 14px;
-  }
-  .footer-links {
-    display: flex;
-    gap: 20px;
-    flex-wrap: wrap;
-  }
-  .footer-links a:hover { color: var(--pine); }
-
-  .toast {
-    position: fixed;
-    left: 50%;
-    bottom: 26px;
-    transform: translateX(-50%);
-    background: var(--ink);
-    color: #fff;
-    padding: 10px 18px;
-    border-radius: 999px;
-    font-size: 13px;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
-    display: none;
-    z-index: 99;
-  }
+  .footer-links { display: flex; gap: 18px; flex-wrap: wrap; }
+  .footer-links a:hover { color: var(--pine); text-decoration: underline; }
 </style>
 </head>
 <body>
@@ -687,347 +220,726 @@
 <nav class="nav">
   <div class="nav-inner">
     <a class="brand" href="#">
-      <span class="brand-icon">
-        <img src="/assets/desk-pup-icon.png" alt="工位小狗" onerror="this.style.display='none'">
-      </span>
-      <span class="brand-text">
-        <span class="brand-title">工位小狗</span>
-        <span class="brand-sub">Desk Pup · Forest Cabin</span>
+      <span class="brand-icon"><img src="/assets/desk-pup-icon.png" alt="Desk Pup" onerror="this.style.display='none'"></span>
+      <span>
+        <span class="brand-title" data-i18n="brandTitle">工位小狗</span>
+        <span class="brand-sub" data-i18n="brandSub">Desk Pup</span>
       </span>
     </a>
     <div class="nav-links">
-      <a href="#sanctuary">林间伙伴</a>
-      <a href="#moments">清雅日常</a>
-      <a href="#download">下载安装</a>
-      <a href="#guide">入住指南</a>
+      <a href="#pets" data-i18n="navPets">三位伙伴</a>
+      <a href="#features" data-i18n="navFeatures">能陪你干嘛</a>
+      <a href="#download" data-i18n="navDownload">免费下载</a>
+      <a href="#guide" data-i18n="navGuide">怎么玩</a>
     </div>
-    <span class="live-pill">
-      <span class="pulse-dot"></span>
-      <span id="liveStat">远山邮局静候中</span>
-    </span>
+    <div class="nav-right">
+      <span class="live-pill"><span class="pulse-dot"></span><span id="liveStat" data-i18n="liveDefault">小家伙们值班中</span></span>
+      <select id="langSelect" class="lang-select" aria-label="Language" onchange="setLang(this.value)">
+        <option value="zh-CN">简体中文</option>
+        <option value="zh-TW">繁體中文</option>
+        <option value="en">English</option>
+        <option value="ja">日本語</option>
+        <option value="ko">한국어</option>
+      </select>
+    </div>
   </div>
 </nav>
 
 <main>
   <div class="container">
-    <section class="hero" id="sanctuary">
+    <section class="hero">
       <div class="hero-grid">
         <div>
-          <div class="eyebrow" id="verBadge">远山木屋 · 支持 10 种世界主流语言</div>
-          <h1>身在城市工位，<br><em>心住远山木屋</em></h1>
-          <p class="hero-lead">
-            纵使窗外车水马龙，屏幕一角依然可以有一扇推开见松林的木窗。
-            <strong>工位小狗（Desk Pup）</strong>是一只安静、克制、远离喧嚣的桌面小伙伴——
-            陪你工作、看雨落雪飘、吃掉废纸篓里的烦恼，也替你寄出穿越山海的加密手写信。
+          <div class="eyebrow" id="verBadge" data-i18n="eyebrow">免费桌面小宠物 · 陪你开心上班</div>
+          <h1 data-i18n-html="heroTitle">在你的电脑桌角，<br>养一只<em>会撒娇的小家伙</em></h1>
+          <p class="hero-lead" data-i18n="heroLead">
+            它会歪着脑袋看你的鼠标、接住你丢掉的文件当零食吃、跟着你城市的天气一起看雪吹风，还能替你给朋友的小宠物寄一封盖着爪印的手写信。
           </p>
-          <div class="cta-wrap">
-            <a class="btn primary" id="heroPrimaryBtn" href="#download">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              <span id="heroPrimaryLabel">免费下载对应系统安装包</span>
-            </a>
-            <a class="btn" href="#download">查看全部系统版本</a>
+          <div class="cta-row">
+            <a class="btn primary" href="#download" data-i18n="ctaDownload">立即免费下载</a>
+            <a class="btn" href="#pets" data-i18n="ctaMeet">认识三位伙伴</a>
           </div>
-          <div class="hero-subnote" id="heroSubnote">
-            <span>✓ 双击即装，无需配置环境</span>
-            <span>✓ 默认纯本地离线，零广告零打扰</span>
-            <span>✓ 安装时可选中/英/日等 10 国语言</span>
-          </div>
+          <p class="hero-note" id="heroNote" data-i18n="heroNote">
+            不弹窗、不打扰工作、不用注册账号，装好就能领养回家。
+          </p>
         </div>
 
-        <div class="sanctuary-card">
-          <div class="cabin-banner">
-            <div class="cabin-caption">
-              <span class="cabin-caption-title">松林深处 · 你的桌角小木屋</span>
-              <span class="cabin-caption-tag">最多领养 3 位伙伴</span>
-            </div>
+        <div class="stage-card">
+          <div class="stage-wrap">
+            <canvas id="heroStage" width="520" height="290"></canvas>
           </div>
-          <div class="sanctuary-body">
-            <div class="sanctuary-head">
-              <h2>林间轮班伙伴</h2>
-              <span>80×75 复古像素手绘</span>
-            </div>
-            <div class="pet-list">
-              <div class="pet-row">
-                <div class="pet-avatar" style="background:#f5ece1">
-                  <span class="pet-swatch" style="background:linear-gradient(135deg,#c9854b 55%,#2d5e48 55%)"></span>
-                </div>
-                <div>
-                  <strong>馒头 · 像素梗犬</strong>
-                  <p>系着松绿领巾的棕白小狗，爱追球、吹泡泡，安静守着你的工位与饭碗。</p>
-                </div>
-              </div>
-              <div class="pet-row">
-                <div class="pet-avatar" style="background:#f8ece9">
-                  <span class="pet-swatch" style="background:linear-gradient(135deg,#e29c53 55%,#b85342 55%)"></span>
-                </div>
-                <div>
-                  <strong>花卷 · 三花小猫</strong>
-                  <p>碧眼砖红围巾，步履轻盈安静，轻摸额头便会眯眼打盹、露出软肚皮。</p>
-                </div>
-              </div>
-              <div class="pet-row">
-                <div class="pet-avatar" style="background:#edf1ef">
-                  <span class="pet-swatch" style="background:linear-gradient(135deg,#2e373c 55%,#f6f8f7 55%)"></span>
-                </div>
-                <div>
-                  <strong>芝麻 · 大熊猫</strong>
-                  <p>圆润从容的竹林来客，陪你慢慢呼吸，给紧绷的下午添一分松弛感。</p>
-                </div>
-              </div>
-            </div>
+          <div class="stage-tip">
+            <span data-i18n="stageTip">🐾 点一点草地上的小家伙，它们会跳起来跟你打招呼哦！</span>
+            <span class="stage-tag" data-i18n="stageTag">实时像素动画</span>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="block" id="moments">
-      <div class="sec-header">
-        <div class="sec-kicker">Quiet Companionship</div>
-        <h2>把远山的松风与清静，搬进日常桌面</h2>
-        <p>没有喧闹红点与弹窗，只在你抬头歇息的瞬间，给你恰到好处的陪伴</p>
+    <section id="pets">
+      <div class="sec-head">
+        <h2 data-i18n="petsTitle">三位性格各异的桌角小伙伴</h2>
+        <p data-i18n="petsSub">一个小窝最多可以收养 3 只，随时换班值守你的工位，点卡片逗逗它们吧</p>
       </div>
-      <div class="moments-grid">
-        <div class="moment-card">
-          <div class="moment-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4-3 7-7 7-11a7 7 0 0 0-14 0c0 4 3 8 7 11z"/><circle cx="12" cy="11" r="2.5"/></svg>
-          </div>
-          <h3>随天时而动的林间天气</h3>
-          <p>晨光微露、正午暖阳、暮色霞光与静谧星夜随时间流转；开启城市天气后，窗外下雨落雪，桌角也会轻轻飘起雨丝与雪花。</p>
+      <div class="pets-grid">
+        <div class="pet-card" onclick="pokeCard('terrier')">
+          <div class="pet-canvas-box"><canvas id="card-terrier" class="pet-canvas" width="220" height="165"></canvas></div>
+          <h3 data-i18n="pet1Name">馒头</h3>
+          <span class="pet-role" data-i18n="pet1Role">绿领巾小梗犬</span>
+          <p data-i18n="pet1Desc">精力最旺的工位保安！最喜欢你双击抛球让它叼回来，准点惦记饭碗，摸摸头就会眯眼摇尾巴。</p>
         </div>
-        <div class="moment-card">
-          <div class="moment-icon warm">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg>
-          </div>
-          <h3>轻触即回应的细腻互动</h3>
-          <p>视线随光标微微歪头，轻摸头顶积累亲密，双击抛球奔跑接回，轻点鼻尖吹起泡泡，累的时候它便安静趴在屏幕边缘陪你发呆。</p>
+        <div class="pet-card" onclick="pokeCard('chestnut')">
+          <div class="pet-canvas-box"><canvas id="card-chestnut" class="pet-canvas" width="220" height="165"></canvas></div>
+          <h3 data-i18n="pet2Name">花卷</h3>
+          <span class="pet-role" data-i18n="pet2Role">砖红围巾三花猫</span>
+          <p data-i18n="pet2Desc">有着碧绿大眼睛的优雅小猫，走路轻飘飘的。心情好的时候会仰头翻肚皮蹬爪爪，还会安静陪你打盹。</p>
         </div>
-        <div class="moment-card">
-          <div class="moment-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18l-2 11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L3 7z"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/></svg>
-          </div>
-          <h3>把废文件变成热气腾腾的一餐</h3>
-          <p>把不再需要的草稿或文件夹轻轻拖给它，移入系统回收站的同时变成松林小灶里的一道料理，清理桌面也多了一点仪式感。</p>
+        <div class="pet-card" onclick="pokeCard('sesame')">
+          <div class="pet-canvas-box"><canvas id="card-sesame" class="pet-canvas" width="220" height="165"></canvas></div>
+          <h3 data-i18n="pet3Name">芝麻</h3>
+          <span class="pet-role" data-i18n="pet3Role">圆滚滚大熊猫</span>
+          <p data-i18n="pet3Desc">慢吞吞又爱撒娇的国宝气氛组！最擅长吹泡泡、追飘过的落叶和雪花，在工位上陪你把烦恼吃光光。</p>
         </div>
-        <div class="moment-card">
-          <div class="moment-icon warm">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-          </div>
-          <h3>穿越山海的端到端加密信纸</h3>
-          <p>在素雅信纸上写下近况，经局域网或云端邮局寄给远方好友的宠物。全程端到端加密，对方签收后服务器即刻焚毁密文，零明文留存。</p>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="sec-head">
+        <h2 data-i18n="featTitle">在桌面上，它们都能陪你做什么？</h2>
+        <p data-i18n="featSub">不是呆呆不动的贴纸，而是有脾气、会互动、懂你作息的贴心小生命</p>
+      </div>
+      <div class="feat-grid">
+        <div class="feat-card">
+          <div class="feat-emoji">🐾</div>
+          <h3 data-i18n="f1Title">随时摸头、抛球、吹泡泡</h3>
+          <p data-i18n="f1Desc">鼠标靠近会歪头看你，摸摸头会眯眼摇尾巴、翻肚皮撒娇；双击身体陪你玩抛球，点点鼻尖会吹出五彩泡泡，点点前爪还能跟你击掌！</p>
         </div>
-        <div class="moment-card">
-          <div class="moment-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
-          </div>
-          <h3>温柔作息与片刻放空</h3>
-          <p>到点轻声提醒起身喝水、眺望远方，内置电子木鱼与轻量解压小剧场，工作间隙敲两下、笑一笑，重新找回从容节奏。</p>
+        <div class="feat-card">
+          <div class="feat-emoji">🍲</div>
+          <h3 data-i18n="f2Title">不要的文件，喂给它当大餐</h3>
+          <p data-i18n="f2Desc">把想删掉的文件或文件夹直接拖到小家伙身上，帮你放进回收站的同时变成香喷喷的什锦大餐，吃饱了还会开心地在屏幕里蹦跶散步。</p>
         </div>
-        <div class="moment-card">
-          <div class="moment-icon warm">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-          </div>
-          <h3>十国语言 · 本地隐私优先</h3>
-          <p>安装时即可选择简/繁中文、英语、日语、韩语、西/法/德/葡/俄语，设置里随时切换。存档完全留在你的电脑里，支持加密迁移带走。</p>
+        <div class="feat-card">
+          <div class="feat-emoji">❄️</div>
+          <h3 data-i18n="f3Title">和你一起看日落、听雨、等下雪</h3>
+          <p data-i18n="f3Desc">每天随早中晚变换柔和光影，打开天气还能感受你所在城市的微风、细雨和雪花；到了圣诞季还会戴上小红帽，偶遇圣诞老人雪橇！</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-emoji">✉️</div>
+          <h3 data-i18n="f4Title">给朋友的小宠物寄一封手写信</h3>
+          <p data-i18n="f4Desc">同屋同事可以互相串门打招呼，打开云端联机还能跨越距离给异地好友寄信。小家伙会认真折信、盖上爪印，信件只属于你和对方，安全放心。</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-emoji">🪵</div>
+          <h3 data-i18n="f5Title">摸鱼解压小玩具 &amp; 作息提醒</h3>
+          <p data-i18n="f5Desc">工作累了？右键打开「电子木鱼」敲两下积德，或去「暴打老板」解压剧场松松气，还能定时温柔提醒你喝口水、活动肩膀、准点下班。</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-emoji">🏡</div>
+          <h3 data-i18n="f6Title">三只轮班，安静陪伴不打扰</h3>
+          <p data-i18n="f6Desc">你专注敲键盘时它会乖乖打盹不抢镜，闲下来才出来追叶子玩。最多领养三只小家伙随时换班，换新电脑也能打包一起带走。</p>
         </div>
       </div>
     </section>
   </div>
 
-  <section class="download-section" id="download">
+  <section class="download-band" id="download">
     <div class="container">
-      <div class="sec-header">
-        <div class="sec-kicker">Download</div>
-        <h2>选择你的电脑系统，一键下载安装</h2>
-        <p>所有桌面安装包均已内置完整运行环境，<strong>无需安装 Java 或任何额外插件</strong>，下载后像普通软件一样打开即可</p>
+      <div class="sec-head">
+        <h2 data-i18n="dlTitle">把小家伙领养回你的桌面</h2>
+        <p data-i18n="dlSub">选择你的电脑系统，下载打开即可领养，完全免费</p>
       </div>
-
-      <div class="os-grid" id="osDownloadGrid">
-        <!-- Populated cleanly for Windows (.exe), macOS (.dmg), Linux (.deb) -->
+      <div class="dl-grid" id="downloadGrid">
+        <div class="dl-card"><h3 data-i18n="dlLoading">正在准备安装包…</h3></div>
       </div>
     </div>
   </section>
 
   <div class="container">
-    <section class="block" id="guide">
-      <div class="sec-header">
-        <div class="sec-kicker">Getting Started</div>
-        <h2>三步推开你的松林木窗</h2>
-        <p>简单纯粹，两分钟让小伙伴安顿在你的桌角</p>
+    <section id="guide">
+      <div class="sec-head">
+        <h2 data-i18n="guideTitle">3 步开启工位陪伴</h2>
+        <p data-i18n="guideSub">零门槛上手，一分钟拥有你的第一只桌角小伙伴</p>
       </div>
-      <div class="steps-grid">
-        <div class="step-card">
-          <div class="step-num">01</div>
-          <h3>下载安装并选定语言</h3>
-          <p>点击上方适配你电脑的按钮下载安装（Windows 双击 <code>.exe</code>，Mac 拖入应用程序，Linux 双击 <code>.deb</code>），安装或首次启动即可挑选偏好的界面语言。</p>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <h4 data-i18n="s1Title">下载并打开</h4>
+          <p data-i18n="s1Desc">在上方选好你的电脑版本下载安装，点开图标就能看到温暖的领养小屋。</p>
         </div>
-        <div class="step-card">
-          <div class="step-num">02</div>
-          <h3>领养你的桌角小伙伴</h3>
-          <p>在松林窗前挑选馒头、花卷或芝麻，给它起一个只属于你们的名字，它便会轻轻落脚在屏幕一隅。</p>
+        <div class="step">
+          <div class="step-num">2</div>
+          <h4 data-i18n="s2Title">挑一只起个名字</h4>
+          <p data-i18n="s2Desc">在馒头、花卷和芝麻之间选一只最合眼缘的小伙伴，起个专属昵称带回桌面。</p>
         </div>
-        <div class="step-card">
-          <div class="step-num">03</div>
-          <h3>按需一键连入远山邮局</h3>
-          <p>默认纯离线陪伴；想和异地好友互寄信件时，右键 → 串门与信件 → 云端联机设置，已内置官方地址 <span class="inline-code" id="serverHint"></span>，勾选开启保存即可自动连通。</p>
+        <div class="step">
+          <div class="step-num">3</div>
+          <h4 data-i18n="s3Title">摸头互动，随时吐槽</h4>
+          <p data-i18n="s3Desc">右键可以随时和朋友联机写信、换班玩耍；有任何点子或想吐槽的地方，在「设置 → 吐槽与问题反馈」里直接告诉我们！</p>
         </div>
       </div>
     </section>
 
     <footer>
-      <div class="footer-inner">
-        <div>© 工位小狗 Desk Pup · 远离喧嚣的桌角陪伴 · 纯本地优先 · 端到端加密邮局</div>
-        <div class="footer-links">
-          <a href="#sanctuary">林间伙伴</a>
-          <a href="#download">软件下载</a>
-          <a href="#guide">入住指南</a>
-        </div>
+      <div data-i18n="footerCopy">© 工位小狗 Desk Pup · 愿每个忙碌的工位，都有一只毛茸茸的小家伙陪着你</div>
+      <div class="footer-links">
+        <a href="/admin" data-i18n="footerAdmin">管理员入口</a>
       </div>
     </footer>
   </div>
 </main>
 
-<div class="toast" id="toast"></div>
-
 <script>
-document.getElementById('serverHint').textContent = window.location.origin;
+// ==================== Multi-Language Dictionary ====================
+const I18N = {
+  'zh-CN': {
+    pageTitle: '工位小狗 Desk Pup · 守在电脑桌角的像素小伙伴',
+    brandTitle: '工位小狗', brandSub: 'Desk Pup',
+    navPets: '三位伙伴', navFeatures: '能陪你干嘛', navDownload: '免费下载', navGuide: '怎么玩',
+    liveDefault: '小家伙们值班中',
+    liveFmt: (on, tot) => on > 0 ? `此刻有 ${on} 只小家伙在线值班` : `已有 ${tot} 位伙伴领养了小家伙`,
+    eyebrow: '免费桌面小宠物 · 陪你开心上班',
+    eyebrowVer: v => `最新版 ${v} · 免费桌面小宠物`,
+    heroTitle: '在你的电脑桌角，<br>养一只<em>会撒娇的小家伙</em>',
+    heroLead: '它会歪着脑袋看你的鼠标、接住你丢掉的文件当零食吃、跟着你城市的天气一起看雪吹风，还能替你给朋友的小宠物寄一封盖着爪印的手写信。',
+    ctaDownload: '立即免费下载', ctaMeet: '认识三位伙伴',
+    heroNote: '不弹窗、不打扰工作、不用注册账号，装好就能领养回家。',
+    stageTip: '🐾 点一点草地上的小家伙，它们会跳起来跟你打招呼哦！', stageTag: '可互动动画',
+    petsTitle: '三位性格各异的桌角小伙伴',
+    petsSub: '一个小窝最多可以收养 3 只，随时换班值守你的工位，点卡片逗逗它们吧',
+    pet1Name: '馒头', pet1Role: '绿领巾小梗犬',
+    pet1Desc: '精力最旺的工位保安！最喜欢你双击抛球让它叼回来，准点惦记饭碗，摸摸头就会眯眼摇尾巴。',
+    pet2Name: '花卷', pet2Role: '砖红围巾三花猫',
+    pet2Desc: '有着碧绿大眼睛的优雅小猫，走路轻飘飘的。心情好的时候会仰头翻肚皮蹬爪爪，还会安静陪你打盹。',
+    pet3Name: '芝麻', pet3Role: '圆滚滚大熊猫',
+    pet3Desc: '慢吞吞又爱撒娇的国宝气氛组！最擅长吹泡泡、追飘过的落叶和雪花，在工位上陪你把烦恼吃光光。',
+    featTitle: '在桌面上，它们都能陪你做什么？',
+    featSub: '不是呆呆不动的贴纸，而是有脾气、会互动、懂你作息的贴心小生命',
+    f1Title: '随时摸头、抛球、吹泡泡', f1Desc: '鼠标靠近会歪头看你，摸摸头会眯眼摇尾巴、翻肚皮撒娇；双击身体陪你玩抛球，点点鼻尖会吹出五彩泡泡，点点前爪还能跟你击掌！',
+    f2Title: '不要的文件，喂给它当大餐', f2Desc: '把想删掉的文件或文件夹直接拖到小家伙身上，帮你放进回收站的同时变成香喷喷的什锦大餐，吃饱了还会开心地在屏幕里蹦跶散步。',
+    f3Title: '和你一起看日落、听雨、等下雪', f3Desc: '每天随早中晚变换柔和光影，打开天气还能感受你所在城市的微风、细雨和雪花；到了圣诞季还会戴上小红帽，偶遇圣诞老人雪橇！',
+    f4Title: '给朋友的小宠物寄一封手写信', f4Desc: '同屋同事可以互相串门打招呼，一键开启云端联机还能跨越距离给异地好友寄信。小家伙会认真折信、盖上爪印，信件只属于你和对方。',
+    f5Title: '摸鱼解压小玩具 & 作息提醒', f5Desc: '工作累了？右键打开「电子木鱼」敲两下，或去「暴打老板」解压剧场松松气，还能定时温柔提醒你喝口水、活动肩膀、准点下班。',
+    f6Title: '三只轮班，安静陪伴不打扰', f6Desc: '你专注敲键盘时它会乖乖打盹不抢镜，闲下来才出来追叶子玩。最多领养三只小家伙随时换班，换新电脑也能打包一起带走。',
+    dlTitle: '把小家伙领养回你的桌面', dlSub: '选择你的电脑系统，下载打开即可领养，完全免费',
+    dlLoading: '正在准备安装包…', dlBtn: '立即下载', dlCount: n => `已被领养下载 ${n} 次`,
+    platWin: 'Windows 电脑版', platMac: '苹果 Mac 电脑版', platLinux: 'Linux 电脑版', platJar: '跨平台通用版',
+    platWinDesc: '双击安装即可启动，零额外步骤', platMacDesc: '打开拖进应用程序即可陪伴',
+    platLinuxDesc: '适用于 Ubuntu 等桌面系统', platJarDesc: '适合已安装 Java 的任意电脑直接运行',
+    dlFallbackBtn: '前往下载页',
+    guideTitle: '3 步开启工位陪伴', guideSub: '零门槛上手，一分钟拥有你的第一只桌角小伙伴',
+    s1Title: '下载并打开', s1Desc: '在上方选好你的电脑版本下载安装，点开图标就能看到温暖的领养小屋。',
+    s2Title: '挑一只起个名字', s2Desc: '在馒头、花卷和芝麻之间选一只最合眼缘的小伙伴，起个专属昵称带回桌面。',
+    s3Title: '摸头互动，随时吐槽', s3Desc: '右键可以一键开启云端联机写信、换班玩耍；有任何想法或想吐槽的地方，在「设置 → 吐槽与问题反馈」里直接告诉我们！',
+    footerCopy: '© 工位小狗 Desk Pup · 愿每个忙碌的工位，都有一只毛茸茸的小家伙陪着你',
+    footerAdmin: '管理员入口',
+    lines: {
+      terrier: ['汪！要丢球玩吗？', '摸摸头最舒服啦～', '饭点快到了吧！'],
+      chestnut: ['喵呜～给你翻个肚皮', '今天也要记得伸懒腰哦', '晒太阳最惬意了～'],
+      sesame: ['啃竹笋中，分你一口！', '吹个大泡泡给你看～', '别太累啦，歇一会吧']
+    }
+  },
+  'zh-TW': {
+    pageTitle: '工位小狗 Desk Pup · 守在電腦桌角的像素小夥伴',
+    brandTitle: '工位小狗', brandSub: 'Desk Pup',
+    navPets: '三位夥伴', navFeatures: '能陪你做什麼', navDownload: '免費下載', navGuide: '怎麼玩',
+    liveDefault: '小傢伙們值班中',
+    liveFmt: (on, tot) => on > 0 ? `此刻有 ${on} 隻小傢伙在線值班` : `已有 ${tot} 位夥伴領養了小傢伙`,
+    eyebrow: '免費桌面小寵物 · 陪你開心上班',
+    eyebrowVer: v => `最新版 ${v} · 免費桌面小寵物`,
+    heroTitle: '在你的電腦桌角，<br>養一隻<em>會撒嬌的小傢伙</em>',
+    heroLead: '牠會歪著腦袋看你的滑鼠、接住你丟掉的檔案當點心吃、跟著你城市的天氣一起看雪吹風，還能替你給朋友的小寵物寄一封蓋著爪印的手寫信。',
+    ctaDownload: '立即免費下載', ctaMeet: '認識三位夥伴',
+    heroNote: '不彈窗、不打擾工作、不用註冊帳號，裝好就能領養回家。',
+    stageTip: '🐾 點一點草地上的小傢伙，牠們會跳起來跟你打招呼喔！', stageTag: '可互動動畫',
+    petsTitle: '三位性格各異的桌角小夥伴',
+    petsSub: '一個小窩最多可以收養 3 隻，隨時換班值守你的工位，點卡片逗逗牠們吧',
+    pet1Name: '饅頭', pet1Role: '綠領巾小梗犬',
+    pet1Desc: '精力最旺的工位保全！最喜歡你雙擊拋球讓牠叼回來，準點惦記飯碗，摸摸頭就會瞇眼搖尾巴。',
+    pet2Name: '花捲', pet2Role: '磚紅圍巾三花貓',
+    pet2Desc: '有著碧綠大眼睛的優雅小貓，走路輕飄飄的。心情好的時候會仰頭翻肚皮蹬爪爪，還會安靜陪你打盹。',
+    pet3Name: '芝麻', pet3Role: '圓滾滾大熊貓',
+    pet3Desc: '慢吞吞又愛撒嬌的國寶氣氛組！最擅長吹泡泡、追飄過的落葉和雪花，在工位上陪你把煩惱吃光光。',
+    featTitle: '在桌面上，牠們都能陪你做什麼？',
+    featSub: '不是呆呆不動的貼紙，而是有脾氣、會互動、懂你作息的貼心小生命',
+    f1Title: '隨時摸頭、拋球、吹泡泡', f1Desc: '滑鼠靠近會歪頭看你，摸摸頭會瞇眼搖尾巴、翻肚皮撒嬌；雙擊身體陪你玩拋球，點點鼻尖會吹出五彩泡泡，點點前爪還能跟你擊掌！',
+    f2Title: '不要的檔案，餵給牠當大餐', f2Desc: '把想刪掉的檔案或資料夾直接拖到小傢伙身上，幫你放進資源回收桶的同時變成香噴噴的什錦大餐。',
+    f3Title: '和你一起看日落、聽雨、等下雪', f3Desc: '每天隨早中晚變換柔和光影，打開天氣還能感受你所在城市的微風、細雨和雪花；到了聖誕季還會戴上小紅帽！',
+    f4Title: '給朋友的小寵物寄一封手寫信', f4Desc: '同屋同事可以互相串門打招呼，一鍵開啟雲端連線還能跨越距離給異地好友寄信。小傢伙會認真折信、蓋上爪印。',
+    f5Title: '摸魚解壓小玩具 & 作息提醒', f5Desc: '工作累了？右鍵打開「電子木魚」敲兩下，或去「暴打老闆」解壓劇場鬆鬆氣，還能定時溫柔提醒你喝口水、準點下班。',
+    f6Title: '三隻輪班，安靜陪伴不打擾', f6Desc: '你專注敲鍵盤時牠會乖乖打盹不搶鏡，閒下來才出來追葉子玩。最多領養三隻小傢伙隨時換班。',
+    dlTitle: '把小傢伙領養回你的桌面', dlSub: '選擇你的電腦系統，下載打開即可領養，完全免費',
+    dlLoading: '正在準備安裝包…', dlBtn: '立即下載', dlCount: n => `已被領養下載 ${n} 次`,
+    platWin: 'Windows 電腦版', platMac: '蘋果 Mac 電腦版', platLinux: 'Linux 電腦版', platJar: '跨平台通用版',
+    platWinDesc: '雙擊安裝即可啟動，零額外步驟', platMacDesc: '打開拖進應用程式即可陪伴',
+    platLinuxDesc: '適用於 Ubuntu 等桌面系統', platJarDesc: '適合已安裝 Java 的任意電腦直接執行',
+    dlFallbackBtn: '前往下載頁',
+    guideTitle: '3 步開啟工位陪伴', guideSub: '零門檻上手，一分鐘擁有你的第一隻桌角小夥伴',
+    s1Title: '下載並打開', s1Desc: '在上方選好你的電腦版本下載安裝，點開圖示就能看到溫暖的領養小屋。',
+    s2Title: '挑一隻起個名字', s2Desc: '在饅頭、花捲和芝麻之間選一隻最合眼緣的小夥伴，起個專屬暱稱帶回桌面。',
+    s3Title: '摸頭互動，隨時吐槽', s3Desc: '右鍵可以一鍵開啟雲端連線寫信、換班玩耍；有任何想法，在「設定 → 吐槽與問題回饋」直接告訴我們！',
+    footerCopy: '© 工位小狗 Desk Pup · 願每個忙碌的工位，都有一隻毛茸茸的小傢伙陪著你',
+    footerAdmin: '管理員入口',
+    lines: {
+      terrier: ['汪！要丟球玩嗎？', '摸摸頭最舒服啦～', '飯點快到了吧！'],
+      chestnut: ['喵嗚～給你翻個肚皮', '今天也要記得伸懶腰喔', '曬太陽最愜意了～'],
+      sesame: ['啃竹筍中，分你一口！', '吹個大泡泡給你看～', '別太累啦，歇一會吧']
+    }
+  },
+  'en': {
+    pageTitle: 'Desk Pup · Cozy Pixel Companions for Your Desktop',
+    brandTitle: 'Desk Pup', brandSub: 'Desktop Companion',
+    navPets: 'Meet the Pets', navFeatures: 'What They Do', navDownload: 'Download', navGuide: 'Get Started',
+    liveDefault: 'Pets on duty',
+    liveFmt: (on, tot) => on > 0 ? `${on} little pals online right now` : `${tot} companions adopted so far`,
+    eyebrow: 'Free Desktop Pet · Cozy Workday Companion',
+    eyebrowVer: v => `Latest ${v} · Free Desktop Pet`,
+    heroTitle: 'Adopt a <em>playful pixel pal</em><br>right on your desktop',
+    heroLead: 'They tilt their heads at your cursor, happily munch unwanted files you drag into the trash, watch your local rain and snow with you, and even deliver paw-stamped letters to your friends’ pets.',
+    ctaDownload: 'Download Free', ctaMeet: 'Meet the Trio',
+    heroNote: 'No ads, no sign-up, never gets in the way of your work.',
+    stageTip: '🐾 Click any pet on the grass to pet them and say hi!', stageTag: 'Live Interactive',
+    petsTitle: 'Three Little Pals with Big Personalities',
+    petsSub: 'Adopt up to 3 pets in one cozy cabin and rotate shifts anytime. Click a card to poke them!',
+    pet1Name: 'Mantou', pet1Role: 'Green-Scarf Terrier',
+    pet1Desc: 'Your energetic desk guardian! Loves chasing the ball when you double-click, never forgets mealtime, and wags happily when petted.',
+    pet2Name: 'Huajuan', pet2Role: 'Calico Cat',
+    pet2Desc: 'A graceful green-eyed calico in a cozy brick-red scarf. Loves rolling onto her belly for rubs and curling up for quiet afternoon naps.',
+    pet3Name: 'Sesame', pet3Role: 'Chubby Giant Panda',
+    pet3Desc: 'A laid-back bamboo lover who blows shiny bubbles, chases drifting leaves and snowflakes, and melts away workday stress.',
+    featTitle: 'What Can They Do on Your Desk?',
+    featSub: 'Far more than a static sticker — lively, responsive little friends that share your day',
+    f1Title: 'Pet, Play Fetch & Blow Bubbles', f1Desc: 'They follow your cursor with curious head tilts, squint and wag when you rub their heads, fetch balls, high-five your clicks, and blow poppable bubbles!',
+    f2Title: 'Turn Trash Files into Tasty Meals', f2Desc: 'Drag unwanted files or folders onto your pet — they safely send them to your Recycle Bin and turn them into a hearty meal.',
+    f3Title: 'Sunrises, Real Weather & Festive Snow', f3Desc: 'Soft morning and sunset moods, live rain, wind, and snowflakes matching your city, plus cozy Santa hats and sleighs in winter.',
+    f4Title: 'Send Paw-Stamped Letters to Friends', f4Desc: 'Visit coworkers nearby or flip one switch to connect online and mail handwritten letters to faraway friends — private between just the two of you.',
+    f5Title: 'Break-Time Toys & Gentle Reminders', f5Desc: 'Unwind with a cyber wooden fish, a silly stress-relief mini theater, and friendly nudges to hydrate, stretch, and clock out on time.',
+    f6Title: '3-Pet Shift Cabin, Zero Distraction', f6Desc: 'They nap quietly while you type and come out to play when you pause. Adopt all three, swap shifts anytime, and take them along to any new PC.',
+    dlTitle: 'Bring a Little Friend Home', dlSub: 'Pick your computer below — download, open, and adopt for free',
+    dlLoading: 'Loading downloads…', dlBtn: 'Download Now', dlCount: n => `${n} downloads`,
+    platWin: 'Windows', platMac: 'macOS (Apple Silicon)', platLinux: 'Linux Desktop', platJar: 'Universal Package',
+    platWinDesc: 'Double-click installer, ready in seconds', platMacDesc: 'Drag into Applications and start playing',
+    platLinuxDesc: 'Ready for Ubuntu & Debian desktops', platJarDesc: 'Runs anywhere with Java installed',
+    dlFallbackBtn: 'Open Downloads',
+    guideTitle: 'Start in 3 Easy Steps', guideSub: 'Adopt your first desktop pal in under a minute',
+    s1Title: 'Download & Open', s1Desc: 'Choose your system above, install, and open the cozy adoption cabin.',
+    s2Title: 'Pick & Name Your Pal', s2Desc: 'Choose Mantou, Huajuan, or Sesame, give them a nickname, and welcome them to your desk.',
+    s3Title: 'Play, Write & Share Ideas', s3Desc: 'Right-click to connect with friends or swap shifts. Have an idea or gripe? Tell us anytime in Settings → Feedback!',
+    footerCopy: '© Desk Pup · Wishing every busy desk a warm, furry little companion',
+    footerAdmin: 'Admin',
+    lines: {
+      terrier: ['Woof! Wanna play fetch?', 'Head rubs are the best~', 'Is it snack time yet?'],
+      chestnut: ['Meow~ belly rubs please!', 'Remember to stretch today!', 'Sunbathing feels so cozy~'],
+      sesame: ['Munching bamboo, want some?', 'Watch me blow a big bubble~', 'Take a little breather!']
+    }
+  },
+  'ja': {
+    pageTitle: 'Desk Pup · デスクのすみっこで見守るドット絵ペット',
+    brandTitle: 'Desk Pup', brandSub: 'デスクの相棒',
+    navPets: '3匹の仲間', navFeatures: 'できること', navDownload: '無料ダウンロード', navGuide: 'はじめ方',
+    liveDefault: '見守り当番中',
+    liveFmt: (on, tot) => on > 0 ? `ただいま ${on} 匹がお当番中` : `${tot} 人のデスクにお迎え済み`,
+    eyebrow: '無料デスクトップペット · 毎日に小さな癒やしを',
+    eyebrowVer: v => `最新 ${v} · 無料デスクトップペット`,
+    heroTitle: 'パソコンのすみっこに、<br><em>甘えん坊の相棒</em>をお迎えしよう',
+    heroLead: 'マウスに合わせて首をかしげ、いらないファイルをおいしく食べてゴミ箱へ。街の天気にあわせて雨や雪をながめたり、友達のペットにお手紙を送ったりできます。',
+    ctaDownload: '無料でダウンロード', ctaMeet: '仲間たちを見る',
+    heroNote: '広告なし・登録不要・仕事のじゃまをしない、やさしい相棒です。',
+    stageTip: '🐾 草原の子たちをクリックしてみて！喜んであいさつするよ', stageTag: 'クリックで反応',
+    petsTitle: '個性ゆたかな3匹の仲間たち',
+    petsSub: 'おうちには最大3匹までお迎えOK。いつでも当番を交代できます！',
+    pet1Name: 'マントウ', pet1Role: '緑スカーフのテリア犬',
+    pet1Desc: '元気いっぱいのデスク見張り番！ボール投げが大好きで、頭をなでると目を細めてしっぽを振ります。',
+    pet2Name: 'ホアジュアン', pet2Role: '赤いマフラーの三毛猫',
+    pet2Desc: 'エメラルド色の瞳がチャームポイント。ご機嫌なときはお腹を見せて甘えたり、静かにお昼寝します。',
+    pet3Name: 'ゴマ', pet3Role: 'まるまるジャイアントパンダ',
+    pet3Desc: 'のんびりマイペースな癒やし担当。シャボン玉や落ち葉・雪の結晶を追いかけるのが得意です。',
+    featTitle: 'デスクの上で、こんなことができます',
+    featSub: 'ただの飾りじゃない、あなたの毎日に寄り添う小さなともだち',
+    f1Title: 'なでなで・ボール投げ・シャボン玉', f1Desc: 'カーソルをじっと追いかけ、なでるとご機嫌に。ダブルクリックでボール遊び、鼻をクリックでシャボン玉、前足でハイタッチも！',
+    f2Title: 'いらないファイルをごちそうに', f2Desc: '削除したいファイルをドラッグすると、ゴミ箱に片づけながらおいしくモグモグ。お腹いっぱいになると元気に跳ね回ります。',
+    f3Title: '夕焼け・雨・雪をいっしょに', f3Desc: '朝昼晩のやさしい光の変化や、お住まいの街の雨・風・雪に連動。クリスマスにはサンタ帽とそりも登場！',
+    f4Title: '友達のペットに肉球スタンプのお手紙', f4Desc: '近くの人とあいさつしたり、ワンクリックで離れた友達とも手紙のやりとり。二人だけの大切な手紙を届けます。',
+    f5Title: '息抜きミニおもちゃ＆休憩リマインド', f5Desc: '疲れたら電子木魚やストレス発散ミニ劇場でリフレッシュ。水分補給や定時の合図もやさしく教えてくれます。',
+    f6Title: '3匹で交代当番、集中中はそっと見守り', f6Desc: 'タイピング中は静かにお昼寝。手が止まると遊びに出てきます。新しいPCへの引っ越しもかんたんです。',
+    dlTitle: 'デスクトップにお迎えする', dlSub: 'お使いのパソコンに合わせて選ぶだけ・完全無料',
+    dlLoading: '読み込み中…', dlBtn: 'ダウンロード', dlCount: n => `${n} 回ダウンロード`,
+    platWin: 'Windows 版', platMac: 'Mac 版 (Apple Silicon)', platLinux: 'Linux 版', platJar: '汎用パッケージ',
+    platWinDesc: 'ダブルクリックですぐ起動', platMacDesc: 'Applications に入れるだけ',
+    platLinuxDesc: 'Ubuntu などのデスクトップ向け', platJarDesc: 'Java 環境があればどこでも起動',
+    dlFallbackBtn: 'ダウンロードページへ',
+    guideTitle: '3ステップではじめよう', guideSub: '1分であなたのデスクに最初の仲間がやってきます',
+    s1Title: 'ダウンロードして起動', s1Desc: '上のボタンからダウンロードして開くと、あたたかいお迎え小屋が開きます。',
+    s2Title: 'お気に入りを選んで命名', s2Desc: 'マントウ・ホアジュアン・ゴマから選んで、好きな名前をつけてあげよう。',
+    s3Title: 'なでて遊んで、感想も気軽に', s3Desc: '右クリックで友達とつながったり当番交代。ご意見は「設定 → フィードバック」からいつでも送れます！',
+    footerCopy: '© Desk Pup · 忙しいデスクに、ふわふわの小さな相棒を',
+    footerAdmin: '管理画面',
+    lines: {
+      terrier: ['ワン！ボール遊びしよう？', 'なでなで大好き～', 'そろそろおやつかな？'],
+      chestnut: ['にゃ～お腹なでていいよ', 'たまには伸びをしようね', 'ひなたぼっこ最高～'],
+      sesame: ['たけのこ食べる？', 'シャボン玉ふわわ～', '無理しすぎないでね！']
+    }
+  },
+  'ko': {
+    pageTitle: 'Desk Pup · 내 책상 위 작은 픽셀 친구들',
+    brandTitle: 'Desk Pup', brandSub: '책상 위 작은 친구',
+    navPets: '세 친구', navFeatures: '할 수 있는 일', navDownload: '무료 다운로드', navGuide: '시작하기',
+    liveDefault: '당번 근무 중',
+    liveFmt: (on, tot) => on > 0 ? `지금 ${on}마리가 책상을 지키는 중` : `지금까지 ${tot}명의 책상에 입양됨`,
+    eyebrow: '무료 바탕화면 펫 · 즐거운 하루의 동반자',
+    eyebrowVer: v => `최신 ${v} · 무료 바탕화면 펫`,
+    heroTitle: '내 컴퓨터 책상 한켠에,<br><em>귀여운 픽셀 친구</em>를 키워보세요',
+    heroLead: '마우스를 따라 고개를 갸웃거리고, 버릴 파일을 맛있게 먹어 치워주며, 우리 동네 날씨에 맞춰 눈과 비를 함께 구경해요. 친구의 펫에게 발도장 편지도 보낼 수 있어요.',
+    ctaDownload: '무료 다운로드', ctaMeet: '친구들 만나기',
+    heroNote: '광고 없음 · 회원가입 없음 · 업무를 방해하지 않는 조용한 친구입니다.',
+    stageTip: '🐾 풀밭 위의 친구들을 클릭해 보세요! 반갑게 인사해요', stageTag: '클릭해 보세요',
+    petsTitle: '개성 넘치는 세 친구를 소개해요',
+    petsSub: '최대 3마리까지 입양해 언제든 교대 근무할 수 있어요. 카드를 눌러 인사해 보세요!',
+    pet1Name: '만두', pet1Role: '초록 스카프 테리어',
+    pet1Desc: '에너지 넘치는 책상 지킴이! 공놀이를 가장 좋아하고 머리를 쓰다듬으면 눈을 가늘게 뜨며 꼬리를 흔들어요.',
+    pet2Name: '화권', pet2Role: '붉은 목도리 삼색고양이',
+    pet2Desc: '초록 눈망울이 매력적인 우아한 고양이. 기분이 좋으면 배를 보이며 애교를 부리고 조용히 낮잠을 자요.',
+    pet3Name: '참깨', pet3Role: '동글동글 자이언트 판다',
+    pet3Desc: '느긋하고 애교 많은 분위기 메이커! 비눗방울 불기와 낙엽·눈송이 쫓기의 달인이랍니다.',
+    featTitle: '바탕화면에서 무엇을 함께할 수 있을까요?',
+    featSub: '가만히 있는 스티커가 아니라, 교감하고 하루를 함께 보내는 작은 생명',
+    f1Title: '쓰다듬기, 공놀이, 비눗방울', f1Desc: '커서를 바라보며 고개를 갸웃하고, 쓰다듬으면 꼬리를 흔들어요. 더블클릭 공놀이, 코 클릭 비눗방울, 앞발 하이파이브까지!',
+    f2Title: '버릴 파일은 맛있는 간식으로', f2Desc: '지울 파일이나 폴더를 드래그하면 휴지통으로 정리하면서 맛있는 한 끼로 변신해요.',
+    f3Title: '노을과 비, 첫눈을 함께 구경', f3Desc: '시간대에 맞춰 부드럽게 분위기가 변하고, 내 도시의 바람·비·눈을 그대로 느껴요. 크리스마스 산타 모자도 쓴답니다!',
+    f4Title: '친구의 펫에게 발도장 편지 보내기', f4Desc: '가까운 동료와 인사하거나 버튼 하나로 멀리 있는 친구와 편지를 주고받으세요. 둘만의 비밀 편지로 안전하게 전해져요.',
+    f5Title: '힐링 미니 장난감 & 휴식 알림', f5Desc: '지칠 땐 전자 목탁과 스트레스 해소 미니 극장으로 기분 전환! 물 마시기와 퇴근 시간도 다정하게 알려줘요.',
+    f6Title: '3마리 교대 근무, 방해 없는 힐링', f6Desc: '집중해서 타이핑할 땐 조용히 낮잠을 자고, 잠시 쉴 때 나와서 놀아요. 새 컴퓨터로 이사도 간편해요.',
+    dlTitle: '내 책상으로 데려오기', dlSub: '사용 중인 컴퓨터에 맞춰 선택해 무료로 시작하세요',
+    dlLoading: '다운로드 준비 중…', dlBtn: '지금 다운로드', dlCount: n => `${n}회 다운로드`,
+    platWin: 'Windows용', platMac: 'Mac용 (Apple Silicon)', platLinux: 'Linux용', platJar: '범용 패키지',
+    platWinDesc: '더블클릭으로 간편 설치', platMacDesc: '응용 프로그램에 넣으면 끝',
+    platLinuxDesc: 'Ubuntu 등 데스크톱 환경 지원', platJarDesc: 'Java가 설치된 모든 PC에서 실행',
+    dlFallbackBtn: '다운로드 페이지 열기',
+    guideTitle: '3단계로 바로 시작해요', guideSub: '1분 만에 첫 번째 책상 친구를 만날 수 있어요',
+    s1Title: '다운로드 후 실행', s1Desc: '위에서 컴퓨터 버전을 골라 설치하고 실행하면 아늑한 입양 오두막이 열려요.',
+    s2Title: '친구를 골라 이름 짓기', s2Desc: '만두, 화권, 참깨 중 마음에 드는 친구를 골라 애칭을 지어주세요.',
+    s3Title: '교감하고 의견 남기기', s3Desc: '우클릭으로 친구와 편지를 주고받고, 하고 싶은 말은 「설정 → 피드백」으로 언제든 보내주세요!',
+    footerCopy: '© Desk Pup · 바쁜 모든 책상에 포근한 작은 친구가 함께하길',
+    footerAdmin: '관리자',
+    lines: {
+      terrier: ['멍! 공놀이 할래요?', '쓰다듬어 주면 최고예요~', '이제 밥 먹을 시간이죠?'],
+      chestnut: ['야옹~ 배 만져줘요!', '잠깐 기지개 한 번 켜세요~', '햇볕 쬐기 너무 좋아요'],
+      sesame: ['대나무 한 입 드실래요?', '큰 비눗방울 불어볼게요~', '잠시 쉬어가도 괜찮아요!']
+    }
+  }
+};
 
-const RELEASES_URL = '#download';
+let currentLang = detectLang();
+let siteData = null;
 
+function detectLang() {
+  const saved = localStorage.getItem('desk_pup_site_lang');
+  if (saved && I18N[saved]) return saved;
+  const nav = (navigator.language || 'zh-CN').toLowerCase();
+  if (nav.startsWith('zh-tw') || nav.startsWith('zh-hk') || nav.includes('hant')) return 'zh-TW';
+  if (nav.startsWith('zh')) return 'zh-CN';
+  if (nav.startsWith('ja')) return 'ja';
+  if (nav.startsWith('ko')) return 'ko';
+  return 'en';
+}
+
+function t(key) {
+  return (I18N[currentLang] && I18N[currentLang][key]) || I18N['zh-CN'][key] || key;
+}
+
+function setLang(lang) {
+  if (!I18N[lang]) return;
+  currentLang = lang;
+  localStorage.setItem('desk_pup_site_lang', lang);
+  document.documentElement.lang = lang;
+  document.title = t('pageTitle');
+  document.getElementById('langSelect').value = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => {
+    el.innerHTML = t(el.dataset.i18nHtml);
+  });
+  renderDynamicSite();
+}
+
+// ==================== Authentic Pre-Rendered Pet Animation Strips (from real Dog.java!) ====================
+const SPRITES = {
+  terrier:  { url: '/assets/terrier-anim.png',  img: null, loaded: false },
+  chestnut: { url: '/assets/chestnut-anim.png', img: null, loaded: false },
+  sesame:   { url: '/assets/sesame-anim.png',   img: null, loaded: false }
+};
+
+Object.values(SPRITES).forEach(s => {
+  const img = new Image();
+  img.onload = () => { s.loaded = true; };
+  img.src = s.url;
+  s.img = img;
+});
+
+const FRAME_W = 160, FRAME_H = 150, FRAME_COUNT = 16;
+
+// Draws one 100% authentic Dog.java frame centered at (cx, groundY)
+function drawAnimatedPet(ctx, kind, cx, groundY, drawScale, time, state) {
+  const s = SPRITES[kind];
+  if (!s || !s.loaded) return;
+
+  const happy = state.hopUntil > time;
+  const row = happy ? 1 : 0;
+  const fps = happy ? 10 : 5.5;
+  const frameIdx = Math.floor((time * fps + state.phase * 2.5) % FRAME_COUNT);
+  const hop = happy ? Math.abs(Math.sin((state.hopUntil - time) * 9.5)) * 14 : 0;
+
+  const dw = FRAME_W * drawScale;
+  const dh = FRAME_H * drawScale;
+  // Flip horizontally smoothly if cursor is clearly to the right of this pet
+  const flip = (state.lookX || 0) > 0.35;
+
+  ctx.save();
+  // Soft ground shadow
+  ctx.fillStyle = 'rgba(45, 74, 56, 0.14)';
+  ctx.beginPath();
+  ctx.ellipse(cx, groundY + 2, 42 * drawScale * (1 - hop * 0.012), 8 * drawScale, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.translate(cx, groundY - hop);
+  if (flip) ctx.scale(-1, 1);
+  ctx.imageSmoothingEnabled = false;
+  // In Dog.java (160x150), feet sit near y = 122 (81% down from top)
+  ctx.drawImage(s.img, frameIdx * FRAME_W, row * FRAME_H, FRAME_W, FRAME_H, -dw * 0.5, -dh * 0.81, dw, dh);
+  ctx.restore();
+
+  // Floating heart & bubble when clicked
+  if (happy) {
+    const p = 1 - (state.hopUntil - time) / 1.4;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - p);
+    ctx.fillStyle = '#e0635a';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.fillText('♥', cx - 10 + Math.sin(p * 8) * 6, groundY - dh * 0.72 - p * 26);
+    ctx.strokeStyle = '#5da9c9';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(cx + 18 + p * 8, groundY - dh * 0.65 - p * 22, 5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+// Hero Stage state & particles
+const heroPets = [
+  { kind: 'terrier',  x: 112, y: 232, phase: 0.0, hopUntil: 0, lookX: 0 },
+  { kind: 'chestnut', x: 262, y: 242, phase: 2.1, hopUntil: 0, lookX: 0 },
+  { kind: 'sesame',   x: 410, y: 232, phase: 4.2, hopUntil: 0, lookX: 0 }
+];
+const cardStates = {
+  terrier:  { phase: 0.3, hopUntil: 0, lookX: 0 },
+  chestnut: { phase: 1.8, hopUntil: 0, lookX: 0 },
+  sesame:   { phase: 3.5, hopUntil: 0, lookX: 0 }
+};
+let stageSpeech = { text: '', x: 260, y: 80, until: 0 };
+const clouds = [{ x: 70, y: 42, s: 1 }, { x: 290, y: 32, s: 0.85 }, { x: 450, y: 56, s: 0.72 }];
+const leaves = Array.from({ length: 6 }, (_, i) => ({ x: i * 95, y: 30 + i * 28, sp: 16 + i * 3 }));
+
+const heroCanvas = document.getElementById('heroStage');
+const heroCtx = heroCanvas.getContext('2d');
+
+heroCanvas.addEventListener('mousemove', e => {
+  const rect = heroCanvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (heroCanvas.width / rect.width);
+  heroPets.forEach(p => {
+    p.lookX = Math.max(-1, Math.min(1, (mx - p.x) / 140));
+  });
+});
+heroCanvas.addEventListener('mouseleave', () => {
+  heroPets.forEach(p => { p.lookX = 0; });
+});
+heroCanvas.addEventListener('click', e => {
+  const rect = heroCanvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (heroCanvas.width / rect.width);
+  const now = performance.now() / 1000;
+  let closest = heroPets[0], best = 999;
+  for (const p of heroPets) {
+    const d = Math.abs(mx - p.x);
+    if (d < best) { best = d; closest = p; }
+  }
+  closest.hopUntil = now + 1.4;
+  const pool = (I18N[currentLang] && I18N[currentLang].lines && I18N[currentLang].lines[closest.kind]) || I18N['zh-CN'].lines[closest.kind];
+  stageSpeech = {
+    text: pool[Math.floor(Math.random() * pool.length)],
+    x: closest.x,
+    y: closest.y - 115,
+    until: now + 2.8
+  };
+});
+
+function pokeCard(kind) {
+  const now = performance.now() / 1000;
+  if (cardStates[kind]) cardStates[kind].hopUntil = now + 1.4;
+}
+
+function drawHeroBackdrop(ctx, w, h, time) {
+  const sky = ctx.createLinearGradient(0, 0, 0, h * 0.72);
+  sky.addColorStop(0, '#dff0ea');
+  sky.addColorStop(1, '#faf5e6');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.fillStyle = '#fbe19d';
+  ctx.beginPath();
+  ctx.arc(w - 76, 54, 24, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  for (const c of clouds) {
+    const cx = ((c.x + time * 8 * c.s) % (w + 100)) - 50;
+    ctx.beginPath();
+    ctx.arc(cx, c.y, 16 * c.s, 0, Math.PI * 2);
+    ctx.arc(cx + 16 * c.s, c.y - 5 * c.s, 20 * c.s, 0, Math.PI * 2);
+    ctx.arc(cx + 34 * c.s, c.y, 15 * c.s, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = '#c8dece';
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.68);
+  ctx.quadraticCurveTo(w * 0.25, h * 0.44, w * 0.56, h * 0.64);
+  ctx.quadraticCurveTo(w * 0.82, h * 0.50, w, h * 0.66);
+  ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#cfe1c2';
+  ctx.beginPath();
+  ctx.ellipse(w * 0.5, h + 18, w * 0.72, h * 0.44, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(180, 128, 72, 0.45)';
+  for (const lf of leaves) {
+    const lx = ((lf.x + time * lf.sp) % (w + 40)) - 20;
+    const ly = ((lf.y + time * 14 + Math.sin(time * 2 + lf.x) * 10) % (h * 0.78));
+    ctx.save();
+    ctx.translate(lx, ly);
+    ctx.rotate(time * 1.4 + lf.x);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 5, 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawSpeechBubble(ctx, text, cx, cy, w) {
+  ctx.save();
+  ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+  const tw = ctx.measureText(text).width;
+  const bw = tw + 24, bh = 30;
+  const bx = Math.max(12, Math.min(w - bw - 12, cx - bw / 2));
+  const by = Math.max(12, cy - bh);
+  ctx.fillStyle = 'rgba(255,255,255,0.95)';
+  ctx.strokeStyle = 'rgba(45,94,72,0.22)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(bx, by, bw, bh, 14);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#1e2f27';
+  ctx.fillText(text, bx + 12, by + 20);
+  ctx.restore();
+}
+
+function animate(ms) {
+  const time = ms / 1000;
+  drawHeroBackdrop(heroCtx, heroCanvas.width, heroCanvas.height, time);
+  for (const p of heroPets) {
+    drawAnimatedPet(heroCtx, p.kind, p.x, p.y, 0.92, time, p);
+  }
+  if (stageSpeech.until > time && stageSpeech.text) {
+    drawSpeechBubble(heroCtx, stageSpeech.text, stageSpeech.x, stageSpeech.y, heroCanvas.width);
+  }
+
+  for (const kind of ['terrier', 'chestnut', 'sesame']) {
+    const c = document.getElementById('card-' + kind);
+    if (!c) continue;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    drawAnimatedPet(ctx, kind, c.width / 2, c.height - 20, 1.02, time, cardStates[kind]);
+  }
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+
+// ==================== Dynamic Site Data & Downloads ====================
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-
 function fmtSize(bytes) {
   if (!bytes) return '';
-  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + ' KB';
   return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
 }
-
-function showToast(msg) {
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.style.display = 'block';
-  clearTimeout(el._t);
-  el._t = setTimeout(() => { el.style.display = 'none'; }, 2800);
+function platformMeta(p) {
+  return {
+    windows: { icon: '🪟', name: t('platWin'), desc: t('platWinDesc') },
+    macos:   { icon: '🍎', name: t('platMac'), desc: t('platMacDesc') },
+    linux:   { icon: '🐧', name: t('platLinux'), desc: t('platLinuxDesc') },
+    jar:     { icon: '✨', name: t('platJar'), desc: t('platJarDesc') }
+  }[p] || { icon: '📦', name: p, desc: '' };
 }
 
-function copySha(sha) {
-  navigator.clipboard?.writeText(sha)
-    .then(() => showToast('已复制 SHA-256 校验码'))
-    .catch(() => showToast('SHA-256：' + sha));
-}
+function renderDynamicSite() {
+  if (!siteData) return;
+  const ver = siteData.latestLabel || 'v0.1.28';
+  document.getElementById('verBadge').textContent = I18N[currentLang].eyebrowVer(ver);
+  document.getElementById('liveStat').textContent = I18N[currentLang].liveFmt(siteData.onlinePets || 0, siteData.totalAccounts || 0);
 
-function detectOS() {
-  const ua = (navigator.userAgent || '').toLowerCase();
-  const pf = (navigator.userAgentData?.platform || navigator.platform || '').toLowerCase();
-  if (pf.includes('mac') || ua.includes('mac os') || ua.includes('macintosh')) return 'macos';
-  if (pf.includes('win') || ua.includes('windows')) return 'windows';
-  if (pf.includes('linux') || ua.includes('linux') || ua.includes('ubuntu') || ua.includes('debian')) return 'linux';
-  return 'windows';
-}
-
-const OS_CATALOG = [
-  {
-    id: 'windows',
-    name: 'Windows',
-    ext: '.exe 桌面安装程序',
-    heroBtn: '下载 Windows 安装版（.exe）',
-    desc: '适用于 Windows 10 / 11（64 位）。下载后直接双击安装，已内置完整运行环境，安装时即可选择界面语言。',
-    icon: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.55L10.35 4.5v7.05H3V5.55zm0 12.9L10.35 19.5v-7H3v5.95zm8.25 1.18L21 21v-8.45h-9.75v7.08zm0-15.26v7.18H21V3l-9.75 1.37z"/></svg>`
-  },
-  {
-    id: 'macos',
-    name: 'macOS',
-    ext: '.dmg 苹果磁盘镜像',
-    heroBtn: '下载 macOS 安装版（.dmg）',
-    desc: '适用于 Apple Silicon（M 系列芯片）Mac。打开 .dmg 后将小狗图标拖入「应用程序」文件夹即可温柔启动。',
-    icon: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.08-.52 2.72-1.3z"/></svg>`
-  },
-  {
-    id: 'linux',
-    name: 'Linux',
-    ext: '.deb 系统安装包',
-    heroBtn: '下载 Linux 安装版（.deb）',
-    desc: '适用于 Ubuntu / Debian 桌面版（amd64）。下载后可直接双击通过软件中心安装，或终端一行 apt 命令安装。',
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="3"/><path d="M7 9l3 2.5L7 14"/><line x1="13" y1="14" x2="17" y2="14"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="18" x2="12" y2="21"/></svg>`
-  }
-];
-
-function renderDownloads(items, fallbackVersion) {
-  const detected = detectOS();
-  const byPlatform = {};
-  (items || []).forEach(d => { byPlatform[d.platform] = d; });
-
-  // Update Hero primary CTA to match the user's actual OS
-  const primarySpec = OS_CATALOG.find(o => o.id === detected) || OS_CATALOG[0];
-  const primaryPkg = byPlatform[primarySpec.id];
-  const heroBtn = document.getElementById('heroPrimaryBtn');
-  const heroLabel = document.getElementById('heroPrimaryLabel');
-  heroLabel.textContent = primarySpec.heroBtn;
-  if (primaryPkg) {
-    heroBtn.href = '/downloads/' + encodeURIComponent(primarySpec.id);
-  } else {
-    heroBtn.href = '#download';
-  }
-
-  // Render the 3 ordinary-user OS cards (Windows .exe, macOS .dmg, Linux .deb)
-  const grid = document.getElementById('osDownloadGrid');
-  grid.innerHTML = OS_CATALOG.map(spec => {
-    const pkg = byPlatform[spec.id];
-    const isRec = spec.id === detected;
-    const ver = pkg?.version || fallbackVersion || 'v0.1.28';
-    const sizeText = pkg && pkg.sizeBytes ? fmtSize(pkg.sizeBytes) : '';
-    const href = pkg ? ('/downloads/' + encodeURIComponent(spec.id)) : RELEASES_URL;
-    const extAttrs = '';
-    const btnText = pkg
-      ? `下载 ${spec.name} 版（${spec.ext.split(' ')[0]}）`
-      : `${spec.name} 版准备中`;
-
-    return `
-      <div class="os-card${isRec ? ' recommended' : ''}">
-        ${isRec ? '<span class="rec-tag">✓ 适配你的电脑</span>' : ''}
-        <div>
-          <div class="os-head">
-            <div class="os-logo">${spec.icon}</div>
-            <div>
-              <h3 class="os-title">${esc(spec.name)}</h3>
-              <div class="os-ext">${esc(spec.ext)}</div>
-            </div>
+  const grid = document.getElementById('downloadGrid');
+  const items = siteData.downloads || [];
+  if (!items.length) {
+    grid.innerHTML = ['windows', 'macos', 'linux'].map(p => {
+      const m = platformMeta(p);
+      return `
+        <div class="dl-card">
+          <div>
+            <div class="dl-icon">${m.icon}</div>
+            <h3>${esc(m.name)}</h3>
+            <p class="dl-meta">${esc(m.desc)}</p>
           </div>
-          <p class="os-desc">${esc(pkg?.notes || spec.desc)}</p>
-          <div class="os-meta">
-            <span>版本 <strong>${esc(ver)}</strong></span>
-            ${sizeText ? `<span>大小 ${esc(sizeText)}</span>` : '<span>内置完整运行环境</span>'}
-            ${pkg && pkg.downloadCount ? `<span>已下载 ${pkg.downloadCount} 次</span>` : ''}
-          </div>
-          ${pkg?.sha256 ? `<div class="os-sha">SHA-256：<code title="点击复制完整校验和" onclick="copySha('${esc(pkg.sha256)}')">${esc(pkg.sha256.slice(0, 16))}…</code></div>` : ''}
+          <a class="btn primary" href="https://github.com/zzworld820/desk-pup/releases" target="_blank" rel="noopener">${esc(t('dlFallbackBtn'))}</a>
         </div>
-        <a class="os-btn" href="${esc(href)}"${extAttrs}>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span>${esc(btnText)}</span>
-        </a>
+      `;
+    }).join('');
+    return;
+  }
+
+  grid.innerHTML = items.map(d => {
+    const m = platformMeta(d.platform);
+    const sizeText = fmtSize(d.sizeBytes);
+    return `
+      <div class="dl-card">
+        <div>
+          <div class="dl-icon">${m.icon}</div>
+          <h3>${esc(m.name)}</h3>
+          <div class="dl-meta">
+            <strong>${esc(d.version || ver)}</strong>${sizeText ? ' · ' + esc(sizeText) : ''} · ${esc(I18N[currentLang].dlCount(d.downloadCount || 0))}
+          </div>
+          <p class="dl-meta" style="margin:8px 0 0">${esc(m.desc)}</p>
+        </div>
+        <a class="btn primary" href="/downloads/${encodeURIComponent(d.platform)}">${esc(t('dlBtn'))}</a>
       </div>
     `;
   }).join('');
 }
 
-async function loadSite() {
-  renderDownloads([], 'v0.1.28');
+async function initSite() {
+  setLang(currentLang);
   try {
     const res = await fetch('/api/v1/public/site');
-    const data = await res.json();
-    const label = data.latestLabel || 'v0.1.28';
-    document.getElementById('verBadge').textContent =
-      `远山木屋 · ${label} · 支持 10 种语言`;
-    document.getElementById('liveStat').textContent =
-      `林间在线 ${data.onlinePets} 只 · 已有 ${data.totalAccounts} 位伙伴安家`;
-    renderDownloads(data.downloads || [], label);
-  } catch (e) {
-    document.getElementById('liveStat').textContent = '远山邮局在线';
-  }
+    if (res.ok) {
+      siteData = await res.json();
+      renderDynamicSite();
+    }
+  } catch {}
 }
-
-loadSite();
+initSite();
 </script>
 </body>
 </html>

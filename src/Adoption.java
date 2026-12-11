@@ -81,11 +81,24 @@ class Adoption extends JPanel {
         titleRow.add(titleLeft,BorderLayout.WEST);
         titleRow.add(langBox,BorderLayout.EAST);
         JPanel portrait=new JPanel(){
+            private java.awt.image.BufferedImage frameBuf;
+
             protected void paintComponent(Graphics raw){
-                super.paintComponent(raw);
-                Graphics2D g=(Graphics2D)raw.create();
-                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
                 int w=getWidth(),h=getHeight();
+                if(w<=0||h<=0)return;
+                java.awt.geom.AffineTransform tx=((Graphics2D)raw).getTransform();
+                double sx=Math.max(1.0,tx.getScaleX()),sy=Math.max(1.0,tx.getScaleY());
+                int bw=Math.max(1,(int)Math.ceil(w*sx)),bh=Math.max(1,(int)Math.ceil(h*sy));
+                if(frameBuf==null||frameBuf.getWidth()!=bw||frameBuf.getHeight()!=bh){
+                    frameBuf=new java.awt.image.BufferedImage(bw,bh,java.awt.image.BufferedImage.TYPE_INT_ARGB);
+                }
+                Graphics2D g=frameBuf.createGraphics();
+                g.setComposite(AlphaComposite.Src);
+                g.setColor(Cabin.paper());
+                g.fillRect(0,0,bw,bh);
+                g.setComposite(AlphaComposite.SrcOver);
+                g.scale(sx,sy);
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
                 double seconds=System.nanoTime()/1e9;
                 if(Cabin.isChristmas()){
                     Christmas.paintAdoptionScene(g,w,h,seconds);
@@ -98,9 +111,12 @@ class Adoption extends JPanel {
                 }
                 g.translate((w-Dog.DISPLAY_WIDTH)/2,h-Dog.DISPLAY_HEIGHT-9);
                 dog.draw(g,Action.GUARD,seconds,0,null,null,Cabin.theme());g.dispose();
+                raw.drawImage(frameBuf,0,0,w,h,null);
             }
         };
-        portrait.setOpaque(false);
+        portrait.setOpaque(true);
+        portrait.setBackground(Cabin.paper());
+        portrait.setDoubleBuffered(true);
         portrait.setPreferredSize(new Dimension(350,176));
         JPanel preview=new JPanel(new BorderLayout(0,10));
         preview.setOpaque(false);

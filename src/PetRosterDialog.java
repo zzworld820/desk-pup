@@ -76,7 +76,7 @@ final class PetRosterDialog extends JDialog {
         setSize(820, 625);
         setMinimumSize(new Dimension(760, 585));
         setLocationRelativeTo(pet.frame);
-        if (Cabin.isChristmas()) {
+        if (Cabin.isChristmas() && !System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("linux")) {
             ensureRoomForRoof();
             initRoofWindow();
         }
@@ -351,11 +351,24 @@ final class PetRosterDialog extends JDialog {
         center.setOpaque(false);
 
         JPanel portrait = new JPanel() {
+            private BufferedImage frameBuf;
+
             @Override protected void paintComponent(Graphics raw) {
-                super.paintComponent(raw);
-                Graphics2D g = (Graphics2D) raw.create();
-                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 int w = getWidth(), h = getHeight();
+                if (w <= 0 || h <= 0) return;
+                AffineTransform tx = ((Graphics2D) raw).getTransform();
+                double sx = Math.max(1.0, tx.getScaleX()), sy = Math.max(1.0, tx.getScaleY());
+                int bw = Math.max(1, (int) Math.ceil(w * sx)), bh = Math.max(1, (int) Math.ceil(h * sy));
+                if (frameBuf == null || frameBuf.getWidth() != bw || frameBuf.getHeight() != bh) {
+                    frameBuf = new BufferedImage(bw, bh, BufferedImage.TYPE_INT_ARGB);
+                }
+                Graphics2D g = frameBuf.createGraphics();
+                g.setComposite(AlphaComposite.Src);
+                g.setColor(Cabin.card());
+                g.fillRect(0, 0, bw, bh);
+                g.setComposite(AlphaComposite.SrcOver);
+                g.scale(sx, sy);
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 double seconds = System.nanoTime() / 1e9;
                 if (Cabin.isChristmas()) {
                     Christmas.paintAdoptionScene(g, w, h, seconds);
@@ -377,9 +390,13 @@ final class PetRosterDialog extends JDialog {
                 g.scale(scale, scale);
                 previewDog.draw(g, active ? Action.GUARD : Action.NAP, seconds, 0, null, null, Cabin.theme());
                 g.dispose();
+
+                raw.drawImage(frameBuf, 0, 0, w, h, null);
             }
         };
-        portrait.setOpaque(false);
+        portrait.setOpaque(true);
+        portrait.setBackground(Cabin.card());
+        portrait.setDoubleBuffered(true);
         portrait.setPreferredSize(new Dimension(210, 134));
         portrait.setMinimumSize(new Dimension(180, 120));
         portraits.add(portrait);

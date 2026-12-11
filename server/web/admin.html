@@ -775,9 +775,9 @@ function renderFeedbacks() {
         <div style="white-space:pre-wrap; background:#fff; border:1px solid var(--rule); border-radius:10px; padding:10px 12px; font-size:13.5px; margin-bottom:10px">${esc(f.content)}</div>
         ${f.contact ? `<div class="muted" style="margin-bottom:8px">留下的联系方式：<code>${esc(f.contact)}</code></div>` : ''}
         <div class="row">
-          <input id="fbNote-${f.id}" type="text" value="${esc(f.adminNote || '')}" placeholder="写一点管理员内部跟进备注…" style="flex:1; min-width:200px; padding:6px 10px">
-          <button class="sm" onclick="updateFeedback(${f.id}, 'REVIEWED')">标为已查看</button>
-          <button class="sm primary" onclick="updateFeedback(${f.id}, 'RESOLVED')">标为已解决</button>
+          <input id="fbNote-${f.id}" type="text" value="${esc(f.adminNote || '')}" placeholder="写下给用户的回复（用户在客户端吐槽页就能直接看到）…" style="flex:1; min-width:200px; padding:6px 10px">
+          <button class="sm" onclick="updateFeedback(${f.id}, 'REVIEWED')">回复并标为已看</button>
+          <button class="sm primary" onclick="updateFeedback(${f.id}, 'RESOLVED')">回复并标为已解决</button>
           <button class="sm danger" onclick="deleteFeedback(${f.id})">删除</button>
         </div>
       </div>

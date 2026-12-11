@@ -1147,6 +1147,33 @@ final class RelayStore implements AutoCloseable {
         return out;
     }
 
+    synchronized List<Models.FeedbackRow> listFeedbacksByAccount(String accountId, int limit) throws SQLException {
+        List<Models.FeedbackRow> out = new ArrayList<>();
+        if (accountId == null || accountId.isBlank()) return out;
+        try (PreparedStatement ps = conn.prepareStatement("""
+            SELECT id, account_id, pet_name, app_version, os_name, category, content, contact, client_ip, status, admin_note, created_at, updated_at
+              FROM feedbacks
+             WHERE account_id=?
+             ORDER BY id DESC
+             LIMIT ?
+        """)) {
+            ps.setString(1, accountId.trim());
+            ps.setInt(2, limit);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String acc = rs.getString(2);
+                    out.add(new Models.FeedbackRow(
+                            rs.getLong(1), acc, shortId(acc),
+                            rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6),
+                            rs.getString(7), "", "", rs.getString(10),
+                            rs.getString(11), rs.getLong(12), rs.getLong(13)
+                    ));
+                }
+            }
+        }
+        return out;
+    }
+
     synchronized boolean updateFeedback(long id, String status, String adminNote) throws SQLException {
         String cleanStatus = (status == null || status.isBlank()) ? "REVIEWED" : status.trim().toUpperCase(Locale.ROOT);
         if (!Set.of("OPEN", "REVIEWED", "RESOLVED").contains(cleanStatus)) {

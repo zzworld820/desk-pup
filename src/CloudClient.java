@@ -117,6 +117,42 @@ interface CloudClient {
 
     byte[] downloadUpdate(UpdateNotice notice) throws IOException;
 
+    record FeedbackItem(long id, String content, String status, String adminNote, long createdAt, long updatedAt) {}
+
+    /** Fetches the user's own submitted feedback and any admin replies from GET /api/v1/feedback/mine. */
+    static List<FeedbackItem> fetchMyFeedback(String rawBaseUrl, String accountId) throws IOException {
+        if (accountId == null || accountId.isBlank()) return List.of();
+        String trimmed = rawBaseUrl == null ? "" : rawBaseUrl.strip();
+        while (trimmed.endsWith("/")) trimmed = trimmed.substring(0, trimmed.length() - 1);
+        if (trimmed.isEmpty()) return List.of();
+        URI uri;
+        try {
+            uri = URI.create(trimmed + "/api/v1/feedback/mine?account=" + URLEncoder.encode(accountId.strip(), StandardCharsets.UTF_8));
+        } catch (IllegalArgumentException invalid) {
+            return List.of();
+        }
+        HttpClient client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(4))
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .build();
+        HttpRequest req = HttpRequest.newBuilder(uri)
+                .timeout(Duration.ofSeconds(6))
+                .header("Accept", "application/json")
+                .GET()
+                .build();
+        try {
+            HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if (res.statusCode() < 200 || res.statusCode() >= 300) {
+                throw new IOException("加载吐槽记录失败（HTTP " + res.statusCode() + "）");
+            }
+            FeedbackItem[] items = new Gson().fromJson(res.body(), FeedbackItem[].class);
+            return items == null ? List.of() : Arrays.asList(items);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IOException("请求被中断", interrupted);
+        }
+    }
+
     /** Submits user feedback/吐槽 to POST /api/v1/feedback (works even when cloud sync is disabled). */
     static String submitFeedback(
             String rawBaseUrl,

@@ -17,10 +17,15 @@ final class PetMenu extends JPopupMenu {
     private Timer roofTimer;
     private BufferedImage roofBuffer;
 
+    private static boolean isLinux(){
+        return System.getProperty("os.name","").toLowerCase(java.util.Locale.ROOT).contains("linux");
+    }
+
     PetMenu(Pup pet){
         this.owner=pet;
         boolean christmas=Cabin.isChristmas();
-        this.roofScene=christmas && supportsTranslucency(pet);
+        // On Linux X11/XWayland, heavyweight translucent JPopupMenu repaints flicker; use smooth double-buffered opaque menu instead.
+        this.roofScene=christmas && !isLinux() && supportsTranslucency(pet);
         Color paper=Cabin.paper(), line=Cabin.rule(), statusBg=Cabin.card();
         this.menuPaper=paper;
         if(roofScene){

@@ -513,13 +513,18 @@ public class Pup {
             }
         };
         setAppIcon(frame);
+        boolean isLinux=System.getProperty("os.name","").toLowerCase(Locale.ROOT).contains("linux");
         frame.setUndecorated(true);frame.setAlwaysOnTop(true);
-        frame.setType(Window.Type.UTILITY);
+        // On Linux (Ubuntu GNOME/Mutter XWayland), UTILITY windows get a WM shadow/border outline; POPUP stays truly borderless.
+        frame.setType(isLinux?Window.Type.POPUP:Window.Type.UTILITY);
         if(!frame.getGraphicsConfiguration().getDevice().isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSLUCENT)){
             opaqueDesktop=true;
         }
         Color background=opaqueDesktop?Adoption.paper:new Color(0,0,0,0);
         frame.setBackground(background);
+        frame.getRootPane().setOpaque(opaqueDesktop);
+        frame.getRootPane().setBorder(null);
+        frame.getRootPane().putClientProperty("Window.shadow",Boolean.FALSE);
         canvas=new JPanel(){
             private BufferedImage surface;
 

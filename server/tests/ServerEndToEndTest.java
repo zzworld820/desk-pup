@@ -312,6 +312,11 @@ public final class ServerEndToEndTest {
                     .build(), HttpResponse.BodyHandlers.ofString());
             check(adminFbResolve.statusCode() == 200, "admin must be able to mark feedback RESOLVED");
 
+            List<CloudClient.FeedbackItem> myFb = CloudClient.fetchMyFeedback(baseUrl, aliceId.toString());
+            check(myFb.size() == 1 && "RESOLVED".equals(myFb.get(0).status())
+                    && "安排在下个版本".equals(myFb.get(0).adminNote()),
+                    "client must see own feedback and admin reply via /api/v1/feedback/mine");
+
             // 10. Single-device cloud session takeover (X-Device-Id) + legacy multi-IP detection
             // Device A explicitly takes over Bob's cloud session from the initial test client
             HttpResponse<String> devA = HTTP.send(HttpRequest.newBuilder(URI.create(baseUrl + "/api/v1/accounts/heartbeat"))
