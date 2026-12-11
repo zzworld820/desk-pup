@@ -26,6 +26,7 @@ final class CloudService {
     private final Set<Integer> dismissedUpdates = ConcurrentHashMap.newKeySet();
     private final Map<Integer, Path> cachedUpdates = new ConcurrentHashMap<>();
     private final Set<Integer> cachingVersions = ConcurrentHashMap.newKeySet();
+    private final Set<UUID> syncedAcceptedFriends = ConcurrentHashMap.newKeySet();
 
     private volatile boolean enabled;
     private volatile String serverUrl;
@@ -196,6 +197,17 @@ final class CloudService {
         return card;
     }
 
+    /** Asynchronously mirrors a local friend request/accept action to the cloud server when cloud is enabled. */
+    void notifyFriendActionAsync(UUID targetId, String action) {
+        if (!enabled || client == null || targetId == null || action == null) return;
+        CloudClient activeClient = client;
+        PetNetwork.background("pet-cloud-friend-" + action, () -> {
+            try {
+                activeClient.sendFriendAction(UUID.fromString(pet.uid), targetId, action);
+            } catch (Exception ignored) {}
+        });
+    }
+
     /** Encrypts letter end-to-end using recipient's public key and relays it via the central server. */
     CloudClient.RelayResult tryCloudSend(PetMail.Letter letter) {
         if (!enabled || client == null || letter == null) {
@@ -269,14 +281,28 @@ final class CloudService {
             state = CloudClient.ConnectionState.ONLINE;
             statusDetail = I18n.t("已连接云端服务器");
 
+            Set<UUID> serverFriends = new HashSet<>();
             if (payload.contacts() != null) {
                 for (CloudClient.AccountCard card : payload.contacts()) {
                     if (card == null || card.accountId() == null || card.accountId().equals(selfId)) continue;
+                    serverFriends.add(card.accountId());
                     directory.put(card.accountId(), card);
                     if (card.signature() != null && !card.signature().isBlank()) {
                         net.signatures.put(card.accountId(), card.signature());
                     }
-                    cachePeerInDirectory(card, null);
+                    // Server /api/v1/sync contacts() contains confirmed cloud friends; promote non-blocked local entries to "friend".
+                    boolean isBlocked = net.social != null && net.social.blocked(card.accountId());
+                    cachePeerInDirectory(card, isBlocked ? null : "friend");
+                }
+            }
+            // Self-heal: mirror any locally-accepted friends missing from the cloud server (e.g. accepted on an older build).
+            if (net.social != null) {
+                for (LanDirectory.Contact local : net.social.book.values()) {
+                    if (local != null && "friend".equals(local.relation())
+                            && !serverFriends.contains(local.id())
+                            && syncedAcceptedFriends.add(local.id())) {
+                        try { activeClient.sendFriendAction(selfId, local.id(), "accepted"); } catch (Exception ignored) {}
+                    }
                 }
             }
 
@@ -350,6 +376,20 @@ final class CloudService {
             }
             boolean fresh = mailbox.receive(letter);
             if (fresh) SwingUtilities.invokeLater(() -> pet.say(I18n.t("收到一封云端新邮件！")));
+            // Self-heal: if we received a verified cloud letter from someone still marked outgoing/incoming, promote to friend
+            if (net.social != null && !net.social.friend(relay.senderId()) && !net.social.blocked(relay.senderId())) {
+                LanDirectory.Contact existing = net.social.lookup(relay.senderId());
+                if (existing != null) {
+                    net.social.change(existing, "friend", existing.open());
+                } else {
+                    CloudClient.AccountCard card = directory.get(relay.senderId());
+                    if (card == null) {
+                        try { card = activeClient.lookupAccount(relay.senderId()); } catch (Exception ignored) {}
+                    }
+                    if (card != null) cachePeerInDirectory(card, "friend");
+                }
+                notifyFriendActionAsync(relay.senderId(), "accepted");
+            }
             byte[] receiptBytes = net.mail.cipher.seal(
                     senderKey,
                     "receipt " + relay.senderId() + " " + selfId,

@@ -285,7 +285,7 @@ final class NearbyPets {
             copyFeedback.setFont(Cabin.font(Font.PLAIN,12f));
             copyFeedback.setForeground(Cabin.MOSS);
 
-            JPanel ipChips=new JPanel(new FlowLayout(FlowLayout.LEFT,6,4));
+            JPanel ipChips=new JPanel(new GridLayout(0,2,8,6));
             ipChips.setOpaque(false);
             if(currentIps.isEmpty()){
                 JLabel none=new JLabel(I18n.t("未检测到可用局域网 IPv4"));
@@ -318,9 +318,15 @@ final class NearbyPets {
             info.setEditable(false);info.setOpaque(false);
             info.setFont(Cabin.font(Font.PLAIN,12.5f));
             info.setForeground(Cabin.INK);
-            panel.add(info,BorderLayout.CENTER);
+            JScrollPane infoScroll=new JScrollPane(info,
+                    ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+                    ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+            infoScroll.setBorder(null);
+            infoScroll.setOpaque(false);
+            infoScroll.getViewport().setOpaque(false);
+            panel.add(infoScroll,BorderLayout.CENTER);
 
-            Cabin.showInfo(view,I18n.t("本机状态"),panel,460,340);
+            Cabin.showInfo(view,I18n.t("本机状态"),panel,520,490);
         });
         JPanel lower=new JPanel(new BorderLayout(0,8));
         lower.add(top,BorderLayout.NORTH);

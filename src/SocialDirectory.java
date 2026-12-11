@@ -50,8 +50,14 @@ final class LanDirectory implements SocialDirectory {
     public void allow(UUID id){Contact c=lookup(id);if(c!=null){c=change(c,c.relation.equals("blocked")?"known":c.relation,!c.open);send(c,visibleTo(id)?"card":"bye",false);}}
     public void block(UUID id){Contact c=lookup(id);if(c!=null){send(c,"bye",false);change(c,"blocked",false);net.nearby.remove(id);net.mail.remove(id);}}
     public void request(UUID id){Contact c=lookup(id);if(c==null||blocked(id))return;
-        if(c.relation.equals("incoming")){send(change(c,"friend",c.open),"accepted",false);}
-        else if(!friend(id))send(change(c,"outgoing",c.open),"request",false);
+        CloudService cloud=net.pet.services==null?null:net.pet.services.cloud;
+        if(c.relation.equals("incoming")){
+            send(change(c,"friend",c.open),"accepted",false);
+            if(cloud!=null)cloud.notifyFriendActionAsync(id,"accepted");
+        }else if(!friend(id)){
+            send(change(c,"outgoing",c.open),"request",false);
+            if(cloud!=null)cloud.notifyFriendActionAsync(id,"request");
+        }
     }
     public void reconnect(UUID friend,InetAddress address){
         Contact c=book.get(friend);
