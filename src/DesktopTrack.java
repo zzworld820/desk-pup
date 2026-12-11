@@ -47,12 +47,12 @@ final class DesktopTrack {
     private static Platform detectDock(Rectangle screen, Rectangle work, Insets insets, DesktopShell.Dock dockInfo) {
         if (dockInfo != null && screen.intersects(dockInfo.bounds())) {
             Rectangle inter = dockInfo.bounds().intersection(screen);
-            if (inter.width >= 80 && inter.height >= 24) return new Platform(inter, "Dock 加速带", true, 1);
+            if (inter.width >= 80 && inter.height >= 24) return new Platform(inter, I18n.t("Dock 加速带"), true, 1);
         }
         if (insets.bottom >= 24) {
             Rectangle bar = new Rectangle(screen.x + screen.width / 6, work.y + work.height,
                     screen.width * 2 / 3, insets.bottom);
-            return new Platform(bar, DesktopShell.MAC ? "Dock 加速带" : "任务栏加速带", true, 1);
+            return new Platform(bar, DesktopShell.MAC ? I18n.t("Dock 加速带") : I18n.t("任务栏加速带"), true, 1);
         }
         return null;
     }
@@ -131,7 +131,7 @@ final class DesktopTrack {
                     if (box.width > work.width * 0.92 && box.height > work.height * 0.92) continue;
                     String owner = cfString(MacCF.INSTANCE.CFDictionaryGetValue(dict, kOwner));
                     if (owner.equals("java") || owner.equals("Desk Pup") || owner.equals("Dock")) continue;
-                    list.add(new Platform(box, shorten(owner.isEmpty() ? "窗口" : owner, 12), false, 1));
+                    list.add(new Platform(box, shorten(owner.isEmpty() ? I18n.t("窗口") : owner, 12), false, 1));
                 }
             } finally {
                 MacCF.INSTANCE.CFRelease(arr);
@@ -157,7 +157,7 @@ final class DesktopTrack {
                 if (box.width > work.width * 0.92 && box.height > work.height * 0.92) return true;
                 char[] buf = new char[128];
                 int len = WinUser32.INSTANCE.GetWindowTextW(hwnd, buf, buf.length);
-                String title = len > 0 ? new String(buf, 0, len).strip() : "窗口";
+                String title = len > 0 ? new String(buf, 0, len).strip() : I18n.t("窗口");
                 if (title.isEmpty() || title.equals("Program Manager") || title.equals("Desk Pup")) return true;
                 list.add(new Platform(box, shorten(title, 12), false, 1));
                 return list.size() < 8;

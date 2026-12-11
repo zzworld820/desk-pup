@@ -1,0 +1,1092 @@
+值班	De garde
+站稳	Debout
+被抱起来	Dans les bras
+翻肚皮	Sur le dos
+散步	En balade
+跑步	En train de courir
+打盹	En train de somnoler
+晒太阳	Au soleil
+伸懒腰	S'étire
+歪头	Penche la tête
+围观	Observe
+探头	Jette un œil
+蹦跶	Sautille
+游泳	Nage
+健身	Fait du sport
+调试	Débogage
+迎客	Accueille
+蹭手	Se frotte à la main
+讨饭	Réclame à manger
+翻找	Fouille
+哆嗦	Frissonne
+出汗	Transpire
+盯着球	Fixe la balle
+追球	Court après la balle
+捡球	Ramasse la balle
+用爪按球	Bloque la balle
+跳起来接球	Saute attraper la balle
+用鼻子推球	Pousse la balle du nez
+捡到球蹦跶	Sautille avec la balle
+叼球回来	Rapporte la balle
+放球摇尾巴	Pose la balle ravi
+追帽子	Court après le chapeau
+追围巾	Court après l'écharpe
+捡帽子	Ramasse le chapeau
+捡围巾	Ramasse l'écharpe
+戴帽子	Met son chapeau
+系围巾	Met son écharpe
+抬腿做记号	Marque son territoire
+左爪击掌	Tape-m'en cinq (gauche)
+右爪击掌	Tape-m'en cinq (droite)
+双爪击掌	Tape-m'en dix
+吹泡泡	Fait des bulles
+扑泡泡	Attrape les bulles
+盯落叶	Fixe les feuilles
+扑落叶	Attrape les feuilles
+看雪花	Regarde la neige
+接雪花	Attrape les flocons
+翻过栏杆	Saute la barre
+松爪跳下	Saute en bas
+吊单杠	Suspendu à la barre
+翻找回收站	Fouille la corbeille
+嗅嗅图标	Renifle les icônes
+扶着图标	Appuyé sur une icône
+靠着图标打盹	Somnole contre une icône
+闻闻食物	Renifle le repas
+摇尾巴等饭	Attend son repas ravi
+蹦跶迎饭	Sautille de joie
+摇头拒餐	Refuse le repas
+干饭	Mange
+啃串	Grignote une brochette
+拉面	Mange des nouilles
+卷饼	Mange un wrap
+拌菜	Mange une salade
+舔点心	Lèche un dessert
+未知动作：	Action inconnue : 
+领养它	Adopter
+语言	Langue
+给它起个名字	Donne-lui un nom
+名字最多 24 个字符	24 caractères maximum
+找不到应用安装位置	Emplacement de l'app introuvable
+请从打包后的应用打开	Ouvrez l'application depuis son paquet installé
+找不到 Java 启动程序	Lanceur Java introuvable
+启动命令太长	Commande de démarrage trop longue
+Windows 登录项错误码 	Erreur d'ouverture de session Windows 
+哎，我的	Hé, mon 
+自己戴好啦！	Je l'ai mis tout seul !
+帽子	chapeau
+围巾	écharpe
+取消	Annuler
+确定	OK
+确认	Confirmer
+选择	Choisir
+知道了	Compris
+图片 · PNG	Image · PNG
+文件 · 	Fichier · 
+读取本机历史失败	Échec de lecture de l'historique local
+暂时无法读取剪贴板	Impossible de lire le presse-papiers
+已跳过超过 1 MB 字符的文本	Texte de plus de 1 Mo ignoré
+已跳过尺寸过大的图片	Image trop grande ignorée
+已跳过超过 8 MB 的图片	Image de plus de 8 Mo ignorée
+本次历史未能保存到磁盘	Impossible d'enregistrer l'historique sur le disque
+清理磁盘历史失败	Échec du nettoyage de l'historique disque
+已复制，可以粘贴	Copié, prêt à coller
+未能写入系统剪贴板	Impossible d'écrire dans le presse-papiers
+剪贴板历史	Historique du presse-papiers
+暂无复制记录	Aucun élément copié
+尚未开启记录	Enregistrement désactivé
+全部历史与设置…	Historique et réglages…
+历史与设置…	Historique et réglages…
+记录剪贴板	Enregistrer le presse-papiers
+仅内存记录中	En mémoire uniquement
+正在记录	Enregistrement actif
+已暂停	En pause
+仅内存保存（退出清空）	En mémoire uniquement (effacé en quittant)
+已切换为仅内存保存，退出后清空	Mode mémoire activé ; effacé à la fermeture
+正在记录到本机	Enregistrement local actif
+最多保留	Max.
+条	éléments
+图片 PNG	Image PNG
+图片	Image
+文件	Fichier
+文本	Texte
+PNG 截图 / 图片	Capture / Image PNG
+选择左侧条目即可预览完整内容，双击可直接复制。	Sélectionnez un élément à gauche pour l'aperçu ; double-cliquez pour copier.
+复制选中项	Copier la sélection
+清空历史	Vider l'historique
+正在载入图片…	Chargement de l'image…
+图片解码失败	Échec du décodage de l'image
+搜索历史	Rechercher
+确定清空本机保存的所有剪贴板历史吗？	Vider tout l'historique local du presse-papiers ?
+开启后记录文本、图片和文件路径	Enregistre texte, images et chemins de fichiers
+远方伙伴	Ami lointain
+请先填写反馈服务器地址	Veuillez d'abord saisir l'adresse du serveur
+服务器地址格式无效：	Format d'adresse invalide : 
+小狗	Toutou
+体验吐槽	Retours
+提交失败（HTTP 	Échec de l'envoi (HTTP 
+收到你的吐槽啦，管理员已经放进小本本！	Retour bien reçu ! L'équipe l'a noté dans son carnet.
+发送被中断	Envoi interrompu
+未配置云端服务器地址	Serveur cloud non configuré
+请求被中断	Requête interrompue
+该账号已在另一台设备接管云端联机，本机云端已自动暂停	Compte repris sur un autre appareil ; cloud local en pause
+心跳上报失败（HTTP 	Échec du signal de présence (HTTP 
+查询云端账号失败（HTTP 	Échec de recherche du compte (HTTP 
+获取云端目录失败（HTTP 	Échec de récupération de l'annuaire (HTTP 
+好友操作失败（HTTP 	Échec de l'action d'ami (HTTP 
+已暂存云端	Stocké dans le cloud
+投递签收失败（HTTP 	Échec de confirmation (HTTP 
+云端同步失败（HTTP 	Échec de synchronisation cloud (HTTP 
+缺少更新包下载地址	URL de téléchargement manquante
+下载更新包失败（HTTP 	Échec du téléchargement (HTTP 
+下载被中断	Téléchargement interrompu
+更新包地址无效	URL de mise à jour invalide
+已关闭	Désactivé
+连接中	Connexion…
+已连接	Connecté
+连接失败	Échec de connexion
+离线	Hors ligne
+仅局域网	LAN uniquement
+仅云端	Cloud uniquement
+局域网 + 云端	LAN + Cloud
+云端联机默认关闭，仅使用本机与局域网	Cloud désactivé par défaut ; mode local et LAN uniquement
+正在重新接管云端联机…	Reprise de la connexion cloud…
+云端联机已关闭，仅使用本机与局域网	Cloud désactivé ; mode local et LAN uniquement
+请先填写云端服务器地址	Veuillez d'abord saisir l'adresse du serveur cloud
+正在连接云端服务器…	Connexion au serveur cloud…
+请先在「云端联机设置」中开启云端联机	Activez d'abord le cloud dans « Réglages cloud »
+不能添加自己的账号 ID	Vous ne pouvez pas ajouter votre propre ID
+云端未找到该账号 ID，请确认对方已开启云端联机	ID introuvable ; vérifiez que le cloud est activé chez l'ami
+云端未开启	Cloud désactivé
+邮件加密组件不可用	Module de chiffrement indisponible
+未获取到收件人公钥	Clé publique du destinataire introuvable
+等待加密回执	En attente d'accusé chiffré
+已连接云端服务器	Connecté au serveur cloud
+收到云端好友申请，去附近小狗看看。	Nouvelle demande d'ami cloud ; ouvrez Toutous proches.
+服务器推送了新版本 	Nouvelle version proposée : 
+，要不要升级由你决定~	, à vous de décider si vous mettez à jour~
+已在另一台设备接管云端联机，本机已自动暂停（单机不受影响）	Cloud repris ailleurs ; en pause ici (mode local intact)
+我在另一台电脑上线啦，这边先切回单机模式～	Je suis en ligne sur un autre PC ! Retour au mode local ici~
+云端暂不可达：	Cloud inaccessible : 
+收到一封云端新邮件！	Vous avez reçu une nouvelle lettre cloud !
+没有可安装的云端更新	Aucune mise à jour cloud à installer
+更新包签名校验失败	Échec de vérification de la signature
+无法读取更新包：	Impossible de lire le paquet : 
+更新包类型无效	Type de paquet de mise à jour invalide
+该更新包版本不高于当前版本	Cette version n'est pas plus récente que l'actuelle
+开启云端联机（默认关闭，开启后支持跨网加好友与离线寄信）	Activer le cloud (amis distants et courrier hors ligne)
+接收服务器主动推送的新版本提醒（是否升级完全由你决定）	Recevoir les avis de mise à jour (vous décidez d'installer)
+保存并应用	Enregistrer et appliquer
+重新接管云端联机	Reprendre la connexion cloud
+同意并升级	Accepter et mettre à jour
+暂不升级	Plus tard
+默认仅使用本机与局域网；开启云端后可随时关闭。	Local et LAN par défaut ; le cloud peut être coupé à tout moment.
+云端联机与推送设置	Réglages cloud et mises à jour
+关闭	Fermer
+云端联机 · 中央服务器设置	Cloud · Serveur central
+当前状态	État actuel
+隐私保护：信件全程端到端加密（服务器不可读正文），对方签收后服务器自动删除密文。	Confidentialité : lettres chiffrées de bout en bout ; supprimées du serveur dès réception.
+中央服务器地址（支持 HTTP / HTTPS，留空时仅走局域网）	Adresse du serveur central (HTTP/HTTPS ; vide = LAN seul)
+例如 https://pup.yourdomain.com 或 http://192.168.3.10:8080	Ex. : https://pup.yourdomain.com ou http://192.168.3.10:8080
+测试连接	Tester la connexion
+需要服务器地址	Adresse du serveur requise
+开启云端联机前，请先填写中央服务器地址。	Saisissez l'adresse du serveur avant d'activer le cloud.
+已开启云端联机并保存配置。	Cloud activé et configuration enregistrée.
+已关闭云端联机，恢复仅本地/局域网模式。	Cloud désactivé ; retour en mode local/LAN.
+立即同步	Synchroniser
+请先勾选开启云端联机并保存。	Activez d'abord le cloud puis enregistrez.
+正在向云端同步名片、离线邮件与版本推送…	Synchronisation du profil, des lettres et mises à jour…
+已向服务器发起接管请求，正在恢复本机云端联机…	Demande envoyée ; restauration de la connexion cloud…
+已忽略本次版本推送，稍后可随时手动升级。	Mise à jour ignorée ; vous pourrez l'installer plus tard.
+请先输入服务器地址再测试连接。	Saisissez une adresse de serveur pour tester.
+正在探测 	Vérification de 
+连接成功！服务器健康检查通过。	Connexion réussie ! Le serveur répond bien.
+连接失败，请确认地址与中央服务已启动。	Échec de connexion ; vérifiez l'adresse et le serveur.
+正在下载并校验签名更新包 	Téléchargement et vérification du paquet 
+签名校验通过，正在准备升级…	Signature valide, préparation de la mise à jour…
+更新失败：	Échec de mise à jour : 
+收到服务器推送的新版本：	Nouvelle version reçue du serveur : 
+（内部版本 	 (build 
+包含最新优化与修复，点击下方按钮即可校验签名并升级。	Inclut les dernières améliorations. Cliquez ci-dessous pour vérifier et installer.
+服务器版本推送（当前版本 	Mises à jour du serveur (version actuelle 
+暂无待安装的新版本推送；有新版本时服务器会主动提醒，是否升级由你决定。	Aucune mise à jour en attente ; vous serez prévenu dès qu'il y en aura une.
+云端联机未开启；开启后可自动接收服务器推送的新版本提醒。	Cloud désactivé ; activez-le pour recevoir les avis de mise à jour.
+别打头！地中海要彻底反光了！	Pas la tête ! Mon crâne va finir par briller !
+眼镜歪了！下午还要见客户呢！	Mes lunettes ! J'ai un rendez-vous client !
+再打真傻了，需求你说了算！	Arrête ! C'est toi qui décides du cahier des charges !
+哎哟！我再也不说『很快的』了！	Aïe ! Je ne dirai plus jamais « c'est rapide » !
+刚喝的冰美式要喷出来了！	Je vais recracher mon café glacé !
+别戳肚子！这季度奖金翻倍！	Pas le ventre ! Prime doublée ce trimestre !
+唔…年终奖这就批！真的批！	Ouf… je valide ta prime annuelle tout de suite !
+求放过，周末双休写进合同！	Pitié ! Week-ends garantis dans le contrat !
+别踢膝盖！我给你跪下行不行！	Pas les genoux ! Je te supplie !
+明天全员居家办公！别踢了！	Télétravail pour tous demain ! Arrête !
+皮鞋刚擦的！脚下留情啊！	Je viens de cirer mes chaussures ! Doucement !
+哥/姐我错了！以后我给你端咖啡！	Pardon ! C'est moi qui t'apporte le café désormais !
+群里@你的消息我全部撤回！	Je retire toutes mes mentions dans le groupe !
+求饶了！『再改一版』四个字我删了！	Grâce ! Je bannis « encore une révision » !
+你当老板行了吧，我真画不动饼了！	Prends ma place de chef, je n'ai plus de belles promesses !
+管管你的狗！它撕我需求书！	Tiens ton chien ! Il déchire mes specs !
+救命啊！这狗专挑我西裤咬！	Au secours ! Il ne mord que mon pantalon de costume !
+哎呀！狗爪子挠花我皮鞋了！	Aïe ! Ses griffes ont rayé mes souliers !
+小王，下班前再改一版？	Une petite dernière modif avant de partir ?
+加班张总	Chef Heures-Sup
+别晃！头晕要吐了！	Arrête de secouer ! J'ai le tournis !
+甩飞！	Envolé !
+汪！我来帮你撕需求！	Ouaf ! Je t'aide à déchirer les specs !
+汪呜！咬住裤脚不松口！	Wouf ! Je ne lâche plus son pantalon !
+看我的无影狗爪！	Prends mes pattes éclair !
+嘿嘿，皮鞋归我做记号啦！	Héhé, ces chaussures sont à moi maintenant !
+哼，刚才是让着你的，再改一版！	Pff, je t'ai laissé faire. Encore une version !
+嘶啦！	Crac !
+刷刷刷！	Zou, zou, zou !
+滴答~	Ploc~
+暴打老板 · 解压剧场	Défouloir · Théâtre anti-chef
+小狗上！	À l'attaque, toutou !
+重置形象	Réinitialiser
+改名字	Renommer
+给老板起个称呼	Nommer le chef
+称呼（最多 16 个字）	Nom (16 caractères max.)
+点头部、肚子、腿脚不同部位反应不同，也可按住左右甩扯	Cliquez sur la tête, le ventre ou les jambes, ou secouez-le
+嚣张值 	Arrogance 
+连击 x	Combo x
+已揍 	Coups : 
+ 下	 fois
+不用改了	Plus de modifs
+再改一版	Encore une version
+大木槌	Gros maillet
+咚！	BONK !
+大巴掌	Grande claque
+啪！	PAF !
+需求书	Cahier des charges
+飞毛腿	Coup de pied volant
+砰！	BOUM !
+什锦火锅	Fondue garnie
+热腾腾的一锅，开吃啦！	Tout chaud, à table !
+大杂烩	Mijoté surprise
+这一锅有好多料！	Cette marmite est bien remplie !
+家常杂粮饭	Riz complet maison
+尝尝这份家常饭。	Goûte ce bon petit plat maison.
+互动	Interagir
+摸头	Caresser
+玩球	Jouer à la balle
+丢帽子	Lancer le chapeau
+丢围巾	Lancer l'écharpe
+击掌	Tape-m'en cinq
+躲猫猫	Cache-cache
+躲栏杆	Se cacher sur la barre
+沿栏跳跃	Sauter sur la barre
+吊菜单栏	Suspendre au menu
+追落叶	Chasser les feuilles
+参与当前玩法（点破、找到或捉住）	Rejoindre le jeu (éclater, trouver ou attraper)
+打开写信小窗	Écrire une lettre
+日常	Quotidien
+细分动作	Actions détaillées
+进食动画	Animations repas
+头	Tête
+身体	Corps
+爪子	Pattes
+尾巴	Queue
+左	Gauche
+右	Droite
+上	Haut
+下	Bas
+左上	Haut-Gauche
+右上	Haut-Droite
+左下	Bas-Gauche
+右下	Bas-Droite
+拖	Glisser
+调试页面缺失	Page de débogage manquante
+请通过本机调试地址访问	Accédez via l'adresse locale de débogage
+调试接口不存在	Point de débogage introuvable
+动作只能由本机调试页触发	Actions réservées à la page locale de débogage
+没有这个动作	Action inexistante
+已触发	Déclenché
+当前不能触发这个动作	Impossible de déclencher cette action maintenant
+桌面应用暂未响应	L'application ne répond pas
+漂移小喷！	Turbo dérapage !
+抓住滑索！按 空格 或 S 跳下	Sur la tyrolienne ! Espace ou S pour sauter
+空中跳下！	Saut aérien !
+冲上 	Montée sur 
+跳上 	Saut sur 
+层·	Niv. · 
+按空格跳上 	Espace pour sauter sur 
+极限绕桩！	Slalom extrême !
+踩顶借力跳！	Rebond au sommet !
+飞跃 	Saut par-dessus 
+撞散文件夹「	Dossier éparpillé : « 
+撞到「	Collision avec « 
+DUANG！撞屏幕边晕啦！	BOUM ! Sonné contre le bord !
+桌面飙车	Course de bureau
+正在布置桌面赛道…	Préparation du circuit de bureau…
+桌面赛道暂时打不开。	Circuit indisponible pour le moment.
+呼…跑得好爽！	Ouf… quelle super course !
+层 · 	Niv. · 
+文件夹·	Dossier · 
+菜单栏滑索	Tyrolienne du menu
+桌面赛道	Circuit de bureau
+  ·  飞跃 	  ·  Saut 
+滑索中：A / D 左右滑行 · 按 空格 或 S 跳回桌面！	Tyrolienne : A/D glisser · Espace ou S pour revenir
+WASD/方向键 驾驶 · Shift 漂移 · 空格 跳跃 · R 复位	WASD/Flèches conduire · Shift déraper · Espace sauter · R réinitialiser
+退出飙车 (ESC)	Quitter (ESC)
+Dock 加速带	Turbo du Dock
+任务栏加速带	Turbo de la barre
+窗口	Fenêtre
+Bug 报错	Signaler un bug
+功能许愿	Suggérer une idée
+其他建议	Autre suggestion
+仅上传宠物名、版本与系统信息及下方吐槽内容，绝不附带信件或本地文件。	Seuls le nom du compagnon, la version, le système et votre message sont envoyés ; jamais vos lettres ni fichiers.
+发送吐槽给管理员	Envoyer le retour
+吐槽与问题反馈	Retours et assistance
+<html>遇到卡顿、Bug，或者想给小狗加什么新玩法？尽管在这里吐槽，管理员后台会第一时间看见！</html>	<html>Un bug, une lenteur ou une idée pour votre compagnon ? Écrivez-nous ici, l'équipe le verra vite !</html>
+例如 http://192.168.3.130:42735 或 https://pup.yourdomain.com	Ex. : http://192.168.3.130:42735 ou https://pup.yourdomain.com
+反馈服务器地址（自动读取云端设置）	Serveur de retours (lit les réglages cloud)
+反馈分类	Catégorie
+想吐槽什么？（支持多行描述复现步骤或想法）	Que souhaitez-vous partager ? (plusieurs lignes possibles)
+联系方式或称呼（选填，方便开发者回复你）	Contact ou pseudo (facultatif, pour vous répondre)
+设置 · 吐槽与问题反馈	Réglages · Retours et assistance
+请先填写反馈服务器地址（与云端服务器地址相同）。	Saisissez d'abord l'adresse du serveur de retours.
+写点吐槽内容再发送吧～	Écrivez un petit mot avant d'envoyer~
+内容超过 	Le message dépasse la limite de 
+ 字上限，请稍微精简一下。	 caractères ; raccourcissez-le un peu.
+正在把吐槽投递给管理员…	Envoi de votre retour à l'équipe…
+吐槽已投递给管理员啦，谢谢你的反馈～	Retour envoyé ! Merci beaucoup !
+投递失败：	Échec de l'envoi : 
+喂食会把文件或整个文件夹移到回收站	Nourrir envoie les fichiers ou dossiers à la corbeille
+上一锅还在准备呢。	Le repas précédent est encore en préparation.
+请以复制方式拖入，让我逐个处理。	Glissez en mode copie pour que je les traite un par un.
+请拖入普通文件或文件夹。	Glissez des fichiers ou dossiers ordinaires.
+请以复制方式拖入，原包要留着。	Glissez en mode copie pour garder le paquet original.
+没能移入回收站，这顿没吃成。	Impossible d'envoyer à la corbeille ; pas de repas cette fois.
+首次喂食	Premier repas
+喂食会将所选普通文件或整个文件夹移入系统回收站。继续喂食？	Nourrir déplacera les fichiers ou dossiers choisis dans la corbeille système. Continuer ?
+我来煮一锅大杂烩！	Je prépare un bon gros mijoté !
+ 更新包请单独拖入。	 Glissez le paquet de mise à jour séparément.
+没有项目移入回收站。	Aucun élément déplacé dans la corbeille.
+ 有 	 Il y a 
+ 项未移入回收站。	 éléments non déplacés dans la corbeille.
+这锅大杂烩没处理完。	Ce mijoté n'a pas pu être terminé.
+这是安装包，退出后再打开它吧。	C'est un installeur ; quittez l'app avant de l'ouvrir.
+更新目录暂时用不了。	Dossier de mises à jour indisponible.
+上一份更新还在处理呢。	La mise à jour précédente est encore en cours.
+让我看看这是什么新本领。	Voyons quel nouveau tour c'est.
+更新包必须是普通文件	Le paquet de mise à jour doit être un fichier ordinaire
+换好新衣服啦！	J'ai mis ma nouvelle tenue !
+新本领收到！右键确认后我再重启。	Nouveau tour reçu ! Clic droit pour confirmer et redémarrer.
+刚才没检查完，请再拖一次。	Vérification interrompue ; veuillez reglisser le fichier.
+验包失败，请检查更新包和存档目录。	Échec de vérification ; vérifiez le paquet et le dossier de données.
+这份更新版本更旧，原包留着。	Cette version est plus ancienne ; fichier conservé.
+这份更新已暂存，右键确认后再重启。	Mise à jour prête ; clic droit pour confirmer et redémarrer.
+这份衣服还没穿上，原包留着。	Je n'ai pas pu mettre cette tenue ; fichier conservé.
+这是程序自己的更新包，留着备用。	C'est un paquet de l'app ; gardé en réserve.
+更新包刚才有变动，请再拖一次。	Le paquet a changé ; veuillez le reglisser.
+无法生成小屋图标	Impossible de créer l'icône de la niche
+邮件回执校验失败	Échec de vérification de l'accusé de réception
+有一封新邮件！	Vous avez une nouvelle lettre !
+来信校验失败	Échec de vérification de la lettre reçue
+收发件人密钥已变更	Les clés d'expéditeur ou destinataire ont changé
+邮件数据长度无效	Longueur des données de lettre invalide
+信件过长	La lettre est trop longue
+草稿保存在本机	Brouillon enregistré en local
+点右侧选择好友或附近小狗即可寄信；只写名字时，信留在本机。	Choisissez un ami à droite pour envoyer ; avec un simple nom, la lettre reste en local.
+封好信件	Sceller la lettre
+收好	Enregistrer
+给朋友写信	Écrire à un ami
+yyyy 年 M 月 d 日	dd/MM/yyyy
+木屋写字台	Bureau du chalet
+给朋友的一封信	Une lettre pour un ami
+收信人	Destinataire
+点击右侧按钮选择好友或附近小狗寄信，也可以只写名字并存于本机	Cliquez à droite pour choisir un destinataire, ou saisissez un nom pour garder en local
+选择好友或附近小狗	Choisir un ami ou toutou proche
+信纸正文	Contenu de la lettre
+落款  	Signature  
+正在保存草稿…	Enregistrement du brouillon…
+暂无签名	Pas de statut
+找不到附近的宠物，可以稍后再试。	Aucun compagnon proche ; réessayez plus tard.
+正在找附近伙伴，稍后重试。	Recherche d'amis proches ; réessayez dans un instant.
+附近的宠物	Compagnons proches
+请选择收信宠物	Choisissez le destinataire
+将寄给：	Pour : 
+封好并寄出	Sceller et envoyer
+可寄给其他宠物，正文最多 	Envoi possible à un autre compagnon, max. 
+ 字	 caractères
+草稿读取失败	Échec de lecture du brouillon
+草稿已保存到本机	Brouillon enregistré en local
+草稿保存失败，请检查存档目录	Échec d'enregistrement ; vérifiez le dossier de données
+信箱暂不可用	Boîte aux lettres indisponible
+封信保存失败，请检查存档目录。	Échec d'enregistrement de la lettre ; vérifiez le dossier de données.
+信已封好，存于本机	Lettre scellée et gardée en local
+已放入发件箱，等待投递回执	Dans la boîte d'envoi, en attente de remise
+盖了爪印，这封信收好啦。	Coup de patte apposé ! Lettre bien rangée.
+盖好爪印啦，我等它来收信。	Coup de patte prêt ! J'attends qu'il vienne la lire.
+给 	Pour 
+先给我建个家吧。	Construis-moi d'abord une petite maison !
+当前屏幕暂时显示不了小屋动作。	Impossible d'afficher l'animation de la maison sur cet écran.
+我去开小屋的门。	Je vais ouvrir la porte de ma maison.
+访达小屋没有打开	La maison dans le Finder ne s'est pas ouverte
+我先回家啦。	Je rentre à la maison.
+访达没确认小屋背景。	Le Finder n'a pas confirmé le fond de la maison.
+请允许小狗操作访达。	Autorisez le compagnon à contrôler le Finder.
+小屋暂时打不开，我在桌面等你。	Impossible d'ouvrir la maison ; je t'attends sur le bureau.
+我出来啦。	Je suis sorti !
+出来	Sortir
+叫小狗出来	Appeler le toutou
+找不到小屋素材 	Ressource de maison introuvable 
+小屋背景目录无效	Dossier de fond de maison invalide
+找不到小屋的访达脚本	Script Finder de la maison introuvable
+等待访达响应超时	Délai d'attente du Finder dépassé
+访达返回了无效的小屋边界	Limites de maison invalides renvoyées par le Finder
+邮件密钥格式无效	Format de clé de courrier invalide
+给这只小狗写信	Écrire à ce toutou
+删除未发信	Supprimer l'envoi
+邮件目录	Dossier des lettres
+发件箱	Envoyées
+收件箱	Reçues
+本地信件	Lettres locales
+信件内容	Contenu
+删除未发出的信	Supprimer la lettre non envoyée
+确定删除这封尚未送达的信件吗？删除后将不再继续投递。	Supprimer cette lettre non remise ? L'envoi sera annulé.
+已删除未发出的信件。	Lettre non envoyée supprimée.
+删除失败：	Échec de suppression : 
+木屋信箱	Boîte aux lettres
+这个目录还没有信件。	Aucune lettre dans ce dossier.
+\n收信人  	\nPour  
+\n落款  	\nDe  
+ · 通道：	 · Voie : 
+云端暂存 · 对方上线签收后服务器会自动删除密文	Dans le cloud · Le serveur effacera le chiffré à réception
+未寄出 · 邮件服务暂不可用	Non envoyée · Service courrier indisponible
+未寄出 · 将按时间戳优先局域网、再走云端轮询投递	Non envoyée · Envoi prioritaire par LAN, puis cloud
+未寄出 · 本地暂存，等待对方局域网在线后自动投递（可删除）	Non envoyée · En attente locale sur le LAN (supprimable)
+信件 ID 冲突	Conflit d'ID de lettre
+收信人或正文格式无效	Destinataire ou contenu invalide
+收到的信件无效	Lettre reçue invalide
+待发送	En attente
+云端暂存	Dans le cloud
+已送达	Remise
+已收到	Reçue
+本地保存，未寄出	Locale uniquement
+解除屏蔽	Débloquer
+写信	Écrire
+接受申请	Accepter
+已申请	Demandé
+加好友	Ajouter
+局域网名片暂时不可用	Profil LAN indisponible
+附近小狗	Toutous proches
+我的好友	Mes amis
+好友申请	Demandes
+已屏蔽	Bloqués
+编辑签名	Modifier le statut
+我的签名（最多 80 字）	Mon statut (80 car. max.)
+对好友隐身	Invisible aux amis
+接收陌生来信	Accepter lettres d'inconnus
+换班/预览	Relais / Aperçu
+查找	Rechercher
+按名字或完整 ID 筛选	Filtrer par nom ou ID complet
+ · 已单独开放	 · Visible pour lui
+暂无个性签名	Aucun statut
+信箱	Boîte aux lettres
+复制账号 ID	Copier l'ID de compte
+已复制你的账号 ID 到剪贴板	ID de compte copié dans le presse-papiers
+取消单独开放	Masquer à nouveau
+让它看见我	Me montrer à lui
+忽略申请	Ignorer
+屏蔽	Bloquer
+IP 敲门	Toquer par IP
+公司内网屏蔽组播时，输入同事的 IPv4 地址直接敲门：	Si le réseau bloque le multicast, saisissez l'IPv4 d'un collègue :
+已向 	Demande envoyée à 
+ 发出敲门请求	 a frappé à la porte
+地址无效	Adresse invalide
+本机 IP 不可用	IP locale indisponible
+复制本机 IP (	Copier l'IP locale (
+已复制本机 IP：	IP locale copiée : 
+（发给同事用「IP 敲门」连接）	 (à partager pour « Toquer par IP »)
+云端加好友	Ajouter via cloud
+未开启云端联机	Cloud désactivé
+云端加好友需要先开启云端联机（默认关闭）。现在打开云端联机设置吗？	L'ajout via cloud nécessite d'activer le cloud. Ouvrir les réglages ?
+输入对方的完整账号 ID，通过中央服务器发送好友申请：	Saisissez l'ID complet du compte pour envoyer une demande cloud :
+已通过云端向「	Demande cloud envoyée à « 
+」发送好友申请	 »
+云端加好友失败：	Échec d'ajout via cloud : 
+账号 ID 格式无效，请输入完整 UUID	ID invalide ; saisissez l'UUID complet
+云端联机…	Cloud…
+本机连接状态	État de connexion
+本次启动尚未发现	Aucun détecté encore
+未检测到可用局域网 IPv4	Aucune IPv4 LAN détectée
+本机局域网 IP：	IP LAN locale : 
+\n发现服务：	\nDécouverte : 
+\n公开串门：	\nVisites LAN : 
+开启	Activé
+\n最近发现伙伴：	\nDernier ami vu : 
+\n附近小狗：	\nToutous proches : 
+\n待投递信件：	\nLettres en attente : 
+不可用	Indisponible
+\n\n提示：部分公司 Wi-Fi 会屏蔽组播发现，此时可复制本机 IP 发给同事，对方点「IP 敲门」即可直连。	\n\nAstuce : certains Wi-Fi bloquent la découverte ; copiez votre IP locale pour utiliser « Toquer par IP ».
+（当前值班）	 (de garde)
+账号 	Compte 
+账号 ID：	ID de compte : 
+  签名：	  Statut : 
+云端：	Cloud : 
+好友申请 (	Demandes (
+暂未搜到附近小狗；若公司内网屏蔽组播，可用「IP 敲门」直连	Aucun toutou proche ; si le multicast est bloqué, utilisez « Toquer par IP »
+找到 	Trouvés : 
+ 位伙伴	 amis
+林间通讯录	Carnet de la forêt
+初始化中	Initialisation
+XWayland 窗口	Fenêtre XWayland
+系统输入	Entrée système
+宠物窗口	Fenêtre du compagnon
+找不到小狗的家	Maison du toutou introuvable
+无法查找桌面目录	Dossier Bureau introuvable
+系统没能设置桌面快捷方式	Impossible de créer le raccourci sur le Bureau
+的家	 - Maison
+桌面上已经有太多同名项目	Trop d'éléments du même nom sur le Bureau
+访达没能设置桌面替身	Le Finder n'a pas pu créer l'alias sur le Bureau
+访达返回了未知的替身状态	État d'alias inconnu renvoyé par le Finder
+系统设置图标超时	Délai dépassé lors de la création de l'icône
+正在%s	%s
+圣诞季	Noël
+陪伴第 %d 天	Jour %d ensemble
+%s 已累计陪伴 %s	%s t'accompagne depuis %s
+打开小狗的家	Ouvrir la maison
+给小狗建个家	Construire sa maison
+回家	Rentrer à la maison
+我的宠物 (%d/%d) · 换班与预览	Mes compagnons (%d/%d) · Relais
+升级到版本 %d	Passer à la v%d
+云端推送新版本 %s · 查看…	Nouvelle v%s dans le cloud · Voir…
+娱乐	Loisirs
+桌面飙车 · 漂移越野	Course de bureau · Dérapage
+电子木鱼 · 赛博积德	Poisson en bois · Karma zen
+串门与信件	Visites et lettres
+关闭局域网串门	Désactiver visites LAN
+开启局域网串门	Activer visites LAN
+云端联机设置（%s）…	Réglages cloud (%s)…
+设置	Réglages
+语言（%s）	Langue (%s)
+已切换到 %s。	Passé en %s.
+工位作息提醒…	Rappels de pause…
+关闭轻音效	Couper les sons doux
+开启轻音效	Activer les sons doux
+关闭定位与天气	Désactiver position et météo
+开启定位与天气（IP 估算城市）	Activer position et météo (via IP)
+导出小狗迁移包	Exporter le paquet de migration
+修复小狗家的桌面快捷方式	Réparer le raccourci de la maison
+吐槽与问题反馈…	Retours et assistance…
+当前版本  %s	Version actuelle  %s
+下班退出	Quitter
+登录后自动启动	Lancer à l'ouverture de session
+暂时无法读取系统登录项	Impossible de lire les éléments de démarrage
+下次登录我会自己来。	La prochaine fois, je viendrai tout seul au démarrage.
+好，下次你来开门。	D'accord, tu m'ouvriras la porte la prochaine fois.
+暂时没能更改自动启动。	Impossible de modifier le lancement automatique.
+饱食度	Satiété
+拖文件或文件夹给小狗，它就会吃饱。投喂的东西会进回收站。	Glissez des fichiers ou dossiers pour le nourrir. Ce qu'il mange va à la corbeille.
+心情	Humeur
+摸摸头、陪小狗互动，它的心情会变好。	Caressez-le et jouez avec lui pour améliorer son humeur.
+精力	Énergie
+迁移包超过 64 MB	Le paquet dépasse 64 Mo
+文件太大	Fichier trop volumineux
+迁移包目录无效	Dossier de migration invalide
+迁移包过大	Paquet trop volumineux
+缺少身份文件	Fichier d'identité manquant
+目标已有宠物资料	La cible contient déjà des données
+目标目录无效	Dossier cible invalide
+小狗迁移包.pupbackup	pup-backup.pupbackup
+接回小狗	Restaurer le toutou
+导出迁移包	Exporter le paquet
+输入导出时设置的迁移密码	Saisissez le mot de passe de migration
+设置迁移密码（至少 8 位），请单独保管	Définissez un mot de passe (8 car. min.) et conservez-le
+迁移密码至少 8 位	8 caractères minimum requis
+已恢复小狗。	Compagnon restauré.
+已导出，请单独保管迁移密码。	Exporté ; conservez le mot de passe en lieu sûr.
+迁移失败	Échec de migration
+迁移密码至少 8 位。	Le mot de passe doit compter au moins 8 caractères.
+迁移失败，请检查密码、文件及目标位置。	Échec ; vérifiez mot de passe, fichier et destination.
+正在连接局域网	Connexion au LAN
+局域网已就绪	LAN prêt
+等待可用的局域网	En attente du LAN
+没有可用的 IPv4 组播网络	Aucun réseau multicast IPv4 disponible
+局域网另一设备	Autre appareil LAN
+检测到同 ID 分身（	Autre instance avec le même ID détectée (
+），已暂停本机局域网串门	) ; visites LAN en pause ici
+局域网里发现另一只同 ID 的我！已暂停本机串门，单机不受影响～	J'ai croisé un autre moi sur le LAN ! Visites en pause ici, mode local intact~
+隔壁工位的	Le voisin 
+来啦！	 est arrivé !
+新本领到啦，右键可以升级。	Nouveau tour prêt ! Clic droit pour mettre à jour.
+ 分钟	 min
+ 小时	 h
+ 小时 	 h 
+ 分	 min
+同一时间由 1 只宠物在桌面值班，点击「换它来值班」可触发换班动画。	Un seul compagnon est de garde à la fois ; cliquez sur « Passer le relais » pour changer.
+我的宠物小窝 · 换班值守	Mon refuge · Relais de garde
+宠物小窝 · 换班值守	Refuge · Relais de garde
+我的账号	Mon compte
+账号 ID 与个性签名独立于宠物，换班或领养新伙伴不会影响好友关系和信件。	L'ID et le statut sont indépendants des compagnons ; changer de relais n'affecte ni amis ni lettres.
+编辑账号签名	Modifier le statut du compte
+账号个性签名（最多 80 字，附近宠物可见）	Statut du compte (80 car. max., visible autour)
+账号签名已更新，已通知附近伙伴。	Statut mis à jour et partagé avec les amis proches.
+已复制账号 ID：	ID de compte copié : 
+已领养 	Adoptés : 
+ 只	 
+暂未设置签名	Aucun statut défini
+    ·    签名：	    ·    Statut : 
+完整账号 ID：	ID complet : 
+当前值班中	De garde
+小窝休息中	Au repos au refuge
+宠物独立 ID：	ID du compagnon : 
+伙伴	Compagnon
+陪伴第 	Jour 
+ 天（始于 	 ensemble (depuis le 
+累计陪伴：	Temps ensemble : 
+饱食 	Satiété 
+  ·  心情 	  ·  Humeur 
+  ·  精力 	  ·  Énergie 
+正在陪你	Avec toi
+换它来值班	Passer le relais
+已触发换班动画，现在由「	Relais lancé ! C'est maintenant « 
+」值班陪你！	 » qui veille avec toi !
+换班失败	Échec du relais
+无法保存宠物切换状态，请检查存档目录权限。	Impossible d'enregistrer le relais ; vérifiez les permissions.
+改名	Renommer
+给宠物改名	Renommer le compagnon
+输入新名字（1～24 个字符）	Nouveau nom (1 à 24 caractères)
+名字无效	Nom invalide
+宠物名字需要 1 到 24 个字符。	Le nom doit contenir entre 1 et 24 caractères.
+已将宠物改名为「	Compagnon renommé en « 
+空位小窝	Place libre
+<html><center>最多可养 	<html><center>Jusqu'à 
+ 只伙伴<br>还剩 	 compagnons<br>Encore 
+ 个空位<br>每只独立记录名字与陪伴时长</center></html>	 places libres<br>Chacun garde son nom et son temps passé</center></html>
++ 领养新伙伴	+ Adopter un ami
+小窝已满	Refuge complet
+目前最多可以养 	Vous avez atteint le maximum de 
+ 只宠物，已经全部领养满啦。	 compagnons adoptés.
+领养新伙伴	Adopter un compagnon
+欢迎新伙伴「	Bienvenue à « 
+」加入！已换班上岗陪你。	 » ! Il prend la garde avec toi.
+领养失败	Échec de l'adoption
+无法保存新宠物，请检查存档目录权限。	Impossible d'enregistrer ; vérifiez les permissions.
+暂不领养	Plus tard
+更新头不完整	En-tête de mise à jour incomplet
+更新类型无效	Type de mise à jour invalide
+更新头无效	En-tête de mise à jour invalide
+版本无效	Version invalide
+更新大小无效	Taille de mise à jour invalide
+签名无效	Signature invalide
+应用入口无效	Point d'entrée invalide
+形象包为空	Paquet d'apparence vide
+形象属性无效	Attributs d'apparence invalides
+击掌！	Tape-m'en cinq !
+呼，还吹得挺圆。	Ouf, elle est bien ronde !
+噗！	Pop !
+被你找到啦！	Tu m'as trouvé !
+找到一口吃的！	J'ai trouvé une friandise !
+我自己出来啦。	Je suis sorti tout seul !
+飘远啦。	Elle s'est envolée loin.
+接到了！	Attraaapé !
+你帮我接住啦！	Tu m'as aidé à l'attraper !
+捉到落叶啦！	J'ai attrapé une feuille !
+暂时读不到系统回收站。	Impossible de lire la corbeille système.
+请先显示 Dock 废纸篓，再试一次。	Affichez la Corbeille dans le Dock puis réessayez.
+请先显示桌面回收站，再试一次。	Affichez la Corbeille sur le Bureau puis réessayez.
+废纸篓	Corbeille
+回收站	Corbeille
+里有 	 contient 
+ 项。	 éléments.
+空空的。	C'est tout vide.
+哎呀，自己先扑破了。	Oups, je l'ai éclatée tout seul !
+刚刚上班	Vient d'arriver
+开发版	Dev
+暂无	Aucun
+观察中	En observation
+忙碌	Occupé
+空闲	Libre
+平常	Normal
+领养流浪宠物	Adopter un compagnon errant
+从迁移包接回小狗	Restaurer depuis un paquet
+请重启小狗	Redémarrez l'application
+请等当前喂食或升级完成后再换班或领养。	Attendez la fin du repas ou de la mise à jour avant de changer ou d'adopter.
+ 只宠物。	 compagnons.
+找不到目标宠物档案	Profil du compagnon introuvable
+ 上班打卡！接下来换我陪你~	 Je pointe ! À moi de te tenir compagnie~
+暂时打不开邮件目录。	Impossible d'ouvrir le dossier des lettres.
+系统没有提供打开文件夹的操作	Ouverture de dossier non prise en charge
+暂时打不开小屋，试试桌面快捷方式。	Impossible d'ouvrir la maison ; essayez le raccourci du Bureau.
+我有家啦，门牌就在桌面！	J'ai une maison ! Sa porte est sur ton Bureau !
+桌面门牌已建好，先用普通图标。	Raccourci créé sur le Bureau (icône standard pour l'instant).
+家建好啦，在状态里打开吧。	Maison prête ! Ouvre-la depuis le menu d'état.
+桌面写入失败，请检查权限。	Échec d'écriture sur le Bureau ; vérifiez les permissions.
+家在，桌面门牌暂时没建好。	La maison existe, mais le raccourci n'a pas pu être créé.
+暂时没能建好小屋。	Impossible de construire la maison pour l'instant.
+再揉一下！	Encore une caresse !
+这件新衣暂时穿不了。	Impossible de mettre cette tenue pour l'instant.
+我去学个新本领，一会儿见！	Je vais apprendre un nouveau tour, à tout de suite !
+升级稍后再试，我先陪你。	On réessaiera la mise à jour plus tard ; je reste avec toi.
+这儿有点挤，找块空地再扔吧。	C'est serré ici ; cherche un petit espace libre pour lancer.
+晴	Ensoleillé
+咦，多了个「	Tiens, voilà un nouveau « 
+」搬走啦？	 » a déménagé ?
+桌面空空的，好宽敞。	Le bureau est tout propre et spacieux !
+看看「	Voyons voir « 
+」，真好奇。	 », quelle curiosité.
+想和你一起去墙外走走。	J'aimerais bien me promener avec toi hors de l'écran.
+墙那边会有什么呢？	Qu'y a-t-il de l'autre côté de l'écran ?
+本地性格	Personnalité locale
+ 根据当前状态决定下一步。只返回 JSON 对象，pose 从值班、伸懒腰、打盹、歪头、蹦跶、讨饭中选一个，speech 是十五字内的第一人称中文心里话。	 Décide de la prochaine action selon l'état actuel. Renvoie uniquement un objet JSON : pose parmi 值班、伸懒腰、打盹、歪头、蹦跶、讨饭, et speech une courte pensée à la première personne en français (15 mots max.).
+模型已回应	Réponse du modèle reçue
+模型请求失败，使用本地台词	Échec du modèle ; répliques locales utilisées
+新伙伴	Nouvel ami
+我先回小窝歇会，换	Je vais me reposer au refuge, place à 
+来值班！	 pour la garde !
+换班中	Relais en cours
+上岗值班	En poste
+收到好友申请，去附近小狗看看。	Nouvelle demande d'ami ; ouvrez Toutous proches.
+雨	Pluie
+雷雨	Orage
+雪	Neige
+雾	Brouillard
+多云	Nuageux
+下班提醒已关闭	Rappel de fin de journée désactivé
+距下班 	Fin de journée dans 
+ 分钟！	 min !
+已到下班时间，辛苦啦！	C'est l'heure de finir ! Beau travail aujourd'hui !
+下班时间 	Fin de journée 
+还有 	Plus que 
+ 分钟下班！准备收拾东西啦！	 min avant la fin ! Commence à ranger tes affaires !
+下班时间到！今天辛苦了，快溜吧！	Journée terminée ! Bravo pour aujourd'hui, file te reposer !
+坐了 	Assis depuis 
+ 分钟啦，喝口水伸个懒腰吧！	 min : bois un peu d'eau et étire-toi !
+工位作息提醒	Rappels de pause
+开启下班倒计时	Activer le compte à rebours
+久坐喝水 / 伸懒腰提醒	Rappel d'eau et d'étirement
+分钟	min
+保存	Enregistrer
+时间格式不对	Format d'heure invalide
+请使用 24 小时制格式，例如 18:00 或 17:30。	Utilisez le format 24 h, par ex. 18:00 ou 17:30.
+作息提醒记好啦：	Rappels enregistrés : 
+功德 +1	Karma +1
+需求不改	Zéro modif
+准点下班 +1	Partir à l'heure +1
+心平气和	Sérénité
+咖啡续命 +1	Café salvateur +1
+甲方满意 +1	Client ravi +1
+电子木鱼	Poisson en bois zen
+自动敲（挂机积德）	Frappe auto (mode zen)
+点击木鱼或按空格键敲击	Cliquez ou appuyez sur Espace
+累计功德：	Karma total : 
+花卷	Huajuan
+围巾三花猫	Chatte tricolore à écharpe
+戴着砖红小围巾的三花猫，表面矜持其实超爱贴贴，喜欢巡视桌面、追球扑泡泡，累了就蜷在角落打呼噜。	Une chatte tricolore à petite écharpe rouge brique ; discrète en apparence mais folle de câlins, elle adore patrouiller, chasser les bulles et ronronner.
+这一角归本喵巡视啦。	Ce coin est sous ma surveillance féline, miaou.
+呼噜呼噜，今天的工位挺暖和。	Ronron, le bureau est bien douillet aujourd'hui.
+做完这点就歇会儿吧，喵。	Finis ça et fais une petite pause, miaou.
+我先替你伸个大懒腰。	Je m'étire un grand coup pour toi.
+胡须动了一下，说明该喝水了。	Mes moustaches ont frémi : il est temps de boire de l'eau.
+发会儿呆也挺好，我陪你。	Rêvasser un peu fait du bien, je reste avec toi.
+桌面巡逻完毕，一切安全。	Patrouille du bureau terminée, rien à signaler.
+围巾整理好了，继续上班。	Écharpe bien ajustée, on reprend le travail.
+你要忙，我就在旁边揣手趴着。	Travaille tranquille, je me pelotonne juste à côté.
+这边没事，你慢慢来。	Tout est calme ici, prends ton temps.
+尾巴尖翘起来啦。	Le bout de ma queue se dresse de bonheur !
+累了吗？摸我两下充充电吧。	Fatigué ? Caresse-moi un peu pour recharger tes batteries.
+小鱼干算加班费吧！	Les petits poissons séchés comptent en heures sup !
+这碗本喵来验收。	Je passe ce bol à l'inspection féline.
+早呀，今天也一起营业，喵！	Bonjour ! On fait équipe aujourd'hui aussi, miaou !
+早班踩奶打卡！	Pétrissage matinal pour pointer !
+水杯装满了没？	Ton verre d'eau est-il plein ?
+早呀，先伸个猫猫懒腰。	Bonjour ! D'abord un grand étirement de chat.
+我来占领工位，你慢慢醒。	Je garde le bureau pendant que tu te réveilles doucement.
+午饭时间到，开饭喵。	C'est l'heure du déjeuner, à table miaou !
+午饭要好好吃呀。	Mange bien ce midi, d'accord ?
+放下鼠标，陪我晒会儿太阳。	Lâche la souris et prends le soleil avec moi.
+我先找个暖和地方打盹。	Je vais chercher un coin chaud pour ma sieste.
+下午也在这儿陪你，喵。	Je reste avec toi cet après-midi aussi, miaou.
+下午困了就伸个懒腰。	Un petit coup de barre ? Étire-toi bien.
+忙了一上午，喝口水歇歇吧。	Quelle matinée chargée ; bois un verre d'eau.
+下午班，肉垫就位。	Équipe d'après-midi : coussinets en place.
+晚上好，差不多该收工啦。	Bonsoir, il est bientôt temps de plier bagage.
+今天辛苦啦，呼噜呼噜。	Tu as bien travaillé aujourd'hui, ronron.
+我想蜷在角落眯一会儿。	J'ai envie de me rouler en boule dans un coin.
+忙完这点，就一起下班吧。	Finis ça et on rentre ensemble.
+熬夜对猫和人都不好呀。	Veiller tard n'est bon ni pour les chats ni pour les humains.
+这么晚了，我还醒着陪你呢。	Il est tard… mais je reste réveillée avec toi.
+我揣手眯一会儿，忙完叫我。	Je ferme un œil ; appelle-moi quand tu as fini.
+眼睛累了就看看窗外吧，喵。	Si tes yeux fatiguent, regarde par la fenêtre, miaou.
+叫我呀？勉强过来看看。	Tu m'appelles ? Bon, je veux bien venir voir.
+你来啦，喵！	Te voilà, miaou !
+我在这儿呢。	Je suis juste là.
+听见你回来，耳朵立刻竖起来了。	Dès que je t'ai entendu, mes oreilles se sont dressées.
+有空陪我玩会儿吗？	Tu as un petit moment pour jouer avec moi ?
+忙累了吗？	Fatigué de tout ce travail ?
+我在旁边揣手陪着你。	Je me tiens pelotonnée près de toi.
+要不要先歇一小会儿？	On fait une toute petite pause ?
+你慢慢忙，本喵不催你。	Prends ton temps, je ne te presse pas.
+你一来我就忍不住打呼噜。	Dès que tu arrives, je ne peux pas m'empêcher de ronronner.
+我给你留着最好的位置呢。	Je t'ai gardé la meilleure place.
+今天累不累呀，喵？	Pas trop fatigué aujourd'hui, miaou ?
+你回来啦，过来贴贴？	Te revoilà ! Tu viens faire un câlin ?
+见到你就想蹭蹭你的手。	En te voyant, j'ai juste envie de me frotter à ta main.
+呼噜呼噜，下巴也可以挠。	Ronron, tu peux aussi me gratter le menton.
+耳朵后面很舒服，别停。	Derrière les oreilles c'est parfait, n'arrête pas.
+勉强让你多摸两下，喵。	Je t'autorise encore quelques caresses, miaou.
+把圆脑袋借你揉揉。	Je te prête ma petite tête ronde à papouiller.
+尾巴尖翘得高高的。	Ma queue pointe tout là-haut de plaisir.
+熟悉的手，续摸五分钟不许跑。	Cette main que j'aime tant : encore cinq minutes sans fuir.
+哼，我等你摸我好久啦。	Hmph, ça faisait longtemps que j'attendais tes caresses.
+你怎么这么会挠这里？	Comment sais-tu gratter pile au bon endroit ?
+今天要多蹭几下。	Aujourd'hui, j'ai besoin de câlins en plus.
+呼噜声开到最大啦！	Moteur à ronrons à pleine puissance !
+收到！轻巧跳一下。	Reçu ! Un petit bond tout léger.
+看本喵的身手！	Regarde cette agilité féline !
+伸伸爪子，马上回来。	J'étire mes pattes et je reviens vite.
+猫猫热身完毕！	Échauffement félin terminé !
+闻出来啦，喵！	J'ai reconnu l'odeur, miaou !
+上回吃过这味儿！	J'ai déjà goûté ça la dernière fois !
+本喵认得这个香气。	Je connais bien ce délicieux parfum.
+这口挺熟悉！	Une bouchée bien familière !
+就等这口好吃的！	J'attendais exactement ce régal !
+开饭，耳朵都竖起来了！	À table ! Mes oreilles sont déjà dressées !
+这道本喵超爱！	J'adore tellement ce plat !
+这就开动，喵呜！	Bon appétit, miaouuu !
+够啦，这份直接进回收站吧。	J'ai assez mangé, ça file à la corbeille.
+肚皮圆滚滚啦，收起来吧。	Mon bidou est tout rond, range ça.
+吃饱啦，这份放回收站。	Bien repue ! Ça part à la corbeille.
+先歇会儿，这份进回收站啦。	Petite pause, ça va dans la corbeille.
+去废纸篓翻翻……有小点心！	Je fouille la corbeille… une friandise !
+我去废纸篓寻个宝。	Je pars à la chasse aux trésors dans la corbeille.
+翻到一口零食，喵嘿嘿。	J'ai trouvé un petit encas, miaou héhé.
+饭点到了吗，喵？	C'est l'heure de manger, miaou ?
+肚子在咕噜咕噜叫。	Mon petit ventre gargouille.
+今天有什么好吃的？	Qu'y a-t-il de bon aujourd'hui ?
+猫猫的饭碗空啦。	La gamelle du chat est vide.
+申请蜷成一团休息。	Je demande la permission de me rouler en boule.
+我先眯一小会儿，呼噜。	Je fais un petit somme, ronron.
+跑够了，肉垫想歇歇。	J'ai assez couru, mes coussinets veulent du repos.
+午休提前开始，喵。	La sieste commence en avance, miaou.
+冷得把爪子都揣进围巾里了。	Il fait si froid que j'ai rentré mes pattes dans l'écharpe.
+耳朵有点凉凉的。	Mes oreilles sont un peu fraîches.
+把大尾巴卷过来盖着。	Je m'enroule dans ma grande queue.
+想找个暖烘烘的角落。	Je cherche un petit coin bien chaud.
+好热，想摊成一张猫饼。	Il fait trop chaud, je vais fondre sur le sol.
+肉垫也想贴着凉凉的桌面。	Mes coussinets cherchent la fraîcheur du bureau.
+今天得多喝点水呀，喵。	Il faut boire beaucoup d'eau aujourd'hui, miaou.
+热得不想动弹啦。	Trop chaud pour bouger d'un poil.
+听，外面在下雨，喵。	Écoute, il pleut dehors, miaou.
+雨点敲在窗玻璃上好好听。	Les gouttes sur la vitre font un joli bruit.
+下雨天最适合蜷着打盹。	La pluie, c'est l'idéal pour une bonne sieste.
+想看一会儿窗外的雨。	J'ai envie de regarder la pluie tomber un moment.
+快扔过来，本喵盯紧了！	Lance-la vite, je ne la quitte pas des yeux !
+尾巴晃起来，准备扑球！	Queue en alerte, prête à bondir !
+等一下，我瞄准好了！	Attends, je vise bien !
+这回往哪儿扔？	Par où tu la lances cette fois ?
+抓回来啦，再来一次？	Rapportée ! On recommence ?
+球完好送回！	Balle rendue en parfait état !
+瞧，本喵厉害吧。	Tu as vu comme je suis douée ?
+球推给你，继续扔。	Je te la pousse, relance-la !
+给你，往那边扔！	Tiens, lance par là-bas !
+用肉垫拍过去啦。	Hop, un petit coup de patte vers toi.
+这回轮到你，喵。	À ton tour maintenant, miaou.
+你的球，接好呀！	Ta balle, attrape bien !
+看我凌空扑住啦！	Attraaapée en plein vol !
+没落地就接住了，喵！	Attrapée avant qu'elle ne touche le sol, miaou !
+这一扑是不是很帅。	Ce saut avait la classe, non ?
+嘿，稳稳落进爪里。	Héhé, pile entre mes pattes.
+可以在右键状态里给我建个猫窝吗？	Tu peux me bâtir un petit nid via le clic droit ?
+想要个小屋，右键就能给我建。	J'aimerais une maisonnette ; tu peux la créer au clic droit.
+有个小窝的话，我就有专属地盘啦。	Avec un petit nid, j'aurai mon propre royaume.
+芝麻	Sésame
+大熊猫	Panda géant
+芝麻是一只圆耳朵、短尾巴的大熊猫。喜欢沿着桌面慢慢巡逻，累了就趴一会儿。	Sésame est un panda aux oreilles rondes et à la petite queue. Il aime patrouiller doucement sur le bureau et s'allonger quand il est fatigué.
+这边刚才有动静！	Quelque chose vient de bouger par ici !
+我去看看那一角。	Je vais inspecter ce coin-là.
+先伸个懒腰。	D'abord un bon étirement.
+等一下，我好像听见了什么。	Attends, j'ai cru entendre quelque chose.
+叫我吗？我来啦！	Tu m'appelles ? J'arrive !
+今天探险去哪儿？	Où part-on explorer aujourd'hui ?
+等你一会儿了！	Ça fait un moment que je t'attends !
+嘿，再挠一下耳朵！	Hé, gratte-moi encore l'oreille !
+摸完一起去巡逻？	On part en patrouille après les caresses ?
+被你抓到啦！	Tu m'as attrapé !
+馒头	Mantou
+工位小狗	Toutou de bureau
+一只陪你上班的小狗。喜欢摸头、准点吃饭，也很会找空子打盹。	Un petit chien qui t'accompagne au travail. Il adore les caresses, manger à l'heure et piquer un somme dès qu'il peut.
+我把这一角看好了。	Ce coin est bien gardé.
+尾巴打卡成功。	Pointage réussi d'un coup de queue !
+做完这一点就歇会儿吧。	Finis juste ça et prends une petite pause.
+我先替你伸个懒腰。	Je m'étire un bon coup pour toi.
+今天的工位还挺舒服。	Le bureau est vraiment confortable aujourd'hui.
+发会儿呆也挺好。	Souffler un peu, ça fait du bien aussi.
+小狗巡逻完毕。	Patrouille canine terminée.
+想不想一起喝口水？	On boit une petite gorgée d'eau ensemble ?
+你要忙，我就在这儿趴会儿。	Travaille tranquille, je m'allonge juste ici.
+我也想有一张小小的工牌。	Moi aussi je veux mon petit badge de bureau !
+累了吗？今天已经做了不少啦。	Fatigué ? Tu as déjà abattu un sacré travail aujourd'hui.
+干饭也算工时吧！	Manger, ça compte dans les heures de travail, non ?
+这碗我来负责。	Je m'occupe de cette gamelle.
+早呀，今天也一起上班！	Bonjour ! On bosse ensemble aujourd'hui aussi !
+早班打卡！	Pointage du matin !
+水杯带了没？	Tu as pris ton verre d'eau ?
+早呀，我先伸个懒腰。	Bonjour ! Je m'étire d'abord un bon coup.
+我来守工位，你慢慢醒。	Je garde le bureau pendant que tu te réveilles.
+午饭时间到。	C'est l'heure du déjeuner !
+午饭好好吃呀。	Profite bien de ton déjeuner.
+放下鼠标，陪我歇一会儿。	Lâche la souris et repose-toi un peu avec moi.
+我先趴下，给你留个位置。	Je m'allonge ici et je te garde une place.
+下午也在这儿陪你。	Je reste avec toi cet après-midi aussi.
+忙了一上午，喝口水吧。	Quelle matinée bien remplie ; bois un peu d'eau.
+下午班，爪爪就位。	Équipe d'après-midi : pattes prêtes !
+晚上好，该收工啦。	Bonsoir, il est temps de clore la journée !
+今天辛苦啦。	Beau travail aujourd'hui !
+我想找个角落趴会儿。	Je vais me trouver un petit coin pour m'allonger.
+夜班也要休息呀。	Même en équipe de nuit, il faut se reposer.
+这么晚了呀，我还陪着你。	Il est si tard… mais je reste à tes côtés.
+我眯一会儿，忙完叫我。	Je ferme les yeux un instant ; appelle-moi quand tu as fini.
+眼睛累了就看看远处吧。	Si tes yeux fatiguent, regarde au loin.
+找我呀？	Tu me cherchais ?
+你来啦！	Te voilà !
+我听见你来啦。	Je t'ai entendu arriver !
+有空跟我玩会儿吗？	On joue un petit moment ?
+我在旁边趴着陪你。	Je reste allongé à côté de toi.
+你慢慢忙，我等你。	Prends ton temps, je t'attends ici.
+你一来我就摇尾巴。	Dès que tu arrives, ma queue remue toute seule.
+我还给你留着位置呢。	Je t'ai toujours gardé ta place.
+今天累不累呀？	Pas trop fatigué aujourd'hui ?
+你回来啦，陪我坐会儿？	Te revoilà ! Tu restes un peu avec moi ?
+见到你就想蹭一下。	En te voyant, j'ai envie de me blottir contre ta main.
+嘿嘿，摸头算福利。	Héhé, les caresses c'est le meilleur avantage du poste.
+耳朵旁边也可以摸。	Tu peux aussi caresser près des oreilles.
+好舒服，再一下。	C'est si bon, encore une fois !
+我把脑袋借给你。	Je te confie ma petite tête.
+尾巴自己摇起来啦。	Ma queue frétille toute seule !
+熟悉的手，续摸五分钟。	Cette main familière : encore cinq minutes, s'il te plaît.
+嘿，我等你摸我好久啦。	Hé, j'attendais tes caresses depuis longtemps !
+你怎么知道我喜欢这里？	Comment sais-tu que j'adore cet endroit ?
+今天要多摸一下。	Aujourd'hui, j'ai droit à une caresse en bonus.
+我把头放你手里啦。	Je pose ma tête dans ta main.
+收到！活动一下。	Reçu ! On se dégourdit les pattes.
+嘿，我跳起来啦。	Hé, regarde ce bond !
+伸伸腿，马上回来。	J'étire mes pattes et je reviens vite.
+爪爪热好身了！	Pattes bien échauffées !
+闻出来啦！	J'ai senti ça tout de suite !
+上回吃过！	J'en ai déjà mangé la dernière fois !
+我认得这味儿。	Je reconnais ce parfum.
+这口熟悉！	Un goût bien familier !
+就等这一口！	J'attendais juste cette bouchée !
+开饭，尾巴加班！	À table, la queue tourne à plein régime !
+这道我爱吃！	C'est mon plat préféré !
+这就开动！	Allons-y, bon appétit !
+肚子装不下啦，收起来吧。	Mon ventre est plein, range ça.
+我吃饱啦，这份放回收站。	Je suis rassasié ! Ça va à la corbeille.
+去废纸篓翻翻……有点心！	Je fouille la corbeille… un petit biscuit !
+我去废纸篓找口吃的。	Je vais chercher un truc bon dans la corbeille.
+翻到一口点心，嘿嘿。	J'ai trouvé une friandise, héhé.
+饭点到了吗？	C'est l'heure du repas ?
+肚子在咕咕叫。	Mon bidou gargouille.
+小狗的碗空啦。	La gamelle du toutou est vide.
+申请闭眼休息。	Permission de fermer les yeux un instant.
+我先眯一小会儿。	Je fais une toute petite sieste.
+跑够了，爪爪想歇歇。	J'ai assez couru, mes pattes demandent repos.
+午休提前开始。	La sieste démarre en avance.
+冷得爪爪都缩起来啦。	Il fait si froid que je rentre mes pattes.
+耳朵有点凉。	J'ai les oreilles fraîches.
+把尾巴卷过来暖暖。	Je me réchauffe avec ma queue.
+我想找个暖角落。	Je cherche un petit coin bien chaud.
+好热，想吹风扇。	Il fait chaud, je veux un ventilateur.
+爪爪也想乘凉。	Mes pattes aussi cherchent la fraîcheur.
+嘿，今天得多喝点水。	Hé, pense à bien boire aujourd'hui.
+热得舌头都收不回去啦。	Il fait si chaud que je laisse pendre la langue.
+听，外面在下雨。	Écoute, il pleut dehors.
+雨点敲得像小鼓。	Les gouttes résonnent comme des petits tambours.
+这样的天适合趴一会儿。	Un temps parfait pour rester allongé.
+来，扔给我！	Allez, lance-la-moi !
+我盯紧球啦。	Je ne quitte pas la balle des yeux !
+等一下，我准备好了！	Attends, je suis prêt !
+捡回来啦！再来一次？	Rapportée ! On recommence ?
+球完好归还！	Balle rendue intacte !
+瞧，我叼回来了。	Regarde, je te l'ai rapportée.
+球放这儿，你来扔。	Je la pose ici, à toi de lancer.
+我推过去啦。	Je te l'ai poussée !
+这回轮到你。	C'est à ton tour maintenant.
+看我接住啦！	Regarde, je l'ai attrapée !
+没落地就接住了！	Attrapée avant qu'elle ne touche terre !
+这一跳有点帅。	Ce saut avait vraiment la classe.
+嘿，正好落我嘴里。	Héhé, pile dans ma gueule !
+可以在右键状态里给我建个家吗？	Tu peux me bâtir une maison via le clic droit ?
+有个小窝的话，我就有门牌啦。	Avec une petite maison, j'aurai ma propre porte.
+白米饭	Riz blanc
+米香刚刚好。	Un parfum de riz juste parfait.
+卷边薄饼	Crêpe roulée
+这张饼还能翻页！	On peut même tourner les pages de cette crêpe !
+指针串烧	Brochette de pointeurs
+一根签子一块肉！	Un morceau par pic !
+千层焗面	Lasagnes gratinées
+每一层都有馅！	Chaque couche est bien garnie !
+夹心口袋饼	Pain pita farci
+头文件包住馅啦！	L'en-tête enveloppe toute la garniture !
+网页三明治	Sandwich web
+标签把菜夹好了！	Les balises tiennent tout bien en place !
+彩虹沙拉	Salade arc-en-ciel
+这盘配色我喜欢！	J'adore cette palette de couleurs !
+跳跳糖	Sucre pétillant
+啪嗒，在舌尖跳舞！	Crac, ça danse sur la langue !
+方块布丁	Flan en cubes
+切得整整齐齐！	Découpé au millimètre !
+螺旋意面	Pâtes en spirale
+卷起来一大口！	Une grande bouchée bien enroulée !
+铁板肉串	Brochette grillée
+外脆里嫩！	Croustillant dehors, tendre dedans !
+双拼饭团	Onigiri duo
+两口一起开动！	Deux saveurs d'un seul coup !
+拿铁奶冻	Panna cotta latte
+奶泡沾鼻尖啦！	J'ai de la mousse sur le bout du nez !
+奶酪焗饭	Riz gratiné au fromage
+奶酪拉丝啦！	Regarde comme le fromage file !
+快炒面	Nouilles sautées
+一锅就出餐！	Prêtes en un seul coup de wok !
+什锦炒饭	Riz sauté garni
+每口一个新花样！	Une nouvelle surprise à chaque bouchée !
+拼盘沙拉	Salade composée
+配料都摆齐了！	Tous les ingrédients sont bien alignés !
+格子华夫饼	Gaufre croustillante
+格格都有料！	Chaque carré est bien garni !
+算盘珠面	Nouilles boulier
+数一颗吃一颗！	J'en compte une et je la croque !
+书页蛋卷	Rouleau d'omelette
+一页页卷起来！	Enroulé page après page !
+压层豆糕	Gâteau de haricots pressé
+压得真瓷实！	Bien dense et fondant !
+翻页小披萨	Mini-pizza en parts
+下一片是什么味？	Quel goût aura la prochaine part ?
+透明果冻	Gelée cristalline
+对着光看，晶晶亮！	Ça scintille à la lumière !
+鲜果沙拉	Salade de fruits frais
+这一口颜色真鲜！	Quelles couleurs éclatantes !
+线条拉面	Nouilles vectorielles
+一笔拉到底！	Un seul trait jusqu'au bout !
+图层蛋糕	Gâteau à étages
+奶油下面还有一层！	Il y a encore une couche sous la crème !
+跳豆糖	Bonbons sauteurs
+小豆子动起来了！	Les petites billes bougent toutes seules !
+胶片宽面	Nouilles pellicule
+一口嗦完一镜到底！	Avalé d'un seul plan-séquence !
+时间线烤串	Brochette timeline
+这个剪辑点正好一口！	La coupe parfaite pour une bouchée !
+节拍爆米花	Pop-corn rythmé
+嚼起来有节奏！	Ça croque en rythme !
+音符曲奇	Cookie musical
+这块是高音！	Celui-là est une note aiguë !
+蓝图方糕	Gâteau plan bleu
+四条边都量齐啦！	Les quatre côtés mesurés au millimètre !
+精铣方块肉	Cube de viande ciselé
+切面真平整！	Quelle découpe impeccable !
+模型饭团	Onigiri 3D
+捏出来好立体！	Quelle forme en relief !
+电路煎饼	Crêpe circuit imprimé
+沿着铜线咬一圈！	Je croque en suivant les pistes de cuivre !
+压缩包子	Brioche compressée
+小小一只好多馅！	Toute petite mais pleine de farce !
+升级布丁	Flan d'amélioration
+这份已经学会啦，现在尝一口！	J'ai déjà tout appris, maintenant je goûte !
+芝麻碎饭	Riz au sésame
+一粒一条记录！	Une entrée par petit grain !
+字模曲奇	Cookie typographique
+这块饼有笔画！	Ce biscuit a des traits de pinceau !

@@ -15,9 +15,9 @@ import com.google.gson.Gson;
 final class ClipboardHistory {
     record Item(String kind,String value){
         @Override public String toString(){
-            if(kind.equals("image"))return "图片 · PNG";
+            if(kind.equals("image"))return I18n.t("图片 · PNG");
             String preview=value.substring(0,Math.min(value.length(),110)).replaceAll("\\s+"," ");
-            return kind.equals("files")?"文件 · "+preview:preview;
+            return kind.equals("files")?I18n.t("文件 · ")+preview:preview;
         }
     }
     private final Pup pet;
@@ -53,7 +53,7 @@ final class ClipboardHistory {
                     items.add(entry);
                 }
                 trim();if(migrated)save();else publish();
-            }catch(Exception failure){notice("读取本机历史失败");}
+            }catch(Exception failure){notice(I18n.t("读取本机历史失败"));}
         });
         worker.scheduleWithFixedDelay(this::sample,0,800,TimeUnit.MILLISECONDS);
     }
@@ -68,7 +68,7 @@ final class ClipboardHistory {
             if(item==null||item.equals(last)||!enabled)return;
             last=item;items.remove(item);items.add(0,item);trim();save();
         }catch(IllegalStateException busy){/* system clipboard temporarily locked */}
-        catch(Exception failure){notice("暂时无法读取剪贴板");}
+        catch(Exception failure){notice(I18n.t("暂时无法读取剪贴板"));}
     }
     private Item read(Transferable data)throws Exception{
         if(data.isDataFlavorSupported(DataFlavor.javaFileListFlavor)){
@@ -77,16 +77,16 @@ final class ClipboardHistory {
         }
         if(data.isDataFlavorSupported(DataFlavor.stringFlavor)){
             String s=(String)data.getTransferData(DataFlavor.stringFlavor);
-            if(s.length()>1024*1024){notice("已跳过超过 1 MB 字符的文本");return null;}
+            if(s.length()>1024*1024){notice(I18n.t("已跳过超过 1 MB 字符的文本"));return null;}
             return s.isEmpty()?null:new Item("text",s);
         }
         if(data.isDataFlavorSupported(DataFlavor.imageFlavor)){
             Image im=(Image)data.getTransferData(DataFlavor.imageFlavor);
             int w=im.getWidth(null),h=im.getHeight(null);
-            if(w<=0||h<=0||(long)w*h>16000000){notice("已跳过尺寸过大的图片");return null;}
+            if(w<=0||h<=0||(long)w*h>16000000){notice(I18n.t("已跳过尺寸过大的图片"));return null;}
             var bitmap=new BufferedImage(w,h,BufferedImage.TYPE_INT_ARGB);var g=bitmap.createGraphics();g.drawImage(im,0,0,null);g.dispose();
             var out=new ByteArrayOutputStream();ImageIO.write(bitmap,"png",out);
-            if(out.size()>8*1024*1024){notice("已跳过超过 8 MB 的图片");return null;}
+            if(out.size()>8*1024*1024){notice(I18n.t("已跳过超过 8 MB 的图片"));return null;}
             return storeImage(out.toByteArray());
         }
         return null;
@@ -126,7 +126,7 @@ final class ClipboardHistory {
                 for(Path file:files){String name=file.getFileName().toString();if(imageFile(name)&&!keep.contains(name))Files.deleteIfExists(file);}
             }
         }
-        catch(IOException failure){notice("本次历史未能保存到磁盘");}
+        catch(IOException failure){notice(I18n.t("本次历史未能保存到磁盘"));}
         publish();
     }
     private void wipeDisk(){
@@ -135,7 +135,7 @@ final class ClipboardHistory {
             if(Files.isDirectory(pictures))try(var files=Files.newDirectoryStream(pictures,"*.png")){
                 for(Path file:files)if(imageFile(file.getFileName().toString()))Files.deleteIfExists(file);
             }
-        }catch(IOException failure){notice("清理磁盘历史失败");}
+        }catch(IOException failure){notice(I18n.t("清理磁盘历史失败"));}
     }
     private void publish(){
         var snapshot=List.copyOf(items);
@@ -157,17 +157,17 @@ final class ClipboardHistory {
                     public Object getTransferData(DataFlavor f)throws UnsupportedFlavorException{if(!isDataFlavorSupported(f))throw new UnsupportedFlavorException(f);return payload;}
                 };
             }
-            board.setContents(value,null);last=item;notice("已复制，可以粘贴");
-        }catch(Exception failure){notice("未能写入系统剪贴板");}});
+            board.setContents(value,null);last=item;notice(I18n.t("已复制，可以粘贴"));
+        }catch(Exception failure){notice(I18n.t("未能写入系统剪贴板"));}});
     }
     JMenu menu(){
-        JMenu menu=new JMenu("剪贴板历史");
+        JMenu menu=new JMenu(I18n.t("剪贴板历史"));
         menu.setDelay(120);
         menu.addMenuListener(new javax.swing.event.MenuListener(){
             public void menuSelected(javax.swing.event.MenuEvent event){
                 menu.removeAll();
                 if(model.isEmpty()){
-                    JMenuItem empty=new JMenuItem(enabled?"暂无复制记录":"尚未开启记录");
+                    JMenuItem empty=new JMenuItem(enabled?I18n.t("暂无复制记录"):I18n.t("尚未开启记录"));
                     empty.setEnabled(false);menu.add(empty);
                 }
                 // Snapshot each item so new copies cannot change what a click restores.
@@ -180,7 +180,7 @@ final class ClipboardHistory {
                     row.addActionListener(e->restore(entry));menu.add(row);
                 }
                 menu.addSeparator();
-                JMenuItem settings=new JMenuItem(model.size()>shown?"全部历史与设置…":"历史与设置…");
+                JMenuItem settings=new JMenuItem(model.size()>shown?I18n.t("全部历史与设置…"):I18n.t("历史与设置…"));
                 settings.addActionListener(e->open());menu.add(settings);
             }
             public void menuDeselected(javax.swing.event.MenuEvent event){}
@@ -190,20 +190,20 @@ final class ClipboardHistory {
     }
     void open(){
         if(dialog!=null&&dialog.isDisplayable()){dialog.toFront();return;}
-        dialog=new JDialog(pet.frame,"剪贴板历史",false);
+        dialog=new JDialog(pet.frame,I18n.t("剪贴板历史"),false);
         var page=new JPanel(new BorderLayout(8,8));page.setBorder(BorderFactory.createEmptyBorder(10,14,12,14));
         var settings=new JPanel(new FlowLayout(FlowLayout.LEFT,8,2));
-        var toggle=new JCheckBox("记录剪贴板",enabled);settings.add(toggle);
-        toggle.addActionListener(e->{enabled=toggle.isSelected();pet.data.setProperty("clipboardEnabled",""+enabled);pet.save();status.setText(enabled?(memoryOnly?"仅内存记录中":"正在记录"):"已暂停");});
-        var memoryToggle=new JCheckBox("仅内存保存（退出清空）",memoryOnly);settings.add(memoryToggle);
+        var toggle=new JCheckBox(I18n.t("记录剪贴板"),enabled);settings.add(toggle);
+        toggle.addActionListener(e->{enabled=toggle.isSelected();pet.data.setProperty("clipboardEnabled",""+enabled);pet.save();status.setText(enabled?(memoryOnly?I18n.t("仅内存记录中"):I18n.t("正在记录")):I18n.t("已暂停"));});
+        var memoryToggle=new JCheckBox(I18n.t("仅内存保存（退出清空）"),memoryOnly);settings.add(memoryToggle);
         memoryToggle.addActionListener(e->{
             memoryOnly=memoryToggle.isSelected();
             pet.data.setProperty("clipboardMemoryOnly",""+memoryOnly);
             pet.save();
-            if(memoryOnly){worker.execute(this::wipeDisk);status.setText("已切换为仅内存保存，退出后清空");}
-            else{worker.execute(this::save);status.setText(enabled?"正在记录到本机":"已暂停");}
+            if(memoryOnly){worker.execute(this::wipeDisk);status.setText(I18n.t("已切换为仅内存保存，退出后清空"));}
+            else{worker.execute(this::save);status.setText(enabled?I18n.t("正在记录到本机"):I18n.t("已暂停"));}
         });
-        settings.add(new JLabel("最多保留"));var count=new JSpinner(new SpinnerNumberModel(limit,1,100,1));settings.add(count);settings.add(new JLabel("条"));
+        settings.add(new JLabel(I18n.t("最多保留")));var count=new JSpinner(new SpinnerNumberModel(limit,1,100,1));settings.add(count);settings.add(new JLabel(I18n.t("条")));
         count.addChangeListener(e->{limit=(int)count.getValue();pet.data.setProperty("clipboardLimit",""+limit);pet.save();worker.execute(()->{trim();save();});});
         page.add(settings,BorderLayout.NORTH);
 
@@ -215,7 +215,7 @@ final class ClipboardHistory {
             Item selected=list.getSelectedValue();filtered.clear();
             for(int i=0;i<model.size();i++){
                 Item item=model.get(i);
-                String value=item.kind.equals("image")?"图片 PNG":item.value;
+                String value=item.kind.equals("image")?I18n.t("图片 PNG"):item.value;
                 if(query.isEmpty()||value.toLowerCase(Locale.ROOT).contains(query))filtered.addElement(item);
             }
             if(selected!=null)list.setSelectedValue(selected,false);
@@ -229,8 +229,8 @@ final class ClipboardHistory {
         list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         list.setFixedCellHeight(36);
         list.setCellRenderer((rows,item,index,selected,focus)->{
-            String badge=switch(item.kind()){case "image"->"图片";case "files"->"文件";default->"文本";};
-            String summary=item.kind().equals("image")?"PNG 截图 / 图片":item.value().replaceAll("\\s+"," ");
+            String badge=switch(item.kind()){case "image"->I18n.t("图片");case "files"->I18n.t("文件");default->I18n.t("文本");};
+            String summary=item.kind().equals("image")?I18n.t("PNG 截图 / 图片"):item.value().replaceAll("\\s+"," ");
             if(summary.length()>44)summary=summary.substring(0,44)+"…";
             JPanel row=new JPanel(new BorderLayout(8,0));
             row.setBorder(BorderFactory.createEmptyBorder(6,10,6,10));
@@ -248,7 +248,7 @@ final class ClipboardHistory {
 
         CardLayout previewCards=new CardLayout();
         JPanel previewPane=new JPanel(previewCards);
-        JTextArea textPreview=new JTextArea("选择左侧条目即可预览完整内容，双击可直接复制。");
+        JTextArea textPreview=new JTextArea(I18n.t("选择左侧条目即可预览完整内容，双击可直接复制。"));
         textPreview.setEditable(false);
         textPreview.setLineWrap(true);
         textPreview.setWrapStyleWord(true);
@@ -276,8 +276,8 @@ final class ClipboardHistory {
         previewPane.add(new JScrollPane(textPreview),"text");
         previewPane.add(imagePreview,"image");
 
-        var copy=new JButton("复制选中项");
-        var clear=new JButton("清空历史");
+        var copy=new JButton(I18n.t("复制选中项"));
+        var clear=new JButton(I18n.t("清空历史"));
         var pending=new java.util.concurrent.atomic.AtomicReference<SwingWorker<BufferedImage,Void>>();
         Runnable updatePreview=()->{
             var old=pending.getAndSet(null);if(old!=null)old.cancel(true);
@@ -286,12 +286,12 @@ final class ClipboardHistory {
             clear.setEnabled(!model.isEmpty());
             if(item==null){
                 currentImage[0]=null;
-                textPreview.setText("选择左侧条目即可预览完整内容，双击可直接复制。");
+                textPreview.setText(I18n.t("选择左侧条目即可预览完整内容，双击可直接复制。"));
                 previewCards.show(previewPane,"text");
                 return;
             }
             if(item.kind().equals("image")){
-                textPreview.setText("正在载入图片…");previewCards.show(previewPane,"text");
+                textPreview.setText(I18n.t("正在载入图片…"));previewCards.show(previewPane,"text");
                 int width=Math.max(240,previewPane.getWidth()),height=Math.max(200,previewPane.getHeight());
                 var loader=new SwingWorker<BufferedImage,Void>(){
                     protected BufferedImage doInBackground()throws Exception{
@@ -306,7 +306,7 @@ final class ClipboardHistory {
                     protected void done(){
                         if(isCancelled()||pending.get()!=this||!list.isShowing())return;
                         try{currentImage[0]=get();previewCards.show(previewPane,"image");imagePreview.repaint();}
-                        catch(Exception failure){textPreview.setText("图片解码失败");}
+                        catch(Exception failure){textPreview.setText(I18n.t("图片解码失败"));}
                     }
                 };pending.set(loader);loader.execute();
             }else if(item.kind().equals("files")){
@@ -336,7 +336,7 @@ final class ClipboardHistory {
         });
 
         JPanel history=new JPanel(new BorderLayout(4,4));
-        JPanel filter=new JPanel(new BorderLayout(6,0));filter.add(new JLabel("搜索历史"),BorderLayout.WEST);filter.add(search);
+        JPanel filter=new JPanel(new BorderLayout(6,0));filter.add(new JLabel(I18n.t("搜索历史")),BorderLayout.WEST);filter.add(search);
         history.add(filter,BorderLayout.NORTH);history.add(new JScrollPane(list));
         JSplitPane split=new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,history,previewPane);
         split.setResizeWeight(0.45);
@@ -349,18 +349,18 @@ final class ClipboardHistory {
         var buttons=new JPanel(new FlowLayout(FlowLayout.LEFT,6,0));
         copy.addActionListener(e->restore(list.getSelectedValue()));buttons.add(copy);
         clear.addActionListener(e->{
-            if(Cabin.confirm(dialog,"清空历史","确定清空本机保存的所有剪贴板历史吗？")){
+            if(Cabin.confirm(dialog,I18n.t("清空历史"),I18n.t("确定清空本机保存的所有剪贴板历史吗？"))){
                 worker.execute(()->{items.clear();save();SwingUtilities.invokeLater(updatePreview);});
             }
         });
         buttons.add(clear);
-        status.setText(enabled?(memoryOnly?"仅内存记录中":"正在记录"):"开启后记录文本、图片和文件路径");
+        status.setText(enabled?(memoryOnly?I18n.t("仅内存记录中"):I18n.t("正在记录")):I18n.t("开启后记录文本、图片和文件路径"));
         status.setForeground(Cabin.MUTED);
         footer.add(buttons,BorderLayout.WEST);
         footer.add(status,BorderLayout.CENTER);
         page.add(footer,BorderLayout.SOUTH);
 
-        dialog.setContentPane(Cabin.frame("剪贴板历史",page));
+        dialog.setContentPane(Cabin.frame(I18n.t("剪贴板历史"),page));
         copy.setBackground(Cabin.MOSS);copy.setForeground(Color.WHITE);
         updatePreview.run();
         dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);

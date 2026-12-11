@@ -67,14 +67,14 @@ final class PetMenu extends JPopupMenu {
         title.setForeground(christmas?Christmas.CRIMSON_DARK:Adoption.ink);
         title.setFont(Cabin.font(Font.BOLD,16f));
         header.add(title,BorderLayout.WEST);
-        JLabel action=new JLabel("正在"+pet.action.label,SwingConstants.RIGHT);
+        JLabel action=new JLabel(I18n.tf("正在%s",I18n.t(pet.action.label)),SwingConstants.RIGHT);
         action.setForeground(MUTED);
         action.setFont(Cabin.font(Font.PLAIN,12f));
         if(christmas)action.setBorder(new EmptyBorder(0,0,0,22));
         header.add(action,BorderLayout.CENTER);
-        String seasonTag=christmas?"  ·  圣诞季":"";
-        JLabel companionship=new JLabel("陪伴第 "+pet.companionshipDay(LocalDate.now())+" 天  ·  "+WorkdayRhythm.countdownText(pet,java.time.LocalTime.now())+seasonTag);
-        companionship.setToolTipText(pet.title+" 已累计陪伴 "+PetRoster.PetRecord.formatDuration(pet.minutes));
+        String seasonTag=christmas?"  ·  "+I18n.t("圣诞季"):"";
+        JLabel companionship=new JLabel(I18n.tf("陪伴第 %d 天",pet.companionshipDay(LocalDate.now()))+"  ·  "+WorkdayRhythm.countdownText(pet,java.time.LocalTime.now())+seasonTag);
+        companionship.setToolTipText(I18n.tf("%s 已累计陪伴 %s",pet.title,PetRoster.PetRecord.formatDuration(pet.minutes)));
         companionship.setForeground(MUTED);
         companionship.setFont(Cabin.font(Font.PLAIN,12f));
         companionship.setBorder(new EmptyBorder(3,0,0,0));
@@ -89,7 +89,7 @@ final class PetMenu extends JPopupMenu {
         status.add(meters,BorderLayout.CENTER);
         boolean hasHome=Pup.HOME_ENABLED && pet.hasHome();
         if(Pup.HOME_ENABLED){
-            JButton home=styledAction(hasHome?"打开小狗的家":"给小狗建个家");
+            JButton home=styledAction(hasHome?I18n.t("打开小狗的家"):I18n.t("给小狗建个家"));
             home.addActionListener(e->{
                 MenuSelectionManager.defaultManager().clearSelectedPath();
                 if(hasHome)pet.openHome();
@@ -99,7 +99,7 @@ final class PetMenu extends JPopupMenu {
             homeActions.setOpaque(false);
             homeActions.add(home);
             if(pet.canGoHome()){
-                JButton goHome=styledAction("回家");
+                JButton goHome=styledAction(I18n.t("回家"));
                 goHome.addActionListener(e->{
                     MenuSelectionManager.defaultManager().clearSelectedPath();
                     pet.goHome();
@@ -112,57 +112,68 @@ final class PetMenu extends JPopupMenu {
 
         add(Box.createVerticalStrut(5));
         int petCount=pet.ownedPets().size();
-        add(item("我的宠物 ("+petCount+"/"+PetRoster.MAX_PETS+") · 换班与预览",pet::openRoster));
+        add(item(I18n.tf("我的宠物 (%d/%d) · 换班与预览",petCount,PetRoster.MAX_PETS),pet::openRoster));
         PetNetwork net=pet.services.network;
         if(net!=null){
             int version=net.updates.version(PetUpdates.Kind.APP);
-            if(version>net.updates.active)add(item("升级到版本 "+version,pet::applyUpdate));
+            if(version>net.updates.active)add(item(I18n.tf("升级到版本 %d",version),pet::applyUpdate));
         }
         CloudService cloud=pet.services.cloud;
         if(cloud!=null&&cloud.pendingUpdate()!=null){
             var pushed=cloud.pendingUpdate();
-            add(item("云端推送新版本 "+pushed.label()+" · 查看…",pet::openCloudSettings));
+            add(item(I18n.tf("云端推送新版本 %s · 查看…",pushed.label()),pet::openCloudSettings));
         }
         // Letters, mailbox and neighbours live together so the top level stays short.
-        JMenu games=new JMenu("娱乐");
+        JMenu games=new JMenu(I18n.t("娱乐"));
         styleSubmenu(games);
-        if(DesktopRace.ENABLED)games.add(item("桌面飙车 · 漂移越野",()->DesktopRace.start(pet)));
-        games.add(item("暴打老板 · 解压剧场",()->ClownTheatre.open(pet)));
-        games.add(item("电子木鱼 · 赛博积德",()->ZenToys.openWoodFish(pet)));
+        if(DesktopRace.ENABLED)games.add(item(I18n.t("桌面飙车 · 漂移越野"),()->DesktopRace.start(pet)));
+        games.add(item(I18n.t("暴打老板 · 解压剧场"),()->ClownTheatre.open(pet)));
+        games.add(item(I18n.t("电子木鱼 · 赛博积德"),()->ZenToys.openWoodFish(pet)));
         add(games);
-        JMenu social=new JMenu("串门与信件");
+        JMenu social=new JMenu(I18n.t("串门与信件"));
         styleSubmenu(social);
-        if(net!=null)social.add(item("附近的宠物",()->NearbyPets.open(pet)));
-        social.add(item("写信",pet::writeLetter));
-        social.add(item("邮件目录",pet::openMailDirectory));
+        if(net!=null)social.add(item(I18n.t("附近的宠物"),()->NearbyPets.open(pet)));
+        social.add(item(I18n.t("写信"),pet::writeLetter));
+        social.add(item(I18n.t("邮件目录"),pet::openMailDirectory));
         if(net!=null){
             social.add(divider());
-            social.add(item(net.visible?"关闭局域网串门":"开启局域网串门",net::toggle));
+            social.add(item(net.visible?I18n.t("关闭局域网串门"):I18n.t("开启局域网串门"),net::toggle));
         }
         if(cloud!=null){
-            social.add(item("云端联机设置（"+cloud.state().label+"）…",pet::openCloudSettings));
+            social.add(item(I18n.tf("云端联机设置（%s）…",I18n.t(cloud.state().label)),pet::openCloudSettings));
         }
         add(social);
         JMenu clipMenu=pet.clipHistory.menu();
         styleSubmenu(clipMenu);
         add(clipMenu);
-        JMenu settings=new JMenu("设置");
+        JMenu settings=new JMenu(I18n.t("设置"));
         styleSubmenu(settings);
-        settings.add(item("工位作息提醒…",()->WorkdayRhythm.configure(pet)));
-        settings.add(item(SoundEffects.enabled()?"关闭轻音效":"开启轻音效",()->{
+        JMenu langMenu=new JMenu(I18n.tf("语言（%s）",I18n.language().nativeName));
+        styleSubmenu(langMenu);
+        for(I18n.Lang lang:I18n.Lang.values()){
+            String mark=lang==I18n.language()?"✓ ":"   ";
+            langMenu.add(item(mark+lang.nativeName,()->{
+                I18n.persistChoice(Pup.home,pet.data,lang);
+                pet.save();
+                pet.say(I18n.tf("已切换到 %s。",lang.nativeName));
+            }));
+        }
+        settings.add(langMenu);
+        settings.add(item(I18n.t("工位作息提醒…"),()->WorkdayRhythm.configure(pet)));
+        settings.add(item(SoundEffects.enabled()?I18n.t("关闭轻音效"):I18n.t("开启轻音效"),()->{
             boolean next=!SoundEffects.enabled();
             SoundEffects.setEnabled(next);
             pet.data.setProperty("soundEnabled",String.valueOf(next));
             pet.save();
             if(next)SoundEffects.play(SoundEffects.Clip.CHIME);
         }));
-        settings.add(item(pet.weather.enabled?"关闭定位与天气":"开启定位与天气（IP 估算城市）",()->{pet.weather.toggle();pet.save();}));
+        settings.add(item(pet.weather.enabled?I18n.t("关闭定位与天气"):I18n.t("开启定位与天气（IP 估算城市）"),()->{pet.weather.toggle();pet.save();}));
         if(AutoStart.supported())settings.add(autoStartItem(pet));
-        settings.add(item("导出小狗迁移包",()->{pet.save();PetMigration.choose(pet.frame,false);}));
-        if(hasHome)settings.add(item("修复小狗家的桌面快捷方式",pet::createHome));
-        settings.add(item("吐槽与问题反馈…",()->FeedbackDialog.open(pet)));
+        settings.add(item(I18n.t("导出小狗迁移包"),()->{pet.save();PetMigration.choose(pet.frame,false);}));
+        if(hasHome)settings.add(item(I18n.t("修复小狗家的桌面快捷方式"),pet::createHome));
+        settings.add(item(I18n.t("吐槽与问题反馈…"),()->FeedbackDialog.open(pet)));
         settings.add(divider());
-        JMenuItem currentVersion=new JMenuItem("当前版本  "+Pup.VERSION);
+        JMenuItem currentVersion=new JMenuItem(I18n.tf("当前版本  %s",Pup.VERSION));
         currentVersion.setEnabled(false);
         currentVersion.setFont(Cabin.font(Font.PLAIN,12f));
         currentVersion.setBackground(Cabin.paper());
@@ -170,7 +181,7 @@ final class PetMenu extends JPopupMenu {
         settings.add(currentVersion);
         add(settings);
         add(divider());
-        JMenuItem exit=item("下班退出",()->{pet.save();System.exit(0);});
+        JMenuItem exit=item(I18n.t("下班退出"),()->{pet.save();System.exit(0);});
         exit.setForeground(MUTED);
         add(exit);
     }
@@ -301,22 +312,22 @@ final class PetMenu extends JPopupMenu {
     }
 
     private static JMenuItem autoStartItem(Pup pet){
-        var choice=new JCheckBoxMenuItem("登录后自动启动");
+        var choice=new JCheckBoxMenuItem(I18n.t("登录后自动启动"));
         choice.setForeground(Adoption.ink);
         try{
             choice.setSelected(AutoStart.enabled());
         }catch(java.io.IOException|LinkageError failure){
             choice.setEnabled(false);
-            choice.setToolTipText("暂时无法读取系统登录项");
+            choice.setToolTipText(I18n.t("暂时无法读取系统登录项"));
         }
         choice.addActionListener(e->{
             boolean enable=choice.isSelected();
             try{
                 AutoStart.setEnabled(enable);
-                pet.say(enable?"下次登录我会自己来。":"好，下次你来开门。");
+                pet.say(enable?I18n.t("下次登录我会自己来。"):I18n.t("好，下次你来开门。"));
             }catch(java.io.IOException|LinkageError failure){
                 choice.setSelected(!enable);
-                pet.say("暂时没能更改自动启动。");
+                pet.say(I18n.t("暂时没能更改自动启动。"));
                 System.err.println(failure.getMessage());
             }
         });
@@ -399,10 +410,11 @@ final class PetMenu extends JPopupMenu {
         };
         row.setOpaque(false);
         row.setPreferredSize(new Dimension(196,20));
-        String description=metric.label+" "+value+"/"+full;
-        row.setToolTipText(metric.hint==null?description:"<html>"+description+"<br>"+metric.hint+"</html>");
+        String description=I18n.t(metric.label)+" "+value+"/"+full;
+        String hint=metric.hint==null?null:I18n.t(metric.hint);
+        row.setToolTipText(hint==null?description:"<html>"+description+"<br>"+hint+"</html>");
         row.getAccessibleContext().setAccessibleName(description);
-        row.getAccessibleContext().setAccessibleDescription(metric.hint);
+        row.getAccessibleContext().setAccessibleDescription(hint);
         return row;
     }
 

@@ -103,7 +103,7 @@ final class LanMail implements PetMail {
             if(accepted)remember(letter.recipient(),target);
             return accepted;
         }catch(GeneralSecurityException invalid){
-            throw new IOException("邮件回执校验失败",invalid);
+            throw new IOException(I18n.t("邮件回执校验失败"),invalid);
         }
     }
 
@@ -123,12 +123,12 @@ final class LanMail implements PetMail {
                     ||!identity.equals(incoming.recipient())||!network.social.visibleTo(sender))return;
             remember(sender,peer);
             boolean fresh=mailbox.receive(incoming);
-            if(fresh)SwingUtilities.invokeLater(()->network.pet.say("有一封新邮件！"));
+            if(fresh)SwingUtilities.invokeLater(()->network.pet.say(I18n.t("有一封新邮件！")));
             byte[] reply=cipher.seal(peer.key(),context("receipt",sender,identity),
                     incoming.id().toString().getBytes(StandardCharsets.US_ASCII));
             writeFrame(new DataOutputStream(connection.getOutputStream()),reply);
         }catch(GeneralSecurityException|RuntimeException invalid){
-            throw new IOException("来信校验失败",invalid);
+            throw new IOException(I18n.t("来信校验失败"),invalid);
         }
     }
 
@@ -138,7 +138,7 @@ final class LanMail implements PetMail {
     }
 
     private synchronized void remember(UUID id,Peer peer) throws IOException {
-        if(!matchesContact(id,peer))throw new IOException("收发件人密钥已变更");
+        if(!matchesContact(id,peer))throw new IOException(I18n.t("收发件人密钥已变更"));
         Path file=contacts.resolve(id.toString());
         if(!Files.exists(file))PetUpdates.replace(file,peer.keyText().getBytes(StandardCharsets.US_ASCII));
     }
@@ -149,14 +149,14 @@ final class LanMail implements PetMail {
 
     private static byte[] readFrame(DataInputStream in) throws IOException {
         int size=in.readInt();
-        if(size<28||size>MailCipher.MAX_FRAME)throw new IOException("邮件数据长度无效");
+        if(size<28||size>MailCipher.MAX_FRAME)throw new IOException(I18n.t("邮件数据长度无效"));
         byte[] data=new byte[size];
         in.readFully(data);
         return data;
     }
 
     private static void writeFrame(DataOutputStream out,byte[] data) throws IOException {
-        if(data.length>MailCipher.MAX_FRAME)throw new IOException("信件过长");
+        if(data.length>MailCipher.MAX_FRAME)throw new IOException(I18n.t("信件过长"));
         out.writeInt(data.length);
         out.write(data);
         out.flush();

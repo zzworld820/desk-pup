@@ -43,32 +43,32 @@ final class ClownTheatre extends JPanel {
     }
 
     private static final String[] HEAD_BEGS = {
-            "别打头！地中海要彻底反光了！",
-            "眼镜歪了！下午还要见客户呢！",
-            "再打真傻了，需求你说了算！",
-            "哎哟！我再也不说『很快的』了！"
+            I18n.t("别打头！地中海要彻底反光了！"),
+            I18n.t("眼镜歪了！下午还要见客户呢！"),
+            I18n.t("再打真傻了，需求你说了算！"),
+            I18n.t("哎哟！我再也不说『很快的』了！")
     };
     private static final String[] BELLY_BEGS = {
-            "刚喝的冰美式要喷出来了！",
-            "别戳肚子！这季度奖金翻倍！",
-            "唔…年终奖这就批！真的批！",
-            "求放过，周末双休写进合同！"
+            I18n.t("刚喝的冰美式要喷出来了！"),
+            I18n.t("别戳肚子！这季度奖金翻倍！"),
+            I18n.t("唔…年终奖这就批！真的批！"),
+            I18n.t("求放过，周末双休写进合同！")
     };
     private static final String[] LEG_BEGS = {
-            "别踢膝盖！我给你跪下行不行！",
-            "明天全员居家办公！别踢了！",
-            "皮鞋刚擦的！脚下留情啊！"
+            I18n.t("别踢膝盖！我给你跪下行不行！"),
+            I18n.t("明天全员居家办公！别踢了！"),
+            I18n.t("皮鞋刚擦的！脚下留情啊！")
     };
     private static final String[] MERCY_BEGS = {
-            "哥/姐我错了！以后我给你端咖啡！",
-            "群里@你的消息我全部撤回！",
-            "求饶了！『再改一版』四个字我删了！",
-            "你当老板行了吧，我真画不动饼了！"
+            I18n.t("哥/姐我错了！以后我给你端咖啡！"),
+            I18n.t("群里@你的消息我全部撤回！"),
+            I18n.t("求饶了！『再改一版』四个字我删了！"),
+            I18n.t("你当老板行了吧，我真画不动饼了！")
     };
     private static final String[] PUP_REACT_BEGS = {
-            "管管你的狗！它撕我需求书！",
-            "救命啊！这狗专挑我西裤咬！",
-            "哎呀！狗爪子挠花我皮鞋了！"
+            I18n.t("管管你的狗！它撕我需求书！"),
+            I18n.t("救命啊！这狗专挑我西裤咬！"),
+            I18n.t("哎呀！狗爪子挠花我皮鞋了！")
     };
 
     private final Dog dog;
@@ -85,7 +85,7 @@ final class ClownTheatre extends JPanel {
     private int taps, combo, headHits, bellyHits, legHits, morale = 100;
     private int slapMarkSide;
     private String name;
-    private String bossLine = "小王，下班前再改一版？";
+    private String bossLine = I18n.t("小王，下班前再改一版？");
     private double bossLineUntil = 4.0;
 
     private PupMove pupMove = PupMove.IDLE;
@@ -101,7 +101,7 @@ final class ClownTheatre extends JPanel {
 
     ClownTheatre(Pup p) {
         dog = new Dog(p.pack);
-        name = p.data.getProperty("clownName", "加班张总");
+        name = p.data.getProperty("clownName", I18n.t("加班张总"));
         setPreferredSize(new Dimension(580, 330));
         var mouse = new MouseAdapter() {
             @Override public void mousePressed(MouseEvent e) {
@@ -119,7 +119,7 @@ final class ClownTheatre extends JPanel {
                 if (!holding) return;
                 pull = Math.max(-1, Math.min(1, (e.getX() - gripX) / 80.0));
                 if (Math.abs(pull) > 0.35) {
-                    bossLine = "别晃！头晕要吐了！";
+                    bossLine = I18n.t("别晃！头晕要吐了！");
                     bossLineUntil = seconds() + 1.5;
                 }
             }
@@ -182,7 +182,7 @@ final class ClownTheatre extends JPanel {
         }
         if (weapon == Weapon.SPEC) spawnBurst(px, py - 10, 5, ParticleKind.PAPER);
 
-        String callout = dragged ? "甩飞！" : combo >= 5 ? weapon.sound + " x" + combo : weapon.sound;
+        String callout = dragged ? I18n.t("甩飞！") : combo >= 5 ? weapon.sound + " x" + combo : weapon.sound;
         floaters.add(new FloatingText(callout, px, py - 12, now,
                 combo >= 5 ? new Color(196, 52, 38) : Cabin.INK));
 
@@ -213,9 +213,9 @@ final class ClownTheatre extends JPanel {
         pupSince = now;
         pupCarryPaper = false;
         pupLine = switch (move) {
-            case BITE_PANTS -> comboAssist ? "汪！我来帮你撕需求！" : "汪呜！咬住裤脚不松口！";
-            case PAW_FLURRY -> "看我的无影狗爪！";
-            case MARK_SHOE -> "嘿嘿，皮鞋归我做记号啦！";
+            case BITE_PANTS -> comboAssist ? I18n.t("汪！我来帮你撕需求！") : I18n.t("汪呜！咬住裤脚不松口！");
+            case PAW_FLURRY -> I18n.t("看我的无影狗爪！");
+            case MARK_SHOE -> I18n.t("嘿嘿，皮鞋归我做记号啦！");
             case IDLE -> "";
         };
         pupLineUntil = now + 2.6;
@@ -230,7 +230,7 @@ final class ClownTheatre extends JPanel {
         legHits = 0;
         slapMarkSide = 0;
         amplitude = 0;
-        bossLine = "哼，刚才是让着你的，再改一版！";
+        bossLine = I18n.t("哼，刚才是让着你的，再改一版！");
         bossLineUntil = seconds() + 3.0;
         repaint();
     }
@@ -267,7 +267,7 @@ final class ClownTheatre extends JPanel {
                 lastZone = Zone.LEGS;
                 legHits++;
                 spawnBurst(bossX() - 20, getHeight() - 75, 5, ParticleKind.PAPER);
-                floaters.add(new FloatingText("嘶啦！", bossX() - 25, getHeight() - 105, now, Cabin.MOSS));
+                floaters.add(new FloatingText(I18n.t("嘶啦！"), bossX() - 25, getHeight() - 105, now, Cabin.MOSS));
                 bossLine = PUP_REACT_BEGS[0];
                 bossLineUntil = now + 2.4;
             } else if (pupMove == PupMove.PAW_FLURRY && Math.abs(age - 0.7) < 0.03) {
@@ -278,7 +278,7 @@ final class ClownTheatre extends JPanel {
                 lastZone = Zone.BELLY;
                 bellyHits++;
                 spawnBurst(bossX() - 10, getHeight() - 120, 4, ParticleKind.BUTTON);
-                floaters.add(new FloatingText("刷刷刷！", bossX() - 20, getHeight() - 140, now, Cabin.MOSS));
+                floaters.add(new FloatingText(I18n.t("刷刷刷！"), bossX() - 20, getHeight() - 140, now, Cabin.MOSS));
                 bossLine = PUP_REACT_BEGS[1];
                 bossLineUntil = now + 2.4;
             } else if (pupMove == PupMove.MARK_SHOE && Math.abs(age - 0.85) < 0.03) {
@@ -288,7 +288,7 @@ final class ClownTheatre extends JPanel {
                 amplitude = -0.35;
                 lastZone = Zone.LEGS;
                 legHits++;
-                floaters.add(new FloatingText("滴答~", bossX() - 40, getHeight() - 55, now, new Color(186, 134, 34)));
+                floaters.add(new FloatingText(I18n.t("滴答~"), bossX() - 40, getHeight() - 55, now, new Color(186, 134, 34)));
                 bossLine = PUP_REACT_BEGS[2];
                 bossLineUntil = now + 2.4;
             }
@@ -303,7 +303,7 @@ final class ClownTheatre extends JPanel {
     }
 
     static void open(Pup p) {
-        JDialog d = new JDialog(p.frame, "暴打老板 · 解压剧场", false);
+        JDialog d = new JDialog(p.frame, I18n.t("暴打老板 · 解压剧场"), false);
         var stage = new ClownTheatre(p);
         var page = new JPanel(new BorderLayout(0, 6));
         page.add(stage, BorderLayout.CENTER);
@@ -330,17 +330,17 @@ final class ClownTheatre extends JPanel {
         }
 
         var actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 2));
-        JButton sic = new JButton("小狗上！");
+        JButton sic = new JButton(I18n.t("小狗上！"));
         sic.addActionListener(e -> {
             if (stage.pupMove == PupMove.IDLE) {
                 stage.triggerPupAttack(PupMove.values()[1 + stage.rng.nextInt(3)], stage.seconds(), false);
             }
         });
-        JButton reset = new JButton("重置形象");
+        JButton reset = new JButton(I18n.t("重置形象"));
         reset.addActionListener(e -> stage.resetBoss());
-        JButton edit = new JButton("改名字");
+        JButton edit = new JButton(I18n.t("改名字"));
         edit.addActionListener(e -> {
-            String s = Cabin.prompt(d, "给老板起个称呼", "称呼（最多 16 个字）", stage.name);
+            String s = Cabin.prompt(d, I18n.t("给老板起个称呼"), I18n.t("称呼（最多 16 个字）"), stage.name);
             if (s != null && !s.isBlank() && s.strip().codePointCount(0, s.strip().length()) <= 16) {
                 stage.name = s.strip();
                 p.data.setProperty("clownName", stage.name);
@@ -352,7 +352,7 @@ final class ClownTheatre extends JPanel {
         actions.add(reset);
         actions.add(edit);
 
-        JLabel tip = new JLabel("点头部、肚子、腿脚不同部位反应不同，也可按住左右甩扯", SwingConstants.CENTER);
+        JLabel tip = new JLabel(I18n.t("点头部、肚子、腿脚不同部位反应不同，也可按住左右甩扯"), SwingConstants.CENTER);
         tip.setFont(Cabin.font(Font.PLAIN, 12f));
         tip.setForeground(Cabin.MUTED);
 
@@ -362,7 +362,7 @@ final class ClownTheatre extends JPanel {
         page.add(controls, BorderLayout.SOUTH);
 
         d.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-        d.setContentPane(Cabin.frame("暴打老板 · 解压剧场", page));
+        d.setContentPane(Cabin.frame(I18n.t("暴打老板 · 解压剧场"), page));
         sic.setBackground(Cabin.MOSS);
         sic.setForeground(Color.WHITE);
         d.pack();
@@ -432,13 +432,13 @@ final class ClownTheatre extends JPanel {
         int barX = 16, barY = 34, barW = 148, barH = 9;
         g.setFont(Cabin.font(Font.PLAIN, 11.5f));
         g.setColor(Cabin.MUTED);
-        g.drawString("嚣张值 " + morale + "%", barX, barY + 23);
+        g.drawString(I18n.t("嚣张值 ") + morale + "%", barX, barY + 23);
         g.setColor(Cabin.RULE);
         g.fillRoundRect(barX, barY, barW, barH, 8, 8);
         g.setColor(morale > 40 ? new Color(179, 86, 62) : Cabin.MOSS);
         g.fillRoundRect(barX, barY, Math.max(0, barW * morale / 100), barH, 8, 8);
 
-        String stats = (combo >= 2 ? "连击 x" + combo + "  ·  " : "") + "已揍 " + taps + " 下";
+        String stats = (combo >= 2 ? I18n.t("连击 x") + combo + "  ·  " : "") + I18n.t("已揍 ") + taps + I18n.t(" 下");
         g.setFont(Cabin.font(Font.BOLD, 13f));
         FontMetrics fm = g.getFontMetrics();
         g.setColor(combo >= 4 ? new Color(189, 58, 42) : Cabin.MUTED);
@@ -519,7 +519,7 @@ final class ClownTheatre extends JPanel {
         doc.drawRoundRect(-4, -18, 46, 28, 4, 4);
         doc.setColor(Cabin.INK);
         doc.setFont(Cabin.font(Font.BOLD, 10f));
-        doc.drawString(morale <= 20 ? "不用改了" : "再改一版", -1, -1);
+        doc.drawString(morale <= 20 ? I18n.t("不用改了") : I18n.t("再改一版"), -1, -1);
         doc.dispose();
         torso.dispose();
 

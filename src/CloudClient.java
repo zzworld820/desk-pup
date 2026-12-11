@@ -62,7 +62,7 @@ interface CloudClient {
         PetNetwork.Profile toProfile() {
             return new PetNetwork.Profile(
                     accountId,
-                    petName == null || petName.isBlank() ? "远方伙伴" : petName,
+                    petName == null || petName.isBlank() ? I18n.t("远方伙伴") : petName,
                     art == null || art.isBlank() ? "classic" : art,
                     coat != null && coat.matches("#[a-fA-F0-9]{6}") ? coat : "#E6A154",
                     cream != null && cream.matches("#[a-fA-F0-9]{6}") ? cream : "#FFF1D5",
@@ -130,19 +130,19 @@ interface CloudClient {
     ) throws IOException {
         String trimmed = rawBaseUrl == null ? "" : rawBaseUrl.strip();
         while (trimmed.endsWith("/")) trimmed = trimmed.substring(0, trimmed.length() - 1);
-        if (trimmed.isEmpty()) throw new IOException("请先填写反馈服务器地址");
+        if (trimmed.isEmpty()) throw new IOException(I18n.t("请先填写反馈服务器地址"));
         URI uri;
         try {
             uri = URI.create(trimmed + "/api/v1/feedback");
         } catch (IllegalArgumentException invalid) {
-            throw new IOException("服务器地址格式无效：" + trimmed, invalid);
+            throw new IOException(I18n.t("服务器地址格式无效：") + trimmed, invalid);
         }
         Map<String, String> payload = new LinkedHashMap<>();
         payload.put("accountId", accountId == null ? "" : accountId);
-        payload.put("petName", petName == null ? "小狗" : petName);
+        payload.put("petName", petName == null ? I18n.t("小狗") : petName);
         payload.put("appVersion", appVersion == null ? "" : appVersion);
         payload.put("osName", osName == null ? "" : osName);
-        payload.put("category", category == null ? "体验吐槽" : category);
+        payload.put("category", category == null ? I18n.t("体验吐槽") : category);
         payload.put("content", content == null ? "" : content.strip());
         payload.put("contact", contact == null ? "" : contact.strip());
 
@@ -159,7 +159,7 @@ interface CloudClient {
         try {
             HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (res.statusCode() < 200 || res.statusCode() >= 300) {
-                String msg = "提交失败（HTTP " + res.statusCode() + "）";
+                String msg = I18n.t("提交失败（HTTP ") + res.statusCode() + "）";
                 try {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> err = new Gson().fromJson(res.body(), Map.class);
@@ -172,10 +172,10 @@ interface CloudClient {
                 Map<String, Object> ok = new Gson().fromJson(res.body(), Map.class);
                 if (ok != null && ok.get("message") != null) return String.valueOf(ok.get("message"));
             } catch (RuntimeException ignored) {}
-            return "收到你的吐槽啦，管理员已经放进小本本！";
+            return I18n.t("收到你的吐槽啦，管理员已经放进小本本！");
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-            throw new IOException("发送被中断", interrupted);
+            throw new IOException(I18n.t("发送被中断"), interrupted);
         }
     }
 
@@ -203,10 +203,10 @@ interface CloudClient {
 
         private URI endpoint(String path) throws IOException {
             try {
-                if (baseUrl.isEmpty()) throw new IOException("未配置云端服务器地址");
+                if (baseUrl.isEmpty()) throw new IOException(I18n.t("未配置云端服务器地址"));
                 return URI.create(baseUrl + path);
             } catch (IllegalArgumentException invalid) {
-                throw new IOException("服务器地址格式无效：" + baseUrl, invalid);
+                throw new IOException(I18n.t("服务器地址格式无效：") + baseUrl, invalid);
             }
         }
 
@@ -232,13 +232,13 @@ interface CloudClient {
                 return http.send(builder.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
-                throw new IOException("请求被中断", interrupted);
+                throw new IOException(I18n.t("请求被中断"), interrupted);
             }
         }
 
         private static void checkSessionReplaced(HttpResponse<String> res) throws SessionReplacedException {
             if (res.statusCode() == 409 && res.body() != null && res.body().contains("SESSION_REPLACED")) {
-                throw new SessionReplacedException("该账号已在另一台设备接管云端联机，本机云端已自动暂停");
+                throw new SessionReplacedException(I18n.t("该账号已在另一台设备接管云端联机，本机云端已自动暂停"));
             }
         }
 
@@ -256,7 +256,7 @@ interface CloudClient {
             var res = sendJson("POST", "/api/v1/accounts/heartbeat", self, headers);
             checkSessionReplaced(res);
             if (res.statusCode() < 200 || res.statusCode() >= 300) {
-                throw new IOException("心跳上报失败（HTTP " + res.statusCode() + "）");
+                throw new IOException(I18n.t("心跳上报失败（HTTP ") + res.statusCode() + "）");
             }
         }
 
@@ -264,7 +264,7 @@ interface CloudClient {
             var res = sendJson("GET", "/api/v1/accounts/" + accountId, null);
             if (res.statusCode() == 404) return null;
             if (res.statusCode() < 200 || res.statusCode() >= 300) {
-                throw new IOException("查询云端账号失败（HTTP " + res.statusCode() + "）");
+                throw new IOException(I18n.t("查询云端账号失败（HTTP ") + res.statusCode() + "）");
             }
             return json.fromJson(res.body(), AccountCard.class);
         }
@@ -273,7 +273,7 @@ interface CloudClient {
             String q = URLEncoder.encode(query == null ? "" : query.strip(), StandardCharsets.UTF_8);
             var res = sendJson("GET", "/api/v1/accounts?q=" + q, null);
             if (res.statusCode() < 200 || res.statusCode() >= 300) {
-                throw new IOException("获取云端目录失败（HTTP " + res.statusCode() + "）");
+                throw new IOException(I18n.t("获取云端目录失败（HTTP ") + res.statusCode() + "）");
             }
             AccountCard[] cards = json.fromJson(res.body(), AccountCard[].class);
             return cards == null ? List.of() : Arrays.asList(cards);
@@ -284,7 +284,7 @@ interface CloudClient {
             var res = sendJson("POST", "/api/v1/friends/action", payload);
             checkSessionReplaced(res);
             if (res.statusCode() < 200 || res.statusCode() >= 300) {
-                throw new IOException("好友操作失败（HTTP " + res.statusCode() + "）");
+                throw new IOException(I18n.t("好友操作失败（HTTP ") + res.statusCode() + "）");
             }
         }
 
@@ -302,7 +302,7 @@ interface CloudClient {
                 return new RelayResult(RelayStatus.UNAVAILABLE, null, "HTTP " + res.statusCode());
             }
             RelayResult parsed = json.fromJson(res.body(), RelayResult.class);
-            return parsed == null ? new RelayResult(RelayStatus.STORED_OFFLINE, null, "已暂存云端") : parsed;
+            return parsed == null ? new RelayResult(RelayStatus.STORED_OFFLINE, null, I18n.t("已暂存云端")) : parsed;
         }
 
         @Override public boolean cancelRelayedLetter(UUID letterId, UUID senderId) throws IOException {
@@ -316,7 +316,7 @@ interface CloudClient {
             var res = sendJson("POST", "/api/v1/mail/" + letterId + "/ack", payload);
             checkSessionReplaced(res);
             if (res.statusCode() < 200 || res.statusCode() >= 300) {
-                throw new IOException("投递签收失败（HTTP " + res.statusCode() + "）");
+                throw new IOException(I18n.t("投递签收失败（HTTP ") + res.statusCode() + "）");
             }
         }
 
@@ -324,7 +324,7 @@ interface CloudClient {
             var res = sendJson("GET", "/api/v1/sync?account=" + selfId + "&appVersion=" + activeAppVersion, null);
             checkSessionReplaced(res);
             if (res.statusCode() < 200 || res.statusCode() >= 300) {
-                throw new IOException("云端同步失败（HTTP " + res.statusCode() + "）");
+                throw new IOException(I18n.t("云端同步失败（HTTP ") + res.statusCode() + "）");
             }
             SyncPayload payload = json.fromJson(res.body(), SyncPayload.class);
             return payload == null ? SyncPayload.empty() : payload;
@@ -332,7 +332,7 @@ interface CloudClient {
 
         @Override public byte[] downloadUpdate(UpdateNotice notice) throws IOException {
             if (notice == null || notice.downloadUrl() == null || notice.downloadUrl().isBlank()) {
-                throw new IOException("缺少更新包下载地址");
+                throw new IOException(I18n.t("缺少更新包下载地址"));
             }
             try {
                 URI uri = notice.downloadUrl().startsWith("http://") || notice.downloadUrl().startsWith("https://")
@@ -341,14 +341,14 @@ interface CloudClient {
                 var req = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(30)).GET().build();
                 var res = http.send(req, HttpResponse.BodyHandlers.ofByteArray());
                 if (res.statusCode() < 200 || res.statusCode() >= 300) {
-                    throw new IOException("下载更新包失败（HTTP " + res.statusCode() + "）");
+                    throw new IOException(I18n.t("下载更新包失败（HTTP ") + res.statusCode() + "）");
                 }
                 return res.body();
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
-                throw new IOException("下载被中断", interrupted);
+                throw new IOException(I18n.t("下载被中断"), interrupted);
             } catch (IllegalArgumentException invalid) {
-                throw new IOException("更新包地址无效", invalid);
+                throw new IOException(I18n.t("更新包地址无效"), invalid);
             }
         }
     }

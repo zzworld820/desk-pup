@@ -6,7 +6,7 @@ import java.util.concurrent.TimeUnit;
 class OwnerActivity {
     static final long IDLE_MS=TimeUnit.MINUTES.toMillis(7);
     volatile long lastPress=System.nanoTime();
-    volatile String coverage="初始化中";
+    volatile String coverage=I18n.t("初始化中");
     boolean busy,idle;
     int recent;
     OwnerActivity(){
@@ -19,8 +19,8 @@ class OwnerActivity {
                     public void nativeMousePressed(NativeMouseEvent e){if(e.getButton()>=1 && e.getButton()<=3)press();}
                 });
                 GlobalScreen.registerNativeHook();
-                coverage="wayland".equalsIgnoreCase(System.getenv("XDG_SESSION_TYPE"))?"XWayland 窗口":"系统输入";
-            }catch(Exception|LinkageError e){coverage="宠物窗口";}
+                coverage="wayland".equalsIgnoreCase(System.getenv("XDG_SESSION_TYPE"))?I18n.t("XWayland 窗口"):I18n.t("系统输入");
+            }catch(Exception|LinkageError e){coverage=I18n.t("宠物窗口");}
         },"input-monitor");thread.setDaemon(true);thread.start();
     }
     void press(){lastPress=System.nanoTime();}

@@ -110,7 +110,7 @@ final class DesktopRace {
                 } else {
                     if (driftCharge >= 0.35) {
                         boostUntil = now + 0.68;
-                        callouts.add(new Callout("漂移小喷！", x, y - z - 55, now, new Color(214, 128, 36)));
+                        callouts.add(new Callout(I18n.t("漂移小喷！"), x, y - z - 55, now, new Color(214, 128, 36)));
                         SoundEffects.play(SoundEffects.Clip.POP);
                     }
                     driftCharge = 0;
@@ -127,7 +127,7 @@ final class DesktopRace {
             } else {
                 if (driftCharge >= 0.35 && !isStunned) {
                     boostUntil = now + 0.68;
-                    callouts.add(new Callout("漂移小喷！", x, y - z - 55, now, new Color(214, 128, 36)));
+                    callouts.add(new Callout(I18n.t("漂移小喷！"), x, y - z - 55, now, new Color(214, 128, 36)));
                 }
                 driftCharge = 0;
             }
@@ -183,7 +183,7 @@ final class DesktopRace {
                 vy = 0;
                 y = track.work().y + 10;
                 if (Math.abs(vx) < 220) vx = look * 280;
-                callouts.add(new Callout("抓住滑索！按 空格 或 S 跳下", x, y + 25, now, Cabin.MOSS));
+                callouts.add(new Callout(I18n.t("抓住滑索！按 空格 或 S 跳下"), x, y + 25, now, Cabin.MOSS));
                 SoundEffects.play(SoundEffects.Clip.CLAP);
                 return;
             }
@@ -232,7 +232,7 @@ final class DesktopRace {
                 z = 48;
                 vz = -180;
                 vy = 230;
-                callouts.add(new Callout("空中跳下！", x, y + 24, now, Cabin.INK));
+                callouts.add(new Callout(I18n.t("空中跳下！"), x, y + 24, now, Cabin.INK));
                 SoundEffects.play(SoundEffects.Clip.POP);
             }
         }
@@ -263,7 +263,7 @@ final class DesktopRace {
                     activePlatform = plat;
                     z = targetZ;
                     vz = 0;
-                    String prefix = plat.dock() ? "冲上 " : "跳上 " + plat.tier() + "层·";
+                    String prefix = plat.dock() ? I18n.t("冲上 ") : I18n.t("跳上 ") + plat.tier() + I18n.t("层·");
                     callouts.add(new Callout(prefix + plat.label() + "！", x, y - z - 45, now, Cabin.MOSS));
                     SoundEffects.play(SoundEffects.Clip.CLAP);
                     return;
@@ -282,7 +282,7 @@ final class DesktopRace {
                     if (lastBumped != plat || now - lastBumpAt > 1.2) {
                         lastBumped = plat;
                         lastBumpAt = now;
-                        callouts.add(new Callout("按空格跳上 " + plat.tier() + "层·" + plat.label() + "！",
+                        callouts.add(new Callout(I18n.t("按空格跳上 ") + plat.tier() + I18n.t("层·") + plat.label() + "！",
                                 x, y - z - 48, now, new Color(172, 92, 42)));
                     }
                     return;
@@ -305,7 +305,7 @@ final class DesktopRace {
                     if (now - prevGraze > 1.2) {
                         rockGrazeAt.put(rock, now);
                         driftCharge += 0.22;
-                        callouts.add(new Callout("极限绕桩！", x, y - 46, now, new Color(214, 128, 36)));
+                        callouts.add(new Callout(I18n.t("极限绕桩！"), x, y - 46, now, new Color(214, 128, 36)));
                     }
                 }
 
@@ -318,7 +318,7 @@ final class DesktopRace {
                     boostUntil = now + 0.45;
                     rockHitAt.put(rock, now);
                     if (clearedThisJump.add(rock)) clearedCount++;
-                    callouts.add(new Callout("踩顶借力跳！", x, y - z - 48, now, Cabin.MOSS));
+                    callouts.add(new Callout(I18n.t("踩顶借力跳！"), x, y - z - 48, now, Cabin.MOSS));
                     SoundEffects.play(SoundEffects.Clip.POP);
                     for (int i = 0; i < 6; i++) {
                         double a = i * Math.PI / 3;
@@ -331,7 +331,7 @@ final class DesktopRace {
                 if (z > 32) {
                     if (clearedThisJump.add(rock)) {
                         clearedCount++;
-                        callouts.add(new Callout("飞跃 " + rock.label() + "！", x, y - z - 48, now, Cabin.MOSS));
+                        callouts.add(new Callout(I18n.t("飞跃 ") + rock.label() + "！", x, y - z - 48, now, Cabin.MOSS));
                         SoundEffects.play(SoundEffects.Clip.POP);
                     }
                     continue;
@@ -348,7 +348,7 @@ final class DesktopRace {
                 if (spd > 150) {
                     stunUntil = now + 0.65;
                     shakeUntil = now + 0.22;
-                    callouts.add(new Callout((rock.folder() ? "撞散文件夹「" : "撞到「") + rock.label() + "」！",
+                    callouts.add(new Callout((rock.folder() ? I18n.t("撞散文件夹「") : I18n.t("撞到「")) + rock.label() + "」！",
                             x, y - 55, now, new Color(196, 52, 38)));
                     SoundEffects.play(SoundEffects.Clip.BONK);
                     Color[] confetti = {new Color(252, 248, 236), new Color(235, 168, 52), new Color(120, 168, 132)};
@@ -378,7 +378,7 @@ final class DesktopRace {
                 stunUntil = now + 0.75;
                 shakeUntil = now + 0.24;
                 driftCharge = 0;
-                callouts.add(new Callout("DUANG！撞屏幕边晕啦！", x, y - z - 55, now, new Color(196, 52, 38)));
+                callouts.add(new Callout(I18n.t("DUANG！撞屏幕边晕啦！"), x, y - z - 55, now, new Color(196, 52, 38)));
                 SoundEffects.play(SoundEffects.Clip.BONK);
             }
         }
@@ -416,7 +416,7 @@ final class DesktopRace {
         int topY = DesktopShell.MAC ? track.work().y : scr.y;
         this.overlayBounds = new Rectangle(scr.x, topY, scr.width, scr.y + scr.height - topY);
 
-        overlay = new JFrame("桌面飙车") {
+        overlay = new JFrame(I18n.t("桌面飙车")) {
             @Override public void paint(Graphics graphics) {
                 if (directPaint && getRootPane().getWidth() > 0) {
                     // Window.paint clears the native surface before painting its children;
@@ -512,7 +512,7 @@ final class DesktopRace {
         if (pet.upgrading) return;
         GraphicsConfiguration gc = pet.frame.getGraphicsConfiguration();
         var dock = pet.roaming.dock;
-        pet.say("正在布置桌面赛道…");
+        pet.say(I18n.t("正在布置桌面赛道…"));
         new SwingWorker<DesktopTrack.Snapshot, Void>() {
             @Override protected DesktopTrack.Snapshot doInBackground() {
                 return DesktopTrack.scan(gc, dock);
@@ -523,7 +523,7 @@ final class DesktopRace {
                     if (!track.screen().getSize().equals(gc.getBounds().getSize())) return;
                     new DesktopRace(pet, track).show();
                 } catch (Exception failure) {
-                    pet.say("桌面赛道暂时打不开。");
+                    pet.say(I18n.t("桌面赛道暂时打不开。"));
                 }
             }
         }.execute();
@@ -548,7 +548,7 @@ final class DesktopRace {
         pet.frame.setLocation(landed);
         pet.look = engine.look;
         pet.frame.setVisible(true);
-        pet.act(Action.PANT, "呼…跑得好爽！", 4);
+        pet.act(Action.PANT, I18n.t("呼…跑得好爽！"), 4);
     }
 
     private void tick() {
@@ -642,7 +642,7 @@ final class DesktopRace {
         g.drawRoundRect(b.x, b.y, b.width, b.height, 10, 10);
         // Step-edge bevel + tier label badge
         g.setStroke(new BasicStroke(1f));
-        String badge = plat.dock() ? "⚡ " + plat.label() : plat.tier() + "层 · " + plat.label();
+        String badge = plat.dock() ? "⚡ " + plat.label() : plat.tier() + I18n.t("层 · ") + plat.label();
         g.setFont(Cabin.font(Font.BOLD, 11.5f));
         int bw = g.getFontMetrics().stringWidth(badge) + 14;
         g.setColor(new Color(248, 238, 214, 230));
@@ -678,7 +678,7 @@ final class DesktopRace {
             g.fillRoundRect(x + 6, y - 5, 20, 7, 4, 4);
         }
         g.setFont(Cabin.font(Font.BOLD, 11f));
-        String tag = (rock.folder() ? "文件夹·" : "") + rock.label();
+        String tag = (rock.folder() ? I18n.t("文件夹·") : "") + rock.label();
         int lw = g.getFontMetrics().stringWidth(tag) + 10;
         int lx = x + (b.width - lw) / 2, ly = y + b.height + 2;
         g.setColor(new Color(248, 238, 214, 225));
@@ -738,19 +738,19 @@ final class DesktopRace {
         g.drawRoundRect(hx, hy, hudW, hudH, 16, 16);
 
         int kmh = (int) Math.round(engine.speed() / 7.2);
-        String zone = engine.hangingMenu ? "菜单栏滑索"
+        String zone = engine.hangingMenu ? I18n.t("菜单栏滑索")
                 : engine.activePlatform != null
                 ? (engine.activePlatform.dock() ? engine.activePlatform.label()
-                        : engine.activePlatform.tier() + "层·" + engine.activePlatform.label())
-                : "桌面赛道";
+                        : engine.activePlatform.tier() + I18n.t("层·") + engine.activePlatform.label())
+                : I18n.t("桌面赛道");
         g.setColor(now < engine.boostUntil ? new Color(196, 86, 34) : Cabin.INK);
         g.setFont(Cabin.font(Font.BOLD, 13.5f));
-        g.drawString(kmh + " km/h  ·  " + zone + "  ·  飞跃 " + engine.clearedCount, hx + 14, hy + 19);
+        g.drawString(kmh + " km/h  ·  " + zone + I18n.t("  ·  飞跃 ") + engine.clearedCount, hx + 14, hy + 19);
 
         g.setColor(engine.hangingMenu ? new Color(172, 68, 36) : Cabin.MUTED);
         g.setFont(Cabin.font(Font.PLAIN, 11f));
-        g.drawString(engine.hangingMenu ? "滑索中：A / D 左右滑行 · 按 空格 或 S 跳回桌面！"
-                : "WASD/方向键 驾驶 · Shift 漂移 · 空格 跳跃 · R 复位", hx + 14, hy + 36);
+        g.drawString(engine.hangingMenu ? I18n.t("滑索中：A / D 左右滑行 · 按 空格 或 S 跳回桌面！")
+                : I18n.t("WASD/方向键 驾驶 · Shift 漂移 · 空格 跳跃 · R 复位"), hx + 14, hy + 36);
 
         // Drawn exit pill inside the same single ARGB surface (no Swing child flicker)
         exitHit.setBounds(hx + hudW - 122, hy + 8, 112, 28);
@@ -758,6 +758,6 @@ final class DesktopRace {
         g.fillRoundRect(exitHit.x, exitHit.y, exitHit.width, exitHit.height, 8, 8);
         g.setColor(Color.WHITE);
         g.setFont(Cabin.font(Font.BOLD, 12f));
-        g.drawString("退出飙车 (ESC)", exitHit.x + 11, exitHit.y + 19);
+        g.drawString(I18n.t("退出飙车 (ESC)"), exitHit.x + 11, exitHit.y + 19);
     }
 }

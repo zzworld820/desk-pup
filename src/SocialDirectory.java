@@ -116,7 +116,7 @@ final class LanDirectory implements SocialDirectory {
             if(m.action.equals("request")){
                 if(c.relation.equals("declined"))return;
                 if(friend(m.id)){send(c,"accepted",false);return;}
-                if(book.size()<256 && !c.relation.equals("incoming")){change(c,"incoming",c.open);javax.swing.SwingUtilities.invokeLater(()->net.pet.say("收到好友申请，去附近小狗看看。"));}
+                if(book.size()<256 && !c.relation.equals("incoming")){change(c,"incoming",c.open);javax.swing.SwingUtilities.invokeLater(()->net.pet.say(I18n.t("收到好友申请，去附近小狗看看。")));}
                 return;
             }
             if(m.action.equals("accepted")){

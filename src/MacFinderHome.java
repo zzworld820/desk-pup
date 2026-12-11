@@ -67,17 +67,17 @@ final class MacFinderHome {
     void goHome(){
         if(active() || pet.upgrading)return;
         if(!pet.hasHome()){
-            pet.say("先给我建个家吧。");
+            pet.say(I18n.t("先给我建个家吧。"));
             return;
         }
         if(!pet.frame.getGraphicsConfiguration().getDevice()
                 .isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSLUCENT)){
-            pet.say("当前屏幕暂时显示不了小屋动作。");
+            pet.say(I18n.t("当前屏幕暂时显示不了小屋动作。"));
             return;
         }
         state=State.PREPARING;
         pet.roaming.target=null;
-        pet.act(Action.TILT,"我去开小屋的门。",3);
+        pet.act(Action.TILT,I18n.t("我去开小屋的门。"),3);
         var enter=new SwingWorker<FinderBounds,Void>(){
             @Override protected FinderBounds doInBackground()throws Exception{
                 Path artwork=installArtwork(directory);
@@ -93,14 +93,14 @@ final class MacFinderHome {
                 probe=null;
                 try{
                     measured=get();
-                    if(measured==null)throw new IOException("访达小屋没有打开");
+                    if(measured==null)throw new IOException(I18n.t("访达小屋没有打开"));
                     desktopPosition=pet.frame.getLocation();
                     Point desired=new Point(desktopPosition.x+65,desktopPosition.y);
                     doorPosition=pet.roaming.clamp(desired);
                     if(doorPosition.distance(desktopPosition)<24)
                         doorPosition=pet.roaming.clamp(new Point(desktopPosition.x-65,desktopPosition.y));
                     pet.look=Integer.compare(doorPosition.x,desktopPosition.x);
-                    pet.act(Action.WALK,measured.decorApplied()?"我先回家啦。":"访达没确认小屋背景。",3);
+                    pet.act(Action.WALK,measured.decorApplied()?I18n.t("我先回家啦。"):I18n.t("访达没确认小屋背景。"),3);
                     departure=System.nanoTime();
                     state=State.LEAVING;
                 }catch(InterruptedException interrupted){
@@ -112,7 +112,7 @@ final class MacFinderHome {
                     System.err.println("打开访达小屋："+cause);
                     state=null;
                     pet.say(cause.getMessage()!=null && cause.getMessage().contains("-1743")
-                            ?"请允许小狗操作访达。":"小屋暂时打不开，我在桌面等你。");
+                            ?I18n.t("请允许小狗操作访达。"):I18n.t("小屋暂时打不开，我在桌面等你。"));
                 }
             }
         };
@@ -131,7 +131,7 @@ final class MacFinderHome {
         if(desktopPosition!=null)pet.frame.setLocation(pet.roaming.clamp(desktopPosition));
         desktopPosition=null;
         pet.touched=System.currentTimeMillis();
-        pet.act(Action.STRETCH,"我出来啦。",3);
+        pet.act(Action.STRETCH,I18n.t("我出来啦。"),3);
         pet.frame.setVisible(true);
         pet.frame.repaint();
     }
@@ -274,10 +274,10 @@ final class MacFinderHome {
             }
         };
         painter.setLayout(null);
-        JButton exit=new JButton("出来");
+        JButton exit=new JButton(I18n.t("出来"));
         exit.setFont(new Font(Font.DIALOG,Font.PLAIN,12));
         exit.setFocusable(false);
-        exit.setToolTipText("叫小狗出来");
+        exit.setToolTipText(I18n.t("叫小狗出来"));
         exit.addActionListener(event->comeOut());
         exit.setBounds(17,91,70,24);
         painter.add(exit);
@@ -287,7 +287,7 @@ final class MacFinderHome {
 
     private static void copyResource(String resource,Path destination)throws IOException{
         try(var in=MacFinderHome.class.getResourceAsStream(resource)){
-            if(in==null)throw new IOException("找不到小屋素材 "+resource);
+            if(in==null)throw new IOException(I18n.t("找不到小屋素材 ")+resource);
             byte[] bytes=in.readAllBytes();
             if(!Files.isRegularFile(destination) || Files.size(destination)!=bytes.length ||
                     !java.util.Arrays.equals(bytes,Files.readAllBytes(destination)))
@@ -298,7 +298,7 @@ final class MacFinderHome {
     static Path installArtwork(Path directory)throws IOException{
         Path decorations=Files.createDirectories(directory.toAbsolutePath().getParent().resolve("home-artwork"));
         if(!Files.isDirectory(decorations,java.nio.file.LinkOption.NOFOLLOW_LINKS))
-            throw new IOException("小屋背景目录无效");
+            throw new IOException(I18n.t("小屋背景目录无效"));
         Path artwork=decorations.resolve("finder-home.jpg");
         copyResource("/finder-home.jpg",artwork);
         return artwork;
@@ -322,10 +322,10 @@ final class MacFinderHome {
         try{
             try(var source=MacFinderHome.class.getResourceAsStream("/finder-home.applescript");
                 var stdin=process.getOutputStream()){
-                if(source==null)throw new IOException("找不到小屋的访达脚本");
+                if(source==null)throw new IOException(I18n.t("找不到小屋的访达脚本"));
                 source.transferTo(stdin);
             }
-            if(!process.waitFor(timeout,TimeUnit.SECONDS))throw new IOException("等待访达响应超时");
+            if(!process.waitFor(timeout,TimeUnit.SECONDS))throw new IOException(I18n.t("等待访达响应超时"));
             String result=new String(process.getInputStream().readNBytes(2048),StandardCharsets.UTF_8).strip();
             if(process.exitValue()!=0)throw new IOException(result);
             return FinderBounds.parse(result);
@@ -350,7 +350,7 @@ final class MacFinderHome {
                     default -> throw new IllegalArgumentException();
                 };
                 return new FinderBounds(new Rectangle(left,top,right-left,bottom-top),sidebar,decorApplied);
-            }catch(IllegalArgumentException invalid){throw new IOException("访达返回了无效的小屋边界",invalid);}
+            }catch(IllegalArgumentException invalid){throw new IOException(I18n.t("访达返回了无效的小屋边界"),invalid);}
         }
     }
 

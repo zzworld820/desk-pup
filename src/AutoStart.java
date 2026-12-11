@@ -57,8 +57,8 @@ final class AutoStart {
     private static List<String> launchCommand() throws IOException {
         Path jar;
         try{jar=PetUpdates.launcher().toAbsolutePath();}
-        catch(Exception failure){throw new IOException("找不到应用安装位置",failure);}
-        if(!Files.isRegularFile(jar))throw new IOException("请从打包后的应用打开");
+        catch(Exception failure){throw new IOException(I18n.t("找不到应用安装位置"),failure);}
+        if(!Files.isRegularFile(jar))throw new IOException(I18n.t("请从打包后的应用打开"));
         Path parent=jar.getParent();
         if(windows()){
             Path launcher=parent.resolve("DeskPup.exe");
@@ -68,7 +68,7 @@ final class AutoStart {
             if(Files.isExecutable(launcher))return List.of(launcher.toString());
         }
         Path java=Path.of(System.getProperty("java.home"),"bin",windows()?"javaw.exe":"java");
-        if(!Files.isRegularFile(java))throw new IOException("找不到 Java 启动程序");
+        if(!Files.isRegularFile(java))throw new IOException(I18n.t("找不到 Java 启动程序"));
         return List.of(java.toString(),"-jar",jar.toString());
     }
 
@@ -130,7 +130,7 @@ final class AutoStart {
         static void enable(List<String> arguments) throws IOException {
             String command=arguments.stream().map(arg->"\""+arg+"\"")
                     .collect(java.util.stream.Collectors.joining(" "));
-            if(command.length()>260)throw new IOException("启动命令太长");
+            if(command.length()>260)throw new IOException(I18n.t("启动命令太长"));
             int length=(command.length()+1)*Native.WCHAR_SIZE;
             try(var data=new Memory(length)){
                 data.setWideString(0,command);
@@ -144,7 +144,7 @@ final class AutoStart {
         }
 
         private static void check(int result) throws IOException {
-            if(result!=0)throw new IOException("Windows 登录项错误码 "+result);
+            if(result!=0)throw new IOException(I18n.t("Windows 登录项错误码 ")+result);
         }
     }
 }

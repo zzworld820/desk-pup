@@ -1,0 +1,1092 @@
+值班	On Duty
+站稳	Standing Steady
+被抱起来	Picked Up
+翻肚皮	Belly Up
+散步	Strolling
+跑步	Running
+打盹	Napping
+晒太阳	Sunbathing
+伸懒腰	Stretching
+歪头	Head Tilt
+围观	Watching
+探头	Peeking
+蹦跶	Bouncing
+游泳	Swimming
+健身	Working Out
+调试	Debugging
+迎客	Greeting
+蹭手	Nuzzling Hand
+讨饭	Begging for Food
+翻找	Rummaging
+哆嗦	Shivering
+出汗	Sweating
+盯着球	Eyeing the Ball
+追球	Chasing the Ball
+捡球	Fetching the Ball
+用爪按球	Pawing the Ball
+跳起来接球	Leaping Catch
+用鼻子推球	Nosing the Ball
+捡到球蹦跶	Happy Ball Hop
+叼球回来	Bringing Ball Back
+放球摇尾巴	Drop & Wag
+追帽子	Chasing Hat
+追围巾	Chasing Scarf
+捡帽子	Fetching Hat
+捡围巾	Fetching Scarf
+戴帽子	Putting On Hat
+系围巾	Wrapping Scarf
+抬腿做记号	Marking Territory
+左爪击掌	Left Paw High-Five
+右爪击掌	Right Paw High-Five
+双爪击掌	Double High-Five
+吹泡泡	Blowing Bubbles
+扑泡泡	Popping Bubbles
+盯落叶	Watching Leaves
+扑落叶	Pouncing Leaves
+看雪花	Watching Snow
+接雪花	Catching Snow
+翻过栏杆	Vaulting Rail
+松爪跳下	Dropping Down
+吊单杠	Bar Hang
+翻找回收站	Rummaging Trash
+嗅嗅图标	Sniffing Icon
+扶着图标	Leaning on Icon
+靠着图标打盹	Napping by Icon
+闻闻食物	Sniffing Food
+摇尾巴等饭	Wagging for Food
+蹦跶迎饭	Hopping for Food
+摇头拒餐	Refusing Food
+干饭	Chowing Down
+啃串	Munching Skewers
+拉面	Slurping Noodles
+卷饼	Eating Wrap
+拌菜	Eating Salad
+舔点心	Licking Treat
+未知动作：	Unknown action: 
+领养它	Adopt
+语言	Language
+给它起个名字	Give it a name
+名字最多 24 个字符	Name can be up to 24 characters
+找不到应用安装位置	Cannot locate app installation directory
+请从打包后的应用打开	Please launch from the packaged application
+找不到 Java 启动程序	Cannot find Java launcher
+启动命令太长	Launch command is too long
+Windows 登录项错误码 	Windows startup entry error code 
+哎，我的	Hey, my 
+自己戴好啦！	Put it on all by myself!
+帽子	hat
+围巾	scarf
+取消	Cancel
+确定	OK
+确认	Confirm
+选择	Select
+知道了	Got it
+图片 · PNG	Image · PNG
+文件 · 	File · 
+读取本机历史失败	Failed to read local history
+暂时无法读取剪贴板	Unable to read clipboard right now
+已跳过超过 1 MB 字符的文本	Skipped text exceeding 1 MB
+已跳过尺寸过大的图片	Skipped oversized image
+已跳过超过 8 MB 的图片	Skipped image exceeding 8 MB
+本次历史未能保存到磁盘	Failed to save this history entry to disk
+清理磁盘历史失败	Failed to clear disk history
+已复制，可以粘贴	Copied! Ready to paste
+未能写入系统剪贴板	Failed to write to system clipboard
+剪贴板历史	Clipboard History
+暂无复制记录	No clipboard history yet
+尚未开启记录	Recording is off
+全部历史与设置…	All History & Settings…
+历史与设置…	History & Settings…
+记录剪贴板	Record Clipboard
+仅内存记录中	Memory-only recording
+正在记录	Recording
+已暂停	Paused
+仅内存保存（退出清空）	Memory-only (cleared on exit)
+已切换为仅内存保存，退出后清空	Switched to memory-only; clears on exit
+正在记录到本机	Recording locally
+最多保留	Keep up to
+条	items
+图片 PNG	Image PNG
+图片	Image
+文件	File
+文本	Text
+PNG 截图 / 图片	PNG Screenshot / Image
+选择左侧条目即可预览完整内容，双击可直接复制。	Select an item on the left to preview; double-click to copy.
+复制选中项	Copy Selected
+清空历史	Clear History
+正在载入图片…	Loading image…
+图片解码失败	Failed to decode image
+搜索历史	Search history
+确定清空本机保存的所有剪贴板历史吗？	Clear all locally saved clipboard history?
+开启后记录文本、图片和文件路径	Records text, images, and file paths when enabled
+远方伙伴	Distant Friend
+请先填写反馈服务器地址	Please enter the feedback server URL first
+服务器地址格式无效：	Invalid server URL format: 
+小狗	Pup
+体验吐槽	Feedback
+提交失败（HTTP 	Submission failed (HTTP 
+收到你的吐槽啦，管理员已经放进小本本！	Feedback received! The admin has noted it down!
+发送被中断	Sending was interrupted
+未配置云端服务器地址	Cloud server URL is not configured
+请求被中断	Request was interrupted
+该账号已在另一台设备接管云端联机，本机云端已自动暂停	This account took over cloud sync on another device; local cloud sync paused
+心跳上报失败（HTTP 	Heartbeat failed (HTTP 
+查询云端账号失败（HTTP 	Cloud account lookup failed (HTTP 
+获取云端目录失败（HTTP 	Failed to fetch cloud directory (HTTP 
+好友操作失败（HTTP 	Friend action failed (HTTP 
+已暂存云端	Staged in cloud
+投递签收失败（HTTP 	Delivery receipt failed (HTTP 
+云端同步失败（HTTP 	Cloud sync failed (HTTP 
+缺少更新包下载地址	Missing update package download URL
+下载更新包失败（HTTP 	Update download failed (HTTP 
+下载被中断	Download was interrupted
+更新包地址无效	Invalid update package URL
+已关闭	Off
+连接中	Connecting
+已连接	Connected
+连接失败	Connection Failed
+离线	Offline
+仅局域网	LAN Only
+仅云端	Cloud Only
+局域网 + 云端	LAN + Cloud
+云端联机默认关闭，仅使用本机与局域网	Cloud sync is off by default (local & LAN only)
+正在重新接管云端联机…	Reclaiming cloud connection…
+云端联机已关闭，仅使用本机与局域网	Cloud sync disabled; using local & LAN only
+请先填写云端服务器地址	Please enter the cloud server URL first
+正在连接云端服务器…	Connecting to cloud server…
+请先在「云端联机设置」中开启云端联机	Please enable Cloud Sync in Cloud Sync Settings first
+不能添加自己的账号 ID	You cannot add your own Account ID
+云端未找到该账号 ID，请确认对方已开启云端联机	Account ID not found in cloud; make sure they have Cloud Sync enabled
+云端未开启	Cloud sync is off
+邮件加密组件不可用	Mail encryption module unavailable
+未获取到收件人公钥	Recipient public key not available
+等待加密回执	Awaiting encrypted receipt
+已连接云端服务器	Connected to cloud server
+收到云端好友申请，去附近小狗看看。	New cloud friend request! Check Nearby Pups.
+服务器推送了新版本 	The server pushed a new version 
+，要不要升级由你决定~	— it's up to you whether to update~
+已在另一台设备接管云端联机，本机已自动暂停（单机不受影响）	Cloud sync taken over on another device; paused here (offline mode unaffected)
+我在另一台电脑上线啦，这边先切回单机模式～	I'm online on another computer, switching to solo mode here~
+云端暂不可达：	Cloud temporarily unreachable: 
+收到一封云端新邮件！	You got a new cloud letter!
+没有可安装的云端更新	No cloud update available to install
+更新包签名校验失败	Update package signature verification failed
+无法读取更新包：	Unable to read update package: 
+更新包类型无效	Invalid update package type
+该更新包版本不高于当前版本	This update is not newer than the current version
+开启云端联机（默认关闭，开启后支持跨网加好友与离线寄信）	Enable Cloud Sync (off by default; enables cross-network friends & offline mail)
+接收服务器主动推送的新版本提醒（是否升级完全由你决定）	Receive update alerts from server (upgrading is always your choice)
+保存并应用	Save & Apply
+重新接管云端联机	Reclaim Cloud Session
+同意并升级	Accept & Update
+暂不升级	Not Now
+默认仅使用本机与局域网；开启云端后可随时关闭。	Uses local & LAN by default; you can disable cloud anytime.
+云端联机与推送设置	Cloud Sync & Update Settings
+关闭	Close
+云端联机 · 中央服务器设置	Cloud Sync · Central Server Settings
+当前状态	Current Status
+隐私保护：信件全程端到端加密（服务器不可读正文），对方签收后服务器自动删除密文。	Privacy: Letters are end-to-end encrypted (unreadable by server) and auto-deleted upon delivery.
+中央服务器地址（支持 HTTP / HTTPS，留空时仅走局域网）	Central Server URL (HTTP / HTTPS; leave blank for LAN only)
+例如 https://pup.yourdomain.com 或 http://192.168.3.10:8080	e.g. https://pup.yourdomain.com or http://192.168.3.10:8080
+测试连接	Test Connection
+需要服务器地址	Server URL Required
+开启云端联机前，请先填写中央服务器地址。	Please enter the central server URL before enabling Cloud Sync.
+已开启云端联机并保存配置。	Cloud Sync enabled and settings saved.
+已关闭云端联机，恢复仅本地/局域网模式。	Cloud Sync disabled; back to local/LAN-only mode.
+立即同步	Sync Now
+请先勾选开启云端联机并保存。	Please check Enable Cloud Sync and save first.
+正在向云端同步名片、离线邮件与版本推送…	Syncing profile, offline mail, and updates with cloud…
+已向服务器发起接管请求，正在恢复本机云端联机…	Reclaim request sent; restoring local cloud session…
+已忽略本次版本推送，稍后可随时手动升级。	Update notification dismissed; you can update manually later.
+请先输入服务器地址再测试连接。	Please enter a server URL before testing.
+正在探测 	Probing 
+连接成功！服务器健康检查通过。	Connected! Server health check passed.
+连接失败，请确认地址与中央服务已启动。	Connection failed. Check the URL and ensure the server is running.
+正在下载并校验签名更新包 	Downloading and verifying signed update 
+签名校验通过，正在准备升级…	Signature verified; preparing to update…
+更新失败：	Update failed: 
+收到服务器推送的新版本：	New version pushed by server: 
+（内部版本 	 (Build 
+包含最新优化与修复，点击下方按钮即可校验签名并升级。	Includes the latest improvements and fixes. Click below to verify and update.
+服务器版本推送（当前版本 	Server Update Push (Current: 
+暂无待安装的新版本推送；有新版本时服务器会主动提醒，是否升级由你决定。	No pending updates. The server will notify you when one arrives; updating is your choice.
+云端联机未开启；开启后可自动接收服务器推送的新版本提醒。	Cloud Sync is off. Enable it to receive automatic update notifications.
+别打头！地中海要彻底反光了！	Not the head! My bald spot's gonna blind everyone!
+眼镜歪了！下午还要见客户呢！	My glasses are crooked! I have a client meeting!
+再打真傻了，需求你说了算！	Hit me again and I'll lose it—you call the shots on specs!
+哎哟！我再也不说『很快的』了！	Ow! I'll never say "it's a quick change" again!
+刚喝的冰美式要喷出来了！	My iced Americano is about to come back up!
+别戳肚子！这季度奖金翻倍！	Don't poke the belly! Double bonus this quarter!
+唔…年终奖这就批！真的批！	Ugh… approving the year-end bonus right now! Promise!
+求放过，周末双休写进合同！	Mercy! I'll put full weekends in your contract!
+别踢膝盖！我给你跪下行不行！	Not the knees! I'll get down and beg!
+明天全员居家办公！别踢了！	Everyone works from home tomorrow! Stop kicking!
+皮鞋刚擦的！脚下留情啊！	I just polished these shoes! Have mercy!
+哥/姐我错了！以后我给你端咖啡！	I was wrong! I'll bring you coffee from now on!
+群里@你的消息我全部撤回！	I'm recalling every @mention I sent you!
+求饶了！『再改一版』四个字我删了！	Uncle! I'm deleting "one more revision" forever!
+你当老板行了吧，我真画不动饼了！	You be the boss, I'm out of empty promises!
+管管你的狗！它撕我需求书！	Control your dog! It's shredding my spec doc!
+救命啊！这狗专挑我西裤咬！	Help! This dog is going straight for my slacks!
+哎呀！狗爪子挠花我皮鞋了！	Yikes! Those claws scratched my dress shoes!
+小王，下班前再改一版？	Hey, one more revision before you leave?
+加班张总	Overtime Boss
+别晃！头晕要吐了！	Stop shaking me! I'm getting dizzy!
+甩飞！	Fling!
+汪！我来帮你撕需求！	Woof! Let me shred that spec for you!
+汪呜！咬住裤脚不松口！	Grrr! Not letting go of these pants!
+看我的无影狗爪！	Taste my rapid paw flurry!
+嘿嘿，皮鞋归我做记号啦！	Hehe, these shoes are mine to mark!
+哼，刚才是让着你的，再改一版！	Hmph, I went easy on you. One more revision!
+嘶啦！	RIP!
+刷刷刷！	SWISH!
+滴答~	Drip~
+暴打老板 · 解压剧场	Whack the Boss · Stress Relief
+小狗上！	Sic 'em, Pup!
+重置形象	Reset Look
+改名字	Rename
+给老板起个称呼	Name the Boss
+称呼（最多 16 个字）	Name (up to 16 chars)
+点头部、肚子、腿脚不同部位反应不同，也可按住左右甩扯	Click head, belly, or legs for different reactions, or drag to fling!
+嚣张值 	Smugness 
+连击 x	Combo x
+已揍 	Whacked 
+ 下	 time(s)
+不用改了	No Revisions
+再改一版	One More Rev
+大木槌	Mallet
+咚！	BONK!
+大巴掌	Slap
+啪！	SMACK!
+需求书	Spec Doc
+飞毛腿	Dropkick
+砰！	POW!
+什锦火锅	Assorted Hotpot
+热腾腾的一锅，开吃啦！	Steaming hot pot—dig in!
+大杂烩	Hearty Stew
+这一锅有好多料！	Packed with tasty goodies!
+家常杂粮饭	Homestyle Grain Bowl
+尝尝这份家常饭。	Enjoy this cozy homemade meal.
+互动	Interact
+摸头	Pet Head
+玩球	Play Ball
+丢帽子	Toss Hat
+丢围巾	Toss Scarf
+击掌	High-Five
+躲猫猫	Peek-a-Boo
+躲栏杆	Rail Hide
+沿栏跳跃	Rail Hop
+吊菜单栏	Menu Bar Hang
+追落叶	Chase Leaves
+参与当前玩法（点破、找到或捉住）	Join Current Game (Pop, Find, or Catch)
+打开写信小窗	Open Letter Window
+日常	Daily
+细分动作	Detailed Actions
+进食动画	Eating Animations
+头	Head
+身体	Body
+爪子	Paws
+尾巴	Tail
+左	Left
+右	Right
+上	Up
+下	Down
+左上	Up-Left
+右上	Up-Right
+左下	Down-Left
+右下	Down-Right
+拖	Drag
+调试页面缺失	Debug page is missing
+请通过本机调试地址访问	Please access via the local debug URL
+调试接口不存在	Debug endpoint does not exist
+动作只能由本机调试页触发	Actions can only be triggered from the local debug page
+没有这个动作	Action not found
+已触发	Triggered
+当前不能触发这个动作	Cannot trigger this action right now
+桌面应用暂未响应	Desktop app is not responding
+漂移小喷！	Drift Boost!
+抓住滑索！按 空格 或 S 跳下	On the zipline! Press Space or S to drop
+空中跳下！	Mid-air drop!
+冲上 	Charged onto 
+跳上 	Jumped onto 
+层·	L·
+按空格跳上 	Press Space to jump onto 
+极限绕桩！	Close Slalom!
+踩顶借力跳！	Roof Bounce!
+飞跃 	Cleared 
+撞散文件夹「	Scattered folder "
+撞到「	Bumped into "
+DUANG！撞屏幕边晕啦！	BONK! Hit the screen edge and got dizzy!
+桌面飙车	Desktop Racer
+正在布置桌面赛道…	Setting up desktop track…
+桌面赛道暂时打不开。	Unable to open desktop track right now.
+呼…跑得好爽！	Phew… what a rush!
+层 · 	L · 
+文件夹·	Folder·
+菜单栏滑索	Menu Bar Zipline
+桌面赛道	Desktop Track
+  ·  飞跃 	  ·  Jumps 
+滑索中：A / D 左右滑行 · 按 空格 或 S 跳回桌面！	Ziplining: A / D slide · Space or S to drop!
+WASD/方向键 驾驶 · Shift 漂移 · 空格 跳跃 · R 复位	WASD/Arrows Drive · Shift Drift · Space Jump · R Reset
+退出飙车 (ESC)	Exit Race (ESC)
+Dock 加速带	Dock Boost Pad
+任务栏加速带	Taskbar Boost Pad
+窗口	Window
+Bug 报错	Bug Report
+功能许愿	Feature Request
+其他建议	Other Suggestion
+仅上传宠物名、版本与系统信息及下方吐槽内容，绝不附带信件或本地文件。	Only pet name, app version, OS info, and your note below are sent—never letters or local files.
+发送吐槽给管理员	Send Feedback to Admin
+吐槽与问题反馈	Feedback & Bug Report
+<html>遇到卡顿、Bug，或者想给小狗加什么新玩法？尽管在这里吐槽，管理员后台会第一时间看见！</html>	<html>Spotted a bug, lag, or got a fun idea for your pup? Drop it here and the admin will see it right away!</html>
+例如 http://192.168.3.130:42735 或 https://pup.yourdomain.com	e.g. http://192.168.3.130:42735 or https://pup.yourdomain.com
+反馈服务器地址（自动读取云端设置）	Feedback Server URL (auto-filled from Cloud settings)
+反馈分类	Category
+想吐槽什么？（支持多行描述复现步骤或想法）	What's on your mind? (Multi-line steps or ideas welcome)
+联系方式或称呼（选填，方便开发者回复你）	Contact or nickname (optional, so devs can reply)
+设置 · 吐槽与问题反馈	Settings · Feedback & Bug Report
+请先填写反馈服务器地址（与云端服务器地址相同）。	Please enter the feedback server URL first (same as Cloud server URL).
+写点吐槽内容再发送吧～	Write a little something before sending~
+内容超过 	Message exceeds 
+ 字上限，请稍微精简一下。	 character limit. Please shorten it a bit.
+正在把吐槽投递给管理员…	Delivering your feedback to the admin…
+吐槽已投递给管理员啦，谢谢你的反馈～	Feedback delivered to the admin! Thanks so much~
+投递失败：	Delivery failed: 
+喂食会把文件或整个文件夹移到回收站	Feeding moves files or entire folders to Trash
+上一锅还在准备呢。	Still cooking the last pot!
+请以复制方式拖入，让我逐个处理。	Please drag in copy mode so I can handle them one by one.
+请拖入普通文件或文件夹。	Please drop regular files or folders.
+请以复制方式拖入，原包要留着。	Please drag in copy mode to keep the original package.
+没能移入回收站，这顿没吃成。	Couldn't move to Trash—missed this meal.
+首次喂食	First Feeding
+喂食会将所选普通文件或整个文件夹移入系统回收站。继续喂食？	Feeding moves the dropped files or folders to the system Trash. Continue?
+我来煮一锅大杂烩！	Let me whip up a hearty stew!
+ 更新包请单独拖入。	 Please drop update packages separately.
+没有项目移入回收站。	No items were moved to Trash.
+ 有 	 Failed: 
+ 项未移入回收站。	 item(s) not moved to Trash.
+这锅大杂烩没处理完。	Couldn't finish cooking this stew.
+这是安装包，退出后再打开它吧。	That's an installer—quit first and open it directly.
+更新目录暂时用不了。	Update folder is currently unavailable.
+上一份更新还在处理呢。	Still processing the previous update.
+让我看看这是什么新本领。	Let me see what new trick this is!
+更新包必须是普通文件	Update package must be a regular file
+换好新衣服啦！	Got my new outfit on!
+新本领收到！右键确认后我再重启。	New trick received! Right-click to confirm and restart.
+刚才没检查完，请再拖一次。	Didn't finish checking—please drop it again.
+验包失败，请检查更新包和存档目录。	Verification failed. Check the package and save directory.
+这份更新版本更旧，原包留着。	This update is older than current; keeping original file.
+这份更新已暂存，右键确认后再重启。	Update staged! Right-click to confirm and restart.
+这份衣服还没穿上，原包留着。	Couldn't put this outfit on; keeping original file.
+这是程序自己的更新包，留着备用。	That's an app update package—keeping it safe.
+更新包刚才有变动，请再拖一次。	The update package changed—please drop it again.
+无法生成小屋图标	Failed to generate cabin icon
+邮件回执校验失败	Mail receipt verification failed
+有一封新邮件！	You've got a new letter!
+来信校验失败	Incoming letter verification failed
+收发件人密钥已变更	Sender/recipient key has changed
+邮件数据长度无效	Invalid mail data length
+信件过长	Letter is too long
+草稿保存在本机	Draft saved locally
+点右侧选择好友或附近小狗即可寄信；只写名字时，信留在本机。	Pick a friend or nearby pup on the right to send; typing a name alone saves locally.
+封好信件	Seal Letter
+收好	Save
+给朋友写信	Write a Letter
+yyyy 年 M 月 d 日	MMM d, yyyy
+木屋写字台	Cabin Writing Desk
+给朋友的一封信	A Letter to a Friend
+收信人	To
+点击右侧按钮选择好友或附近小狗寄信，也可以只写名字并存于本机	Click the button on the right to pick a friend/nearby pup, or type a name to save locally
+选择好友或附近小狗	Pick a friend or nearby pup
+信纸正文	Letter Body
+落款  	From  
+正在保存草稿…	Saving draft…
+暂无签名	No bio yet
+找不到附近的宠物，可以稍后再试。	No nearby pets found—try again later.
+正在找附近伙伴，稍后重试。	Searching for nearby pals—try again soon.
+附近的宠物	Nearby Pets
+请选择收信宠物	Choose a recipient pet
+将寄给：	Sending to: 
+封好并寄出	Seal & Send
+可寄给其他宠物，正文最多 	Sendable to other pets, up to 
+ 字	 chars
+草稿读取失败	Failed to load draft
+草稿已保存到本机	Draft saved locally
+草稿保存失败，请检查存档目录	Failed to save draft; check save directory
+信箱暂不可用	Mailbox temporarily unavailable
+封信保存失败，请检查存档目录。	Failed to seal letter; check save directory.
+信已封好，存于本机	Letter sealed and saved locally
+已放入发件箱，等待投递回执	Placed in Outbox, awaiting delivery receipt
+盖了爪印，这封信收好啦。	Paw-stamped and safely stored!
+盖好爪印啦，我等它来收信。	Paw-stamped! Waiting for them to pick it up.
+给 	To 
+先给我建个家吧。	Build me a little home first!
+当前屏幕暂时显示不了小屋动作。	Can't display cabin animation on this screen right now.
+我去开小屋的门。	Going to open the cabin door!
+访达小屋没有打开	Finder cabin window is not open
+我先回家啦。	Heading home for a bit!
+访达没确认小屋背景。	Finder didn't confirm the cabin background.
+请允许小狗操作访达。	Please allow Desk Pup to control Finder.
+小屋暂时打不开，我在桌面等你。	Cabin won't open right now—I'll wait on the desktop.
+我出来啦。	I'm back out!
+出来	Come Out
+叫小狗出来	Call Pup Out
+找不到小屋素材 	Missing cabin asset 
+小屋背景目录无效	Invalid cabin background directory
+找不到小屋的访达脚本	Missing Finder script for cabin
+等待访达响应超时	Timed out waiting for Finder
+访达返回了无效的小屋边界	Finder returned invalid cabin bounds
+邮件密钥格式无效	Invalid mail key format
+给这只小狗写信	Write to This Pup
+删除未发信	Delete Unsent
+邮件目录	Mail Folder
+发件箱	Outbox
+收件箱	Inbox
+本地信件	Local Letters
+信件内容	Letter Content
+删除未发出的信	Delete Unsent Letter
+确定删除这封尚未送达的信件吗？删除后将不再继续投递。	Delete this undelivered letter? It will no longer be delivered.
+已删除未发出的信件。	Unsent letter deleted.
+删除失败：	Delete failed: 
+木屋信箱	Cabin Mailbox
+这个目录还没有信件。	No letters in this folder yet.
+\n收信人  	\nTo  
+\n落款  	\nFrom  
+ · 通道：	 · Route: 
+云端暂存 · 对方上线签收后服务器会自动删除密文	Staged in cloud · Auto-deleted from server once received
+未寄出 · 邮件服务暂不可用	Unsent · Mail service unavailable
+未寄出 · 将按时间戳优先局域网、再走云端轮询投递	Unsent · Will try LAN first, then cloud delivery
+未寄出 · 本地暂存，等待对方局域网在线后自动投递（可删除）	Unsent · Queued locally for LAN delivery when online (deletable)
+信件 ID 冲突	Letter ID conflict
+收信人或正文格式无效	Invalid recipient or message format
+收到的信件无效	Received invalid letter
+待发送	Pending
+云端暂存	Cloud Staged
+已送达	Delivered
+已收到	Received
+本地保存，未寄出	Saved Locally
+解除屏蔽	Unblock
+写信	Write
+接受申请	Accept
+已申请	Requested
+加好友	Add Friend
+局域网名片暂时不可用	LAN profile card temporarily unavailable
+附近小狗	Nearby Pups
+我的好友	My Friends
+好友申请	Requests
+已屏蔽	Blocked
+编辑签名	Edit Bio
+我的签名（最多 80 字）	My Bio (up to 80 chars)
+对好友隐身	Appear Offline
+接收陌生来信	Allow Stranger Mail
+换班/预览	Switch / Preview
+查找	Search
+按名字或完整 ID 筛选	Filter by name or full ID
+ · 已单独开放	 · Visible to them
+暂无个性签名	No bio yet
+信箱	Mailbox
+复制账号 ID	Copy Account ID
+已复制你的账号 ID 到剪贴板	Account ID copied to clipboard
+取消单独开放	Hide from Them
+让它看见我	Show to Them
+忽略申请	Ignore
+屏蔽	Block
+IP 敲门	IP Knock
+公司内网屏蔽组播时，输入同事的 IPv4 地址直接敲门：	If multicast is blocked on your network, enter a coworker's IPv4 to knock directly:
+已向 	Knock sent to 
+ 发出敲门请求	 (awaiting reply)
+地址无效	Invalid address
+本机 IP 不可用	Local IP unavailable
+复制本机 IP (	Copy Local IP (
+已复制本机 IP：	Copied local IP: 
+（发给同事用「IP 敲门」连接）	 (share with coworkers to connect via IP Knock)
+云端加好友	Add via Cloud
+未开启云端联机	Cloud Sync Is Off
+云端加好友需要先开启云端联机（默认关闭）。现在打开云端联机设置吗？	Adding friends via Cloud requires Cloud Sync (off by default). Open Cloud Sync Settings now?
+输入对方的完整账号 ID，通过中央服务器发送好友申请：	Enter their full Account ID to send a friend request via Cloud:
+已通过云端向「	Sent cloud friend request to "
+」发送好友申请	"
+云端加好友失败：	Cloud friend request failed: 
+账号 ID 格式无效，请输入完整 UUID	Invalid Account ID format. Please enter a full UUID.
+云端联机…	Cloud Sync…
+本机连接状态	Local Connection Status
+本次启动尚未发现	None discovered yet this session
+未检测到可用局域网 IPv4	No usable LAN IPv4 detected
+本机局域网 IP：	Local LAN IP: 
+\n发现服务：	\nDiscovery: 
+\n公开串门：	\nOpen Visits: 
+开启	On
+\n最近发现伙伴：	\nLast Seen Pal: 
+\n附近小狗：	\nNearby Pups: 
+\n待投递信件：	\nPending Mail: 
+不可用	Unavailable
+\n\n提示：部分公司 Wi-Fi 会屏蔽组播发现，此时可复制本机 IP 发给同事，对方点「IP 敲门」即可直连。	\n\nTip: Some office Wi-Fi networks block multicast. Copy your local IP for coworkers to connect directly via IP Knock.
+（当前值班）	 (On Duty)
+账号 	Account 
+账号 ID：	Account ID: 
+  签名：	  Bio: 
+云端：	Cloud: 
+好友申请 (	Friend Requests (
+暂未搜到附近小狗；若公司内网屏蔽组播，可用「IP 敲门」直连	No nearby pups found yet; use IP Knock if your network blocks multicast
+找到 	Found 
+ 位伙伴	 pal(s)
+林间通讯录	Woodland Directory
+初始化中	Initializing
+XWayland 窗口	XWayland Window
+系统输入	System Input
+宠物窗口	Pet Window
+找不到小狗的家	Cannot find pup's home
+无法查找桌面目录	Cannot locate Desktop directory
+系统没能设置桌面快捷方式	System failed to create desktop shortcut
+的家	's Home
+桌面上已经有太多同名项目	Too many items with the same name on Desktop
+访达没能设置桌面替身	Finder failed to create desktop alias
+访达返回了未知的替身状态	Finder returned an unknown alias status
+系统设置图标超时	Timed out setting icon
+正在%s	Currently %s
+圣诞季	Christmas Season
+陪伴第 %d 天	Day %d together
+%s 已累计陪伴 %s	%s has been with you for %s
+打开小狗的家	Open Pup's Home
+给小狗建个家	Build Pup a Home
+回家	Go Home
+我的宠物 (%d/%d) · 换班与预览	My Pets (%d/%d) · Switch & Preview
+升级到版本 %d	Update to Version %d
+云端推送新版本 %s · 查看…	Cloud Update %s · View…
+娱乐	Fun & Games
+桌面飙车 · 漂移越野	Desktop Racer · Drift & Jump
+电子木鱼 · 赛博积德	Cyber Wooden Fish · Karma Tap
+串门与信件	Visits & Mail
+关闭局域网串门	Disable LAN Visits
+开启局域网串门	Enable LAN Visits
+云端联机设置（%s）…	Cloud Sync Settings (%s)…
+设置	Settings
+语言（%s）	Language (%s)
+已切换到 %s。	Switched to %s.
+工位作息提醒…	Desk Break Reminders…
+关闭轻音效	Mute Sound Effects
+开启轻音效	Enable Sound Effects
+关闭定位与天气	Disable Location & Weather
+开启定位与天气（IP 估算城市）	Enable Location & Weather (IP-based)
+导出小狗迁移包	Export Pup Backup
+修复小狗家的桌面快捷方式	Repair Pup's Home Desktop Shortcut
+吐槽与问题反馈…	Feedback & Bug Report…
+当前版本  %s	Version  %s
+下班退出	Clock Out & Quit
+登录后自动启动	Launch at Login
+暂时无法读取系统登录项	Unable to read system login items
+下次登录我会自己来。	I'll show up on my own next login!
+好，下次你来开门。	Okay, open the door for me next time!
+暂时没能更改自动启动。	Couldn't update Launch at Login setting.
+饱食度	Hunger
+拖文件或文件夹给小狗，它就会吃饱。投喂的东西会进回收站。	Drop files or folders on your pup to feed it. Fed items go to Trash.
+心情	Mood
+摸摸头、陪小狗互动，它的心情会变好。	Pet its head and play together to boost its mood.
+精力	Energy
+迁移包超过 64 MB	Backup package exceeds 64 MB
+文件太大	File is too large
+迁移包目录无效	Invalid backup directory
+迁移包过大	Backup package is too large
+缺少身份文件	Missing identity file
+目标已有宠物资料	Destination already has pet data
+目标目录无效	Invalid destination directory
+小狗迁移包.pupbackup	desk-pup-backup.pupbackup
+接回小狗	Restore Pup
+导出迁移包	Export Backup
+输入导出时设置的迁移密码	Enter the password set during export
+设置迁移密码（至少 8 位），请单独保管	Set a backup password (at least 8 chars) and keep it safe
+迁移密码至少 8 位	Password must be at least 8 characters
+已恢复小狗。	Pup restored!
+已导出，请单独保管迁移密码。	Exported! Keep your backup password safe.
+迁移失败	Migration Failed
+迁移密码至少 8 位。	Password must be at least 8 characters.
+迁移失败，请检查密码、文件及目标位置。	Migration failed. Check password, file, and destination.
+正在连接局域网	Connecting to LAN
+局域网已就绪	LAN Ready
+等待可用的局域网	Waiting for LAN
+没有可用的 IPv4 组播网络	No IPv4 multicast network available
+局域网另一设备	Another LAN Device
+检测到同 ID 分身（	Duplicate ID detected (
+），已暂停本机局域网串门	); local LAN visits paused
+局域网里发现另一只同 ID 的我！已暂停本机串门，单机不受影响～	Spotted another me with the same ID on LAN! Paused local visits—solo mode works fine~
+隔壁工位的	From the next desk, 
+来啦！	 is here!
+新本领到啦，右键可以升级。	New trick ready! Right-click to update.
+ 分钟	 min
+ 小时	 hr
+ 小时 	 hr 
+ 分	 min
+同一时间由 1 只宠物在桌面值班，点击「换它来值班」可触发换班动画。	One pet is on desktop duty at a time. Click "Put on Duty" to switch with an animation.
+我的宠物小窝 · 换班值守	My Pet Den · Shift Roster
+宠物小窝 · 换班值守	Pet Den · Shift Roster
+我的账号	My Account
+账号 ID 与个性签名独立于宠物，换班或领养新伙伴不会影响好友关系和信件。	Your Account ID and bio are independent of pets—switching or adopting won't affect friends or mail.
+编辑账号签名	Edit Account Bio
+账号个性签名（最多 80 字，附近宠物可见）	Account bio (up to 80 chars, visible to nearby pets)
+账号签名已更新，已通知附近伙伴。	Account bio updated and shared with nearby pals.
+已复制账号 ID：	Copied Account ID: 
+已领养 	Adopted 
+ 只	 pet(s)
+暂未设置签名	No bio set
+    ·    签名：	    ·    Bio: 
+完整账号 ID：	Full Account ID: 
+当前值班中	On Duty
+小窝休息中	Resting in Den
+宠物独立 ID：	Pet ID: 
+伙伴	Pal
+陪伴第 	Day 
+ 天（始于 	 together (since 
+累计陪伴：	Total time: 
+饱食 	Fullness 
+  ·  心情 	  ·  Mood 
+  ·  精力 	  ·  Energy 
+正在陪你	With You Now
+换它来值班	Put on Duty
+已触发换班动画，现在由「	Shift change started! "
+」值班陪你！	" is now on duty with you!
+换班失败	Shift Change Failed
+无法保存宠物切换状态，请检查存档目录权限。	Failed to save pet switch state. Check save folder permissions.
+改名	Rename
+给宠物改名	Rename Pet
+输入新名字（1～24 个字符）	Enter new name (1–24 characters)
+名字无效	Invalid Name
+宠物名字需要 1 到 24 个字符。	Pet name must be 1 to 24 characters.
+已将宠物改名为「	Renamed pet to "
+空位小窝	Empty Bed
+<html><center>最多可养 	<html><center>Up to 
+ 只伙伴<br>还剩 	 pals<br>
+ 个空位<br>每只独立记录名字与陪伴时长</center></html>	 slot(s) left<br>Each tracks its own name & time</center></html>
++ 领养新伙伴	+ Adopt New Pal
+小窝已满	Den Is Full
+目前最多可以养 	You can adopt up to 
+ 只宠物，已经全部领养满啦。	 pets, and your den is full!
+领养新伙伴	Adopt New Pal
+欢迎新伙伴「	Welcome "
+」加入！已换班上岗陪你。	"! Now clocking in to keep you company.
+领养失败	Adoption Failed
+无法保存新宠物，请检查存档目录权限。	Failed to save new pet. Check save folder permissions.
+暂不领养	Not Now
+更新头不完整	Incomplete update header
+更新类型无效	Invalid update type
+更新头无效	Invalid update header
+版本无效	Invalid version
+更新大小无效	Invalid update size
+签名无效	Invalid signature
+应用入口无效	Invalid app entry point
+形象包为空	Appearance pack is empty
+形象属性无效	Invalid appearance attributes
+击掌！	High five!
+呼，还吹得挺圆。	Phew, nice round bubble!
+噗！	Pop!
+被你找到啦！	You found me!
+找到一口吃的！	Found a tasty bite!
+我自己出来啦。	I came out on my own!
+飘远啦。	It floated away!
+接到了！	Caught it!
+你帮我接住啦！	You caught it for me!
+捉到落叶啦！	Caught a falling leaf!
+暂时读不到系统回收站。	Can't read the system Trash right now.
+请先显示 Dock 废纸篓，再试一次。	Please make the Dock Trash visible and try again.
+请先显示桌面回收站，再试一次。	Please show the Recycle Bin on Desktop and try again.
+废纸篓	Trash
+回收站	Recycle Bin
+里有 	 has 
+ 项。	 item(s).
+空空的。	 is empty.
+哎呀，自己先扑破了。	Oops, I popped it myself!
+刚刚上班	Just Clocked In
+开发版	Dev
+暂无	None
+观察中	Observing
+忙碌	Busy
+空闲	Idle
+平常	Normal
+领养流浪宠物	Adopt a Stray Pet
+从迁移包接回小狗	Restore Pup from Backup
+请重启小狗	Please restart Desk Pup
+请等当前喂食或升级完成后再换班或领养。	Please wait until feeding or updating finishes before switching or adopting.
+ 只宠物。	 pets.
+找不到目标宠物档案	Target pet profile not found
+ 上班打卡！接下来换我陪你~	 clocking in! I'll keep you company now~
+暂时打不开邮件目录。	Unable to open mail folder right now.
+系统没有提供打开文件夹的操作	System does not support opening folders
+暂时打不开小屋，试试桌面快捷方式。	Can't open the cabin right now—try the desktop shortcut.
+我有家啦，门牌就在桌面！	I have a home now—the sign is on your desktop!
+桌面门牌已建好，先用普通图标。	Desktop shortcut created (using default icon for now).
+家建好啦，在状态里打开吧。	Home is ready! Open it from the status menu.
+桌面写入失败，请检查权限。	Failed to write to Desktop—check permissions.
+家在，桌面门牌暂时没建好。	Home is ready, though the desktop shortcut couldn't be created.
+暂时没能建好小屋。	Couldn't build the cabin right now.
+再揉一下！	One more head rub!
+这件新衣暂时穿不了。	Can't wear this new outfit right now.
+我去学个新本领，一会儿见！	Going to learn a new trick—see you in a bit!
+升级稍后再试，我先陪你。	Let's try updating later—I'll stay with you for now.
+这儿有点挤，找块空地再扔吧。	A bit cramped here—let's toss it in an open spot!
+晴	Sunny
+咦，多了个「	Ooh, a new "
+」搬走啦？	" moved away?
+桌面空空的，好宽敞。	Nice clean desktop—so spacious!
+看看「	Checking out "
+」，真好奇。	"—so curious!
+想和你一起去墙外走走。	Wanna go explore beyond the screen edge with you.
+墙那边会有什么呢？	Wonder what's on the other side of the wall?
+本地性格	Local Personality
+ 根据当前状态决定下一步。只返回 JSON 对象，pose 从值班、伸懒腰、打盹、歪头、蹦跶、讨饭中选一个，speech 是十五字内的第一人称中文心里话。	 decides the next action from current status. Return ONLY a JSON object with pose chosen from 值班, 伸懒腰, 打盹, 歪头, 蹦跶, 讨饭, and speech as a short first-person thought in English (under 15 words).
+模型已回应	Model responded
+模型请求失败，使用本地台词	Model request failed; using local lines
+新伙伴	New Pal
+我先回小窝歇会，换	Heading back to the den to rest—
+来值班！	 is taking over!
+换班中	Switching
+上岗值班	Clocking In
+收到好友申请，去附近小狗看看。	New friend request! Check Nearby Pups.
+雨	Rainy
+雷雨	Thunderstorm
+雪	Snowy
+雾	Foggy
+多云	Cloudy
+下班提醒已关闭	Clock-out reminder is off
+距下班 	Clock-out in 
+ 分钟！	 min!
+已到下班时间，辛苦啦！	It's clock-out time! Great work today!
+下班时间 	Clock-out at 
+还有 	Only 
+ 分钟下班！准备收拾东西啦！	 min until clock-out! Time to wrap up!
+下班时间到！今天辛苦了，快溜吧！	Time's up! Great job today—go enjoy your evening!
+坐了 	You've been sitting for 
+ 分钟啦，喝口水伸个懒腰吧！	 min—grab some water and stretch!
+工位作息提醒	Desk Break Reminders
+开启下班倒计时	Enable clock-out countdown
+久坐喝水 / 伸懒腰提醒	Hydration & stretch reminder every
+分钟	min
+保存	Save
+时间格式不对	Invalid Time Format
+请使用 24 小时制格式，例如 18:00 或 17:30。	Please use 24-hour format, e.g. 18:00 or 17:30.
+作息提醒记好啦：	Reminders saved: 
+功德 +1	Karma +1
+需求不改	No Scope Creep
+准点下班 +1	On-Time Exit +1
+心平气和	Inner Peace
+咖啡续命 +1	Coffee Buff +1
+甲方满意 +1	Client Happy +1
+电子木鱼	Cyber Wooden Fish
+自动敲（挂机积德）	Auto-Tap (AFK Karma)
+点击木鱼或按空格键敲击	Click the wooden fish or press Space to tap
+累计功德：	Total Karma: 
+花卷	Huajuan
+围巾三花猫	Scarf Calico Cat
+戴着砖红小围巾的三花猫，表面矜持其实超爱贴贴，喜欢巡视桌面、追球扑泡泡，累了就蜷在角落打呼噜。	A calico cat in a brick-red scarf. Acts aloof but secretly adores cuddles—loves patrolling the desk, chasing balls, popping bubbles, and purring in a cozy corner.
+这一角归本喵巡视啦。	This corner is under my paw-trol, meow.
+呼噜呼噜，今天的工位挺暖和。	Purr… the desk feels extra cozy today.
+做完这点就歇会儿吧，喵。	Take a breather after this task, meow.
+我先替你伸个大懒腰。	Let me do a big stretch for you first.
+胡须动了一下，说明该喝水了。	My whiskers twitched—that means hydration time!
+发会儿呆也挺好，我陪你。	Zoning out is fine too—I'll keep you company.
+桌面巡逻完毕，一切安全。	Desktop patrol complete. All clear!
+围巾整理好了，继续上班。	Scarf's all neat—back to work!
+你要忙，我就在旁边揣手趴着。	Go ahead and work, I'll just loaf right here.
+这边没事，你慢慢来。	All quiet over here—take your time.
+尾巴尖翘起来啦。	Tail tip's perked right up!
+累了吗？摸我两下充充电吧。	Tired? Pet me twice to recharge.
+小鱼干算加班费吧！	Dried fish counts as overtime pay, right?
+这碗本喵来验收。	I'll personally inspect this bowl, meow.
+早呀，今天也一起营业，喵！	Morning! Ready for today's shift, meow!
+早班踩奶打卡！	Clocking in with morning biscuits!
+水杯装满了没？	Did you fill your water cup?
+早呀，先伸个猫猫懒腰。	Morning! Big kitty stretch first.
+我来占领工位，你慢慢醒。	I'll guard the desk while you wake up.
+午饭时间到，开饭喵。	Lunchtime! Dig in, meow.
+午饭要好好吃呀。	Make sure you eat a good lunch!
+放下鼠标，陪我晒会儿太阳。	Drop the mouse and sunbathe with me.
+我先找个暖和地方打盹。	Finding a warm spot for a quick nap.
+下午也在这儿陪你，喵。	Right here with you this afternoon, meow.
+下午困了就伸个懒腰。	Feeling sleepy? Have a good stretch!
+忙了一上午，喝口水歇歇吧。	Busy morning—take a sip and rest.
+下午班，肉垫就位。	Afternoon shift—toe beans ready!
+晚上好，差不多该收工啦。	Evening! Almost time to wrap up.
+今天辛苦啦，呼噜呼噜。	You worked hard today—purr, purr.
+我想蜷在角落眯一会儿。	Gonna curl up in the corner for a snooze.
+忙完这点，就一起下班吧。	Let's clock out together after this!
+熬夜对猫和人都不好呀。	Staying up late isn't good for cats or humans.
+这么晚了，我还醒着陪你呢。	So late, and I'm still up keeping you company.
+我揣手眯一会儿，忙完叫我。	I'll loaf and doze a bit—wake me when you're done.
+眼睛累了就看看窗外吧，喵。	Give your eyes a break and look outside, meow.
+叫我呀？勉强过来看看。	Called me? Guess I'll stroll over.
+你来啦，喵！	You're here, meow!
+我在这儿呢。	Right here!
+听见你回来，耳朵立刻竖起来了。	Heard you come back—ears perked right up!
+有空陪我玩会儿吗？	Got a moment to play with me?
+忙累了吗？	Getting tired from work?
+我在旁边揣手陪着你。	Loafing right next to you.
+要不要先歇一小会儿？	How about a short break?
+你慢慢忙，本喵不催你。	Take your time, I won't rush you.
+你一来我就忍不住打呼噜。	Can't help purring the second you're here.
+我给你留着最好的位置呢。	Saved the best spot just for you.
+今天累不累呀，喵？	Long day today, meow?
+你回来啦，过来贴贴？	You're back! Come here for cuddles?
+见到你就想蹭蹭你的手。	Seeing you makes me wanna nuzzle your hand.
+呼噜呼噜，下巴也可以挠。	Purr… chin scratches are welcome too.
+耳朵后面很舒服，别停。	Behind the ears feels amazing—don't stop!
+勉强让你多摸两下，喵。	I'll allow two more pets, meow.
+把圆脑袋借你揉揉。	Lending you my round head for scritches.
+尾巴尖翘得高高的。	Tail tip's standing tall!
+熟悉的手，续摸五分钟不许跑。	Familiar hand—five more minutes, no escaping!
+哼，我等你摸我好久啦。	Hmph, I've been waiting forever for pets!
+你怎么这么会挠这里？	How are you so good at scratching right there?
+今天要多蹭几下。	Need extra nuzzles today.
+呼噜声开到最大啦！	Purr motor at max volume!
+收到！轻巧跳一下。	Roger! One nimble hop!
+看本喵的身手！	Watch these kitty moves!
+伸伸爪子，马上回来。	Stretching my paws—be right back!
+猫猫热身完毕！	Kitty warm-up complete!
+闻出来啦，喵！	I smell it, meow!
+上回吃过这味儿！	I've had this flavor before!
+本喵认得这个香气。	I know that delicious aroma!
+这口挺熟悉！	This tastes familiar!
+就等这口好吃的！	Been waiting for this treat!
+开饭，耳朵都竖起来了！	Dinner time—ears all perked up!
+这道本喵超爱！	This is my absolute favorite!
+这就开动，喵呜！	Digging in, meow!
+够啦，这份直接进回收站吧。	I'm full—send this straight to Trash!
+肚皮圆滚滚啦，收起来吧。	Belly's round and full—put it away!
+吃饱啦，这份放回收站。	Stuffed! This one goes to Trash.
+先歇会儿，这份进回收站啦。	Taking a break—this goes to Trash.
+去废纸篓翻翻……有小点心！	Rummaging the Trash… ooh, a snack!
+我去废纸篓寻个宝。	Going treasure-hunting in the Trash!
+翻到一口零食，喵嘿嘿。	Found a sneaky treat, meow-hehe!
+饭点到了吗，喵？	Is it mealtime yet, meow?
+肚子在咕噜咕噜叫。	My tummy's rumbling…
+今天有什么好吃的？	What's on the menu today?
+猫猫的饭碗空啦。	The kitty bowl is empty!
+申请蜷成一团休息。	Requesting permission to curl up and nap.
+我先眯一小会儿，呼噜。	Gonna catch a catnap—purr.
+跑够了，肉垫想歇歇。	Enough running—toe beans need rest.
+午休提前开始，喵。	Starting my afternoon nap early, meow.
+冷得把爪子都揣进围巾里了。	So chilly, tucking my paws into my scarf!
+耳朵有点凉凉的。	My ears feel a bit chilly.
+把大尾巴卷过来盖着。	Wrapping my fluffy tail around me.
+想找个暖烘烘的角落。	Looking for a toasty warm corner.
+好热，想摊成一张猫饼。	So hot—melting into a cat pancake.
+肉垫也想贴着凉凉的桌面。	Pressing my toe beans on the cool desk.
+今天得多喝点水呀，喵。	Drink extra water today, meow!
+热得不想动弹啦。	Too hot to move a paw…
+听，外面在下雨，喵。	Listen, it's raining outside, meow.
+雨点敲在窗玻璃上好好听。	Raindrops on the window sound so soothing.
+下雨天最适合蜷着打盹。	Rainy days are made for curled-up naps.
+想看一会儿窗外的雨。	Gonna watch the rain for a bit.
+快扔过来，本喵盯紧了！	Throw it! My eyes are locked on!
+尾巴晃起来，准备扑球！	Tail wiggling—ready to pounce!
+等一下，我瞄准好了！	Hold on, I've got my aim!
+这回往哪儿扔？	Where are you tossing it this time?
+抓回来啦，再来一次？	Caught it! Again?
+球完好送回！	Ball returned in mint condition!
+瞧，本喵厉害吧。	See? Pretty impressive, huh?
+球推给你，继续扔。	Nudged it back—keep throwing!
+给你，往那边扔！	Here, toss it over there!
+用肉垫拍过去啦。	Bapped it back with my paw!
+这回轮到你，喵。	Your turn now, meow.
+你的球，接好呀！	Here's your ball—catch!
+看我凌空扑住啦！	Mid-air pounce—got it!
+没落地就接住了，喵！	Caught it before it bounced, meow!
+这一扑是不是很帅。	Pretty slick catch, right?
+嘿，稳稳落进爪里。	Heh, landed right in my paws!
+可以在右键状态里给我建个猫窝吗？	Could you build me a cat house from the right-click menu?
+想要个小屋，右键就能给我建。	I'd love a little cabin—right-click to build one!
+有个小窝的话，我就有专属地盘啦。	With a cozy den, I'd have my own territory!
+芝麻	Sesame
+大熊猫	Giant Panda
+芝麻是一只圆耳朵、短尾巴的大熊猫。喜欢沿着桌面慢慢巡逻，累了就趴一会儿。	Sesame is a giant panda with round ears and a stubby tail. Loves strolling slowly across your desktop and flopping down for naps.
+这边刚才有动静！	Something moved over here!
+我去看看那一角。	Gonna go check out that corner.
+先伸个懒腰。	Big stretch first!
+等一下，我好像听见了什么。	Wait—I think I heard something!
+叫我吗？我来啦！	Called me? Coming!
+今天探险去哪儿？	Where are we exploring today?
+等你一会儿了！	Been waiting for you!
+嘿，再挠一下耳朵！	Hey, scratch my ears one more time!
+摸完一起去巡逻？	Patrol together after pets?
+被你抓到啦！	You caught me!
+馒头	Mantou
+工位小狗	Desk Pup
+一只陪你上班的小狗。喜欢摸头、准点吃饭，也很会找空子打盹。	A loyal desk pup keeping you company at work. Loves head pats, meals on time, and sneaking in cozy naps.
+我把这一角看好了。	I've got this corner guarded!
+尾巴打卡成功。	Tail wag clocked in!
+做完这一点就歇会儿吧。	Take a breather after finishing this bit.
+我先替你伸个懒腰。	Doing a big stretch for you first!
+今天的工位还挺舒服。	The desk feels extra comfy today.
+发会儿呆也挺好。	Zoning out for a bit is nice too.
+小狗巡逻完毕。	Pup patrol complete!
+想不想一起喝口水？	Wanna grab a sip of water together?
+你要忙，我就在这儿趴会儿。	Go ahead and work—I'll lie right here.
+我也想有一张小小的工牌。	I want a tiny work badge too!
+累了吗？今天已经做了不少啦。	Tired? You've gotten a lot done today!
+干饭也算工时吧！	Eating counts as work hours, right?
+这碗我来负责。	Leave this bowl to me!
+早呀，今天也一起上班！	Morning! Let's tackle the day together!
+早班打卡！	Morning shift clocked in!
+水杯带了没？	Got your water bottle ready?
+早呀，我先伸个懒腰。	Morning! Big stretch first!
+我来守工位，你慢慢醒。	I'll guard the desk while you wake up.
+午饭时间到。	Time for lunch!
+午饭好好吃呀。	Have a yummy lunch!
+放下鼠标，陪我歇一会儿。	Let go of the mouse and rest with me.
+我先趴下，给你留个位置。	I'll lie down and save you a spot.
+下午也在这儿陪你。	Right here with you all afternoon!
+忙了一上午，喝口水吧。	Busy morning—have some water!
+下午班，爪爪就位。	Afternoon shift—paws ready!
+晚上好，该收工啦。	Good evening—time to wrap up!
+今天辛苦啦。	Great work today!
+我想找个角落趴会儿。	Gonna find a cozy corner to lie down.
+夜班也要休息呀。	Night owls need rest too!
+这么晚了呀，我还陪着你。	It's late, and I'm still here with you.
+我眯一会儿，忙完叫我。	I'll snooze a bit—call me when you're done.
+眼睛累了就看看远处吧。	Rest your eyes and look into the distance.
+找我呀？	Looking for me?
+你来啦！	You're here!
+我听见你来啦。	I heard you coming!
+有空跟我玩会儿吗？	Got a minute to play?
+我在旁边趴着陪你。	Lying right beside you!
+你慢慢忙，我等你。	Take your time—I'll wait.
+你一来我就摇尾巴。	My tail starts wagging the moment you arrive!
+我还给你留着位置呢。	I saved a spot for you!
+今天累不累呀？	How's your day going? Tired?
+你回来啦，陪我坐会儿？	You're back! Sit with me for a bit?
+见到你就想蹭一下。	Seeing you makes me wanna nuzzle you!
+嘿嘿，摸头算福利。	Hehe, head pats are the best perk!
+耳朵旁边也可以摸。	Behind the ears feels great too!
+好舒服，再一下。	So comfy—one more!
+我把脑袋借给你。	Here, you can pet my head!
+尾巴自己摇起来啦。	My tail's wagging on its own!
+熟悉的手，续摸五分钟。	My favorite hand—five more minutes please!
+嘿，我等你摸我好久啦。	Hey, I've been waiting for pets!
+你怎么知道我喜欢这里？	How'd you know that's my favorite spot?
+今天要多摸一下。	Extra pats today, please!
+我把头放你手里啦。	Resting my head right in your hand!
+收到！活动一下。	Got it! Time to move around!
+嘿，我跳起来啦。	Hey, look at that hop!
+伸伸腿，马上回来。	Stretching my legs—be right back!
+爪爪热好身了！	Paws are all warmed up!
+闻出来啦！	I smell it!
+上回吃过！	I've had this before!
+我认得这味儿。	I know that smell!
+这口熟悉！	Tastes familiar!
+就等这一口！	Been waiting for this bite!
+开饭，尾巴加班！	Mealtime—tail working overtime!
+这道我爱吃！	I love this dish!
+这就开动！	Digging right in!
+肚子装不下啦，收起来吧。	Tummy's full—save it for later!
+我吃饱啦，这份放回收站。	I'm stuffed—this one goes to Trash!
+去废纸篓翻翻……有点心！	Checking the Trash… ooh, snacks!
+我去废纸篓找口吃的。	Going to sniff around the Trash for a bite!
+翻到一口点心，嘿嘿。	Found a little treat, hehe!
+饭点到了吗？	Is it dinner time yet?
+肚子在咕咕叫。	My tummy's growling…
+小狗的碗空啦。	The pup bowl is empty!
+申请闭眼休息。	Requesting a quick power nap!
+我先眯一小会儿。	Gonna close my eyes for a bit.
+跑够了，爪爪想歇歇。	Ran enough—paws need a break!
+午休提前开始。	Starting my lunch nap early!
+冷得爪爪都缩起来啦。	So cold my paws are tucked in!
+耳朵有点凉。	My ears are a bit chilly.
+把尾巴卷过来暖暖。	Curling my tail around to stay warm.
+我想找个暖角落。	Looking for a warm corner.
+好热，想吹风扇。	So hot—need a fan!
+爪爪也想乘凉。	Paws wanna cool off too!
+嘿，今天得多喝点水。	Hey, drink plenty of water today!
+热得舌头都收不回去啦。	So hot my tongue won't stay in!
+听，外面在下雨。	Listen, it's raining outside.
+雨点敲得像小鼓。	Raindrops tapping like tiny drums.
+这样的天适合趴一会儿。	Perfect weather for lounging.
+来，扔给我！	Come on, throw it!
+我盯紧球啦。	Eyes locked on the ball!
+等一下，我准备好了！	Hold on—I'm ready!
+捡回来啦！再来一次？	Fetched it! Go again?
+球完好归还！	Ball safely returned!
+瞧，我叼回来了。	Look, I brought it back!
+球放这儿，你来扔。	Dropped it here—your turn to throw!
+我推过去啦。	Nudged it over to you!
+这回轮到你。	Your turn now!
+看我接住啦！	Look, I caught it!
+没落地就接住了！	Caught it before it bounced!
+这一跳有点帅。	Pretty cool jump, right?
+嘿，正好落我嘴里。	Heh, landed right in my mouth!
+可以在右键状态里给我建个家吗？	Could you build me a home from the right-click menu?
+有个小窝的话，我就有门牌啦。	With a cozy cabin, I'd get my own nameplate!
+白米饭	Steamed Rice
+米香刚刚好。	Just the right rice aroma!
+卷边薄饼	Curled Crepe
+这张饼还能翻页！	You can even flip this crepe like a page!
+指针串烧	Pointer Skewers
+一根签子一块肉！	One skewer, one bite—no null pointers!
+千层焗面	Layered Lasagna
+每一层都有馅！	Packed with filling in every layer!
+夹心口袋饼	Header Pita
+头文件包住馅啦！	Stuffed neatly inside the header!
+网页三明治	Web Sandwich
+标签把菜夹好了！	All tucked between crisp tags!
+彩虹沙拉	Rainbow Salad
+这盘配色我喜欢！	Love the color palette on this dish!
+跳跳糖	Pop Rocks
+啪嗒，在舌尖跳舞！	Crackling and dancing on my tongue!
+方块布丁	Cube Pudding
+切得整整齐齐！	Sliced so neat and tidy!
+螺旋意面	Fusilli Pasta
+卷起来一大口！	Twirled into one big bite!
+铁板肉串	Sizzling Skewers
+外脆里嫩！	Crispy outside, juicy inside!
+双拼饭团	Combo Onigiri
+两口一起开动！	Two flavors in one go!
+拿铁奶冻	Latte Panna Cotta
+奶泡沾鼻尖啦！	Got milk foam on my nose!
+奶酪焗饭	Baked Cheese Rice
+奶酪拉丝啦！	Look at that cheese pull!
+快炒面	Stir-Fry Noodles
+一锅就出餐！	Served hot straight from the wok!
+什锦炒饭	Assorted Fried Rice
+每口一个新花样！	A new surprise in every bite!
+拼盘沙拉	Platter Salad
+配料都摆齐了！	All the toppings lined up neatly!
+格子华夫饼	Grid Waffle
+格格都有料！	Every single cell is loaded!
+算盘珠面	Abacus Noodles
+数一颗吃一颗！	Counting every bite!
+书页蛋卷	Page Egg Roll
+一页页卷起来！	Rolled up page by page!
+压层豆糕	Pressed Bean Cake
+压得真瓷实！	Packed nice and dense!
+翻页小披萨	Flip-Slide Pizza
+下一片是什么味？	What flavor is the next slice?
+透明果冻	Clear Jelly
+对着光看，晶晶亮！	Hold it to the light—so sparkly!
+鲜果沙拉	Fresh Fruit Salad
+这一口颜色真鲜！	Such vibrant colors in every bite!
+线条拉面	Vector Noodles
+一笔拉到底！	One smooth stroke all the way!
+图层蛋糕	Layer Cake
+奶油下面还有一层！	There's another layer under the cream!
+跳豆糖	Jumping Bean Candy
+小豆子动起来了！	The little beans are bouncing!
+胶片宽面	Filmstrip Noodles
+一口嗦完一镜到底！	One continuous slurp—single take!
+时间线烤串	Timeline Skewers
+这个剪辑点正好一口！	Cut right on the bite!
+节拍爆米花	Beat Popcorn
+嚼起来有节奏！	Crunches right on the beat!
+音符曲奇	Note Cookies
+这块是高音！	This cookie hits the high notes!
+蓝图方糕	Blueprint Square Cake
+四条边都量齐啦！	All four edges measured to spec!
+精铣方块肉	Milled Meat Cubes
+切面真平整！	Such clean-cut edges!
+模型饭团	Model Onigiri
+捏出来好立体！	Shaped in crisp 3D!
+电路煎饼	Circuit Pancake
+沿着铜线咬一圈！	Nibbling right along the copper trace!
+压缩包子	Zipped Baozi
+小小一只好多馅！	Tiny bun, tons of filling!
+升级布丁	Upgrade Pudding
+这份已经学会啦，现在尝一口！	Already learned this one—time for a taste!
+芝麻碎饭	Sesame Crumb Rice
+一粒一条记录！	One grain per record!
+字模曲奇	Glyph Cookies
+这块饼有笔画！	This cookie has crisp strokes!

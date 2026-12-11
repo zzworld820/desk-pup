@@ -38,6 +38,7 @@ public final class RelayServer implements AutoCloseable {
     private final byte[] siteHtml;
     private final byte[] adminHtml;
     private final byte[] appIconPng;
+    private final byte[] cabinWindowJpg;
     private final HttpServer http;
     private final ExecutorService workers;
     private final ScheduledExecutorService janitor;
@@ -57,6 +58,8 @@ public final class RelayServer implements AutoCloseable {
                 "<h1>Desk Pup Relay Admin</h1>".getBytes(StandardCharsets.UTF_8));
         this.appIconPng = loadResource("/desk-pup-icon.png",
                 List.of("../assets/desk-pup-icon.png", "assets/desk-pup-icon.png"), new byte[0]);
+        this.cabinWindowJpg = loadResource("/cabin-window.jpg",
+                List.of("../assets/cabin-window.jpg", "assets/cabin-window.jpg"), new byte[0]);
 
         this.http = HttpServer.create(new InetSocketAddress(config.bindHost, config.port), 128);
         this.workers = Executors.newVirtualThreadPerTaskExecutor();
@@ -144,6 +147,11 @@ public final class RelayServer implements AutoCloseable {
             if ("GET".equals(method) && "/assets/desk-pup-icon.png".equals(path) && appIconPng.length > 0) {
                 ex.getResponseHeaders().set("Cache-Control", "public, max-age=86400");
                 sendBytes(ex, 200, "image/png", appIconPng);
+                return;
+            }
+            if ("GET".equals(method) && "/assets/cabin-window.jpg".equals(path) && cabinWindowJpg.length > 0) {
+                ex.getResponseHeaders().set("Cache-Control", "public, max-age=86400");
+                sendBytes(ex, 200, "image/jpeg", cabinWindowJpg);
                 return;
             }
             if ("GET".equals(method) && path.startsWith("/downloads/")) {

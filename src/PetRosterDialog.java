@@ -17,14 +17,14 @@ final class PetRosterDialog extends JDialog {
     private final JPanel slotsPanel = new JPanel(new GridLayout(1, PetRoster.MAX_PETS, 12, 0));
     private final JLabel accountCount = new JLabel();
     private final JLabel accountInfo = new JLabel();
-    private final JLabel statusLabel = new JLabel("同一时间由 1 只宠物在桌面值班，点击「换它来值班」可触发换班动画。");
+    private final JLabel statusLabel = new JLabel(I18n.t("同一时间由 1 只宠物在桌面值班，点击「换它来值班」可触发换班动画。"));
     private final List<JPanel> portraits = new ArrayList<>();
     private final javax.swing.Timer animTimer;
     private JWindow roofWindow;
     private javax.swing.Timer roofTimer;
 
     PetRosterDialog(Pup pet) {
-        super(pet.frame, "我的宠物小窝 · 换班值守", false);
+        super(pet.frame, I18n.t("我的宠物小窝 · 换班值守"), false);
         this.pet = pet;
 
         JPanel root = new JPanel(new BorderLayout(0, 14));
@@ -40,14 +40,14 @@ final class PetRosterDialog extends JDialog {
         footer.setOpaque(false);
         statusLabel.setForeground(Cabin.MUTED);
         statusLabel.setFont(Cabin.font(Font.PLAIN, 12f));
-        JButton closeBtn = new JButton("关闭");
+        JButton closeBtn = new JButton(I18n.t("关闭"));
         Cabin.styleButton(closeBtn);
         closeBtn.addActionListener(e -> dispose());
         footer.add(statusLabel, BorderLayout.CENTER);
         footer.add(closeBtn, BorderLayout.EAST);
         root.add(footer, BorderLayout.SOUTH);
 
-        setContentPane(Cabin.frame("宠物小窝 · 换班值守", root));
+        setContentPane(Cabin.frame(I18n.t("宠物小窝 · 换班值守"), root));
         accountCount.setBackground(Cabin.accent());
         accountCount.setForeground(Color.WHITE);
         getRootPane().registerKeyboardAction(e -> dispose(), KeyStroke.getKeyStroke("ESCAPE"),
@@ -217,7 +217,7 @@ final class PetRosterDialog extends JDialog {
         JPanel topRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         topRow.setOpaque(false);
         topRow.setAlignmentX(LEFT_ALIGNMENT);
-        JLabel heading = new JLabel("我的账号");
+        JLabel heading = new JLabel(I18n.t("我的账号"));
         heading.setFont(Cabin.font(Font.BOLD, 14f));
         heading.setForeground(Cabin.isChristmas() ? Christmas.CRIMSON_DARK : Cabin.INK);
         accountCount.setFont(Cabin.font(Font.BOLD, 11.5f));
@@ -233,7 +233,7 @@ final class PetRosterDialog extends JDialog {
         accountInfo.setAlignmentX(LEFT_ALIGNMENT);
         accountInfo.setBorder(new EmptyBorder(4, 0, 2, 0));
 
-        JLabel hint = new JLabel("账号 ID 与个性签名独立于宠物，换班或领养新伙伴不会影响好友关系和信件。");
+        JLabel hint = new JLabel(I18n.t("账号 ID 与个性签名独立于宠物，换班或领养新伙伴不会影响好友关系和信件。"));
         hint.setFont(Cabin.font(Font.PLAIN, 11.5f));
         hint.setForeground(Cabin.MUTED);
         hint.setAlignmentX(LEFT_ALIGNMENT);
@@ -244,25 +244,25 @@ final class PetRosterDialog extends JDialog {
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         actions.setOpaque(false);
-        JButton sigBtn = new JButton("编辑签名");
+        JButton sigBtn = new JButton(I18n.t("编辑签名"));
         Cabin.styleButton(sigBtn);
         sigBtn.addActionListener(e -> {
             String current = pet.data.getProperty("signature", "");
-            String next = Cabin.prompt(this, "编辑账号签名", "账号个性签名（最多 80 字，附近宠物可见）", current);
+            String next = Cabin.prompt(this, I18n.t("编辑账号签名"), I18n.t("账号个性签名（最多 80 字，附近宠物可见）"), current);
             if (next != null && next.strip().length() <= 80) {
                 pet.data.setProperty("signature", next.strip());
                 pet.save();
                 if (pet.services != null && pet.services.network != null) pet.services.network.announce();
-                statusLabel.setText("账号签名已更新，已通知附近伙伴。");
+                statusLabel.setText(I18n.t("账号签名已更新，已通知附近伙伴。"));
                 refreshAccountBar();
             }
         });
-        JButton copyBtn = new JButton("复制账号 ID");
+        JButton copyBtn = new JButton(I18n.t("复制账号 ID"));
         Cabin.styleButton(copyBtn);
         copyBtn.addActionListener(e -> {
             Toolkit.getDefaultToolkit().getSystemClipboard()
                     .setContents(new java.awt.datatransfer.StringSelection(pet.uid), null);
-            statusLabel.setText("已复制账号 ID：" + pet.uid);
+            statusLabel.setText(I18n.t("已复制账号 ID：") + pet.uid);
         });
         actions.add(sigBtn);
         actions.add(copyBtn);
@@ -274,13 +274,13 @@ final class PetRosterDialog extends JDialog {
 
     private void refreshAccountBar() {
         List<PetRoster.PetRecord> all = pet.ownedPets();
-        accountCount.setText("已领养 " + all.size() + " / " + PetRoster.MAX_PETS + " 只");
+        accountCount.setText(I18n.t("已领养 ") + all.size() + " / " + PetRoster.MAX_PETS + I18n.t(" 只"));
         String shortUid = pet.uid != null && pet.uid.length() > 13 ? pet.uid.substring(0, 13) + "…" : String.valueOf(pet.uid);
         String sig = pet.data.getProperty("signature", "").strip();
-        if (sig.isEmpty()) sig = "暂未设置签名";
+        if (sig.isEmpty()) sig = I18n.t("暂未设置签名");
         else if (sig.length() > 26) sig = sig.substring(0, 26) + "…";
-        accountInfo.setText("账号 ID：" + shortUid + "    ·    签名：" + sig);
-        accountInfo.setToolTipText("完整账号 ID：" + pet.uid);
+        accountInfo.setText(I18n.t("账号 ID：") + shortUid + I18n.t("    ·    签名：") + sig);
+        accountInfo.setToolTipText(I18n.t("完整账号 ID：") + pet.uid);
     }
 
     void refreshView() {
@@ -327,7 +327,7 @@ final class PetRosterDialog extends JDialog {
         // Top badge row: status pill + independent pet ID
         JPanel topRow = new JPanel(new BorderLayout(6, 0));
         topRow.setOpaque(false);
-        JLabel badge = new JLabel(active ? "当前值班中" : "小窝休息中");
+        JLabel badge = new JLabel(active ? I18n.t("当前值班中") : I18n.t("小窝休息中"));
         badge.setFont(Cabin.font(Font.BOLD, 11.5f));
         badge.setOpaque(true);
         badge.setBorder(new EmptyBorder(2, 8, 2, 8));
@@ -341,7 +341,7 @@ final class PetRosterDialog extends JDialog {
         JLabel idTag = new JLabel("ID:" + rec.shortId(), SwingConstants.RIGHT);
         idTag.setFont(Cabin.font(Font.PLAIN, 10.5f));
         idTag.setForeground(Cabin.MUTED);
-        idTag.setToolTipText("宠物独立 ID：" + rec.petId);
+        idTag.setToolTipText(I18n.t("宠物独立 ID：") + rec.petId);
         topRow.add(badge, BorderLayout.WEST);
         topRow.add(idTag, BorderLayout.EAST);
         card.add(topRow, BorderLayout.NORTH);
@@ -388,26 +388,26 @@ final class PetRosterDialog extends JDialog {
         meta.setOpaque(false);
         meta.setLayout(new BoxLayout(meta, BoxLayout.Y_AXIS));
 
-        JLabel nameLabel = new JLabel(rec.name + " · " + pack.getProperty("role", pack.getProperty("name", "伙伴")));
+        JLabel nameLabel = new JLabel(rec.name + " · " + pack.getProperty("role", pack.getProperty("name", I18n.t("伙伴"))));
         nameLabel.setFont(Cabin.font(Font.BOLD, 14.5f));
         nameLabel.setForeground(active && Cabin.isChristmas() ? Christmas.CRIMSON_DARK : Cabin.INK);
         nameLabel.setBorder(new EmptyBorder(4, 2, 2, 2));
         nameLabel.setAlignmentX(LEFT_ALIGNMENT);
 
         long days = rec.companionshipDays(today);
-        JLabel daysLabel = new JLabel("陪伴第 " + days + " 天（始于 " + rec.companionshipStart + "）");
+        JLabel daysLabel = new JLabel(I18n.t("陪伴第 ") + days + I18n.t(" 天（始于 ") + rec.companionshipStart + "）");
         daysLabel.setFont(Cabin.font(Font.PLAIN, 12f));
         daysLabel.setForeground(Cabin.INK);
         daysLabel.setBorder(new EmptyBorder(2, 2, 1, 2));
         daysLabel.setAlignmentX(LEFT_ALIGNMENT);
 
-        JLabel durationLabel = new JLabel("累计陪伴：" + PetRoster.PetRecord.formatDuration(rec.minutes));
+        JLabel durationLabel = new JLabel(I18n.t("累计陪伴：") + PetRoster.PetRecord.formatDuration(rec.minutes));
         durationLabel.setFont(Cabin.font(Font.BOLD, 12f));
         durationLabel.setForeground(Cabin.secondaryAccent());
         durationLabel.setBorder(new EmptyBorder(1, 2, 4, 2));
         durationLabel.setAlignmentX(LEFT_ALIGNMENT);
 
-        JLabel statsLabel = new JLabel("饱食 " + rec.food + "  ·  心情 " + rec.mood + "  ·  精力 " + rec.energy);
+        JLabel statsLabel = new JLabel(I18n.t("饱食 ") + rec.food + I18n.t("  ·  心情 ") + rec.mood + I18n.t("  ·  精力 ") + rec.energy);
         statsLabel.setFont(Cabin.font(Font.PLAIN, 11.5f));
         statsLabel.setForeground(Cabin.MUTED);
         statsLabel.setBorder(new EmptyBorder(1, 2, 2, 2));
@@ -425,7 +425,7 @@ final class PetRosterDialog extends JDialog {
         // Bottom actions
         JPanel buttons = new JPanel(new BorderLayout(6, 0));
         buttons.setOpaque(false);
-        JButton switchBtn = new JButton(active ? "正在陪你" : "换它来值班");
+        JButton switchBtn = new JButton(active ? I18n.t("正在陪你") : I18n.t("换它来值班"));
         if (!active) {
             switchBtn.setBackground(accent);
             switchBtn.setForeground(Color.WHITE);
@@ -436,25 +436,25 @@ final class PetRosterDialog extends JDialog {
             if (!pet.canSwitchPet()) return;
             try {
                 pet.switchToPet(rec.petId, true);
-                statusLabel.setText("已触发换班动画，现在由「" + rec.name + "」值班陪你！");
+                statusLabel.setText(I18n.t("已触发换班动画，现在由「") + rec.name + I18n.t("」值班陪你！"));
                 refreshView();
             } catch (IOException err) {
-                Cabin.notice(this, "换班失败", "无法保存宠物切换状态，请检查存档目录权限。");
+                Cabin.notice(this, I18n.t("换班失败"), I18n.t("无法保存宠物切换状态，请检查存档目录权限。"));
             }
         });
 
-        JButton renameBtn = new JButton("改名");
+        JButton renameBtn = new JButton(I18n.t("改名"));
         Cabin.styleButton(renameBtn);
         renameBtn.addActionListener(e -> {
-            String next = Cabin.prompt(this, "给宠物改名", "输入新名字（1～24 个字符）", rec.name);
+            String next = Cabin.prompt(this, I18n.t("给宠物改名"), I18n.t("输入新名字（1～24 个字符）"), rec.name);
             if (next == null) return;
             String clean = next.strip();
             if (clean.isEmpty() || clean.length() > 24) {
-                Cabin.notice(this, "名字无效", "宠物名字需要 1 到 24 个字符。");
+                Cabin.notice(this, I18n.t("名字无效"), I18n.t("宠物名字需要 1 到 24 个字符。"));
                 return;
             }
             if (pet.renamePet(rec.petId, clean)) {
-                statusLabel.setText("已将宠物改名为「" + clean + "」。");
+                statusLabel.setText(I18n.t("已将宠物改名为「") + clean + "」。");
                 refreshView();
             }
         });
@@ -504,13 +504,13 @@ final class PetRosterDialog extends JDialog {
         paw.setMaximumSize(new Dimension(Integer.MAX_VALUE, 74));
         paw.setAlignmentX(CENTER_ALIGNMENT);
 
-        JLabel title = new JLabel("空位小窝");
+        JLabel title = new JLabel(I18n.t("空位小窝"));
         title.setFont(Cabin.font(Font.BOLD, 15f));
         title.setForeground(Cabin.INK);
         title.setAlignmentX(CENTER_ALIGNMENT);
 
-        JLabel desc = new JLabel("<html><center>最多可养 " + PetRoster.MAX_PETS
-                + " 只伙伴<br>还剩 " + (PetRoster.MAX_PETS - currentCount) + " 个空位<br>每只独立记录名字与陪伴时长</center></html>");
+        JLabel desc = new JLabel(I18n.t("<html><center>最多可养 ") + PetRoster.MAX_PETS
+                + I18n.t(" 只伙伴<br>还剩 ") + (PetRoster.MAX_PETS - currentCount) + I18n.t(" 个空位<br>每只独立记录名字与陪伴时长</center></html>"));
         desc.setFont(Cabin.font(Font.PLAIN, 12f));
         desc.setForeground(Cabin.MUTED);
         desc.setAlignmentX(CENTER_ALIGNMENT);
@@ -524,7 +524,7 @@ final class PetRosterDialog extends JDialog {
         middle.add(Box.createVerticalGlue());
         card.add(middle, BorderLayout.CENTER);
 
-        JButton addBtn = new JButton("+ 领养新伙伴");
+        JButton addBtn = new JButton(I18n.t("+ 领养新伙伴"));
         addBtn.setBackground(Cabin.accent());
         addBtn.setForeground(Color.WHITE);
         Cabin.styleButton(addBtn);
@@ -536,7 +536,7 @@ final class PetRosterDialog extends JDialog {
     private void openAdoptAdditional() {
         if (!pet.canSwitchPet()) return;
         if (pet.ownedPets().size() >= PetRoster.MAX_PETS) {
-            Cabin.notice(this, "小窝已满", "目前最多可以养 " + PetRoster.MAX_PETS + " 只宠物，已经全部领养满啦。");
+            Cabin.notice(this, I18n.t("小窝已满"), I18n.t("目前最多可以养 ") + PetRoster.MAX_PETS + I18n.t(" 只宠物，已经全部领养满啦。"));
             return;
         }
         // Prefer pre-selecting the first breed the user hasn't adopted yet
@@ -550,21 +550,21 @@ final class PetRosterDialog extends JDialog {
             }
         }
 
-        JDialog dialog = new JDialog(this, "领养新伙伴", Dialog.ModalityType.APPLICATION_MODAL);
-        Adoption view = new Adoption(pet.packs, "领养新伙伴", defaultIdx, (choice, nickname) -> {
+        JDialog dialog = new JDialog(this, I18n.t("领养新伙伴"), Dialog.ModalityType.APPLICATION_MODAL);
+        Adoption view = new Adoption(pet.packs, I18n.t("领养新伙伴"), defaultIdx, (choice, nickname) -> {
             if (!pet.canSwitchPet()) return;
             try {
                 PetRoster.PetRecord newcomer = pet.adoptAdditionalPet(choice, nickname, true);
                 dialog.dispose();
-                statusLabel.setText("欢迎新伙伴「" + newcomer.name + "」加入！已换班上岗陪你。");
+                statusLabel.setText(I18n.t("欢迎新伙伴「") + newcomer.name + I18n.t("」加入！已换班上岗陪你。"));
                 refreshView();
             } catch (IOException err) {
-                Cabin.notice(dialog, "领养失败", "无法保存新宠物，请检查存档目录权限。");
+                Cabin.notice(dialog, I18n.t("领养失败"), I18n.t("无法保存新宠物，请检查存档目录权限。"));
             } catch (IllegalStateException full) {
-                Cabin.notice(dialog, "小窝已满", full.getMessage());
+                Cabin.notice(dialog, I18n.t("小窝已满"), full.getMessage());
             }
         });
-        JButton cancel = new JButton("暂不领养");
+        JButton cancel = new JButton(I18n.t("暂不领养"));
         Cabin.styleButton(cancel);
         cancel.addActionListener(e -> dialog.dispose());
         JPanel panel = new JPanel(new BorderLayout());

@@ -13,13 +13,13 @@ final class FeedbackDialog extends JDialog {
     private final Pup pet;
     private final JTextField urlField = new JTextField();
     private final JComboBox<String> categoryBox = new JComboBox<>(new String[]{
-            "体验吐槽", "Bug 报错", "功能许愿", "其他建议"
+            I18n.t("体验吐槽"), I18n.t("Bug 报错"), I18n.t("功能许愿"), I18n.t("其他建议")
     });
     private final JTextArea contentArea = new JTextArea(7, 36);
     private final JTextField contactField = new JTextField();
     private final JLabel countLabel = new JLabel("0 / " + MAX_LEN);
-    private final JLabel statusLabel = new JLabel("仅上传宠物名、版本与系统信息及下方吐槽内容，绝不附带信件或本地文件。");
-    private final JButton sendBtn = new JButton("发送吐槽给管理员");
+    private final JLabel statusLabel = new JLabel(I18n.t("仅上传宠物名、版本与系统信息及下方吐槽内容，绝不附带信件或本地文件。"));
+    private final JButton sendBtn = new JButton(I18n.t("发送吐槽给管理员"));
 
     static void open(Pup pet) {
         if (active != null && active.isDisplayable()) {
@@ -32,14 +32,14 @@ final class FeedbackDialog extends JDialog {
     }
 
     private FeedbackDialog(Pup pet) {
-        super(pet.frame, "吐槽与问题反馈", false);
+        super(pet.frame, I18n.t("吐槽与问题反馈"), false);
         this.pet = pet;
 
         JPanel root = new JPanel(new BorderLayout(0, 10));
         root.setBackground(Cabin.paper());
         root.setBorder(new EmptyBorder(14, 16, 14, 16));
 
-        JLabel intro = new JLabel("<html>遇到卡顿、Bug，或者想给小狗加什么新玩法？尽管在这里吐槽，管理员后台会第一时间看见！</html>");
+        JLabel intro = new JLabel(I18n.t("<html>遇到卡顿、Bug，或者想给小狗加什么新玩法？尽管在这里吐槽，管理员后台会第一时间看见！</html>"));
         intro.setFont(Cabin.font(Font.PLAIN, 13f));
         intro.setForeground(Cabin.MUTED);
         root.add(intro, BorderLayout.NORTH);
@@ -51,7 +51,7 @@ final class FeedbackDialog extends JDialog {
         String initialUrl = resolveDefaultUrl(pet);
         urlField.setText(initialUrl);
         urlField.setFont(Cabin.font(Font.PLAIN, 13f));
-        urlField.setToolTipText("例如 http://192.168.3.130:42735 或 https://pup.yourdomain.com");
+        urlField.setToolTipText(CloudService.DEFAULT_SERVER_URL);
 
         JPanel topGrid = new JPanel(new GridLayout(1, 2, 10, 0));
         topGrid.setOpaque(false);
@@ -60,14 +60,14 @@ final class FeedbackDialog extends JDialog {
 
         JPanel urlCol = new JPanel(new BorderLayout(0, 4));
         urlCol.setOpaque(false);
-        JLabel urlLbl = new JLabel("反馈服务器地址（自动读取云端设置）");
+        JLabel urlLbl = new JLabel(I18n.t("反馈服务器地址（自动读取云端设置）"));
         urlLbl.setFont(Cabin.font(Font.BOLD, 12f));
         urlCol.add(urlLbl, BorderLayout.NORTH);
         urlCol.add(urlField, BorderLayout.CENTER);
 
         JPanel catCol = new JPanel(new BorderLayout(0, 4));
         catCol.setOpaque(false);
-        JLabel catLbl = new JLabel("反馈分类");
+        JLabel catLbl = new JLabel(I18n.t("反馈分类"));
         catLbl.setFont(Cabin.font(Font.BOLD, 12f));
         categoryBox.setFont(Cabin.font(Font.PLAIN, 13f));
         catCol.add(catLbl, BorderLayout.NORTH);
@@ -81,7 +81,7 @@ final class FeedbackDialog extends JDialog {
         JPanel bodyHead = new JPanel(new BorderLayout());
         bodyHead.setOpaque(false);
         bodyHead.setAlignmentX(LEFT_ALIGNMENT);
-        JLabel bodyLbl = new JLabel("想吐槽什么？（支持多行描述复现步骤或想法）");
+        JLabel bodyLbl = new JLabel(I18n.t("想吐槽什么？（支持多行描述复现步骤或想法）"));
         bodyLbl.setFont(Cabin.font(Font.BOLD, 12f));
         countLabel.setFont(Cabin.font(Font.PLAIN, 11.5f));
         countLabel.setForeground(Cabin.MUTED);
@@ -110,7 +110,7 @@ final class FeedbackDialog extends JDialog {
         form.add(scroll);
         form.add(Box.createVerticalStrut(10));
 
-        JLabel contactLbl = new JLabel("联系方式或称呼（选填，方便开发者回复你）");
+        JLabel contactLbl = new JLabel(I18n.t("联系方式或称呼（选填，方便开发者回复你）"));
         contactLbl.setFont(Cabin.font(Font.BOLD, 12f));
         contactLbl.setAlignmentX(LEFT_ALIGNMENT);
         contactField.setFont(Cabin.font(Font.PLAIN, 13f));
@@ -129,7 +129,7 @@ final class FeedbackDialog extends JDialog {
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         buttons.setOpaque(false);
-        JButton closeBtn = new JButton("关闭");
+        JButton closeBtn = new JButton(I18n.t("关闭"));
         Cabin.styleButton(closeBtn);
         closeBtn.addActionListener(e -> dispose());
         sendBtn.setBackground(Cabin.accent());
@@ -143,7 +143,7 @@ final class FeedbackDialog extends JDialog {
         footer.add(buttons, BorderLayout.SOUTH);
         root.add(footer, BorderLayout.SOUTH);
 
-        setContentPane(Cabin.frame("设置 · 吐槽与问题反馈", root));
+        setContentPane(Cabin.frame(I18n.t("设置 · 吐槽与问题反馈"), root));
         sendBtn.setBackground(Cabin.accent());
         sendBtn.setForeground(Color.WHITE);
 
@@ -161,7 +161,7 @@ final class FeedbackDialog extends JDialog {
             if (cloudUrl != null && !cloudUrl.isBlank()) return cloudUrl;
         }
         String saved = pet.data.getProperty("feedbackUrl", "").strip();
-        return saved;
+        return saved.isEmpty() ? CloudService.DEFAULT_SERVER_URL : saved;
     }
 
     private void submit() {
@@ -172,19 +172,19 @@ final class FeedbackDialog extends JDialog {
 
         if (url.isEmpty()) {
             statusLabel.setForeground(Christmas.CRIMSON);
-            statusLabel.setText("请先填写反馈服务器地址（与云端服务器地址相同）。");
+            statusLabel.setText(I18n.t("请先填写反馈服务器地址（与云端服务器地址相同）。"));
             urlField.requestFocusInWindow();
             return;
         }
         if (text.isEmpty()) {
             statusLabel.setForeground(Christmas.CRIMSON);
-            statusLabel.setText("写点吐槽内容再发送吧～");
+            statusLabel.setText(I18n.t("写点吐槽内容再发送吧～"));
             contentArea.requestFocusInWindow();
             return;
         }
         if (text.length() > MAX_LEN) {
             statusLabel.setForeground(Christmas.CRIMSON);
-            statusLabel.setText("内容超过 " + MAX_LEN + " 字上限，请稍微精简一下。");
+            statusLabel.setText(I18n.t("内容超过 ") + MAX_LEN + I18n.t(" 字上限，请稍微精简一下。"));
             return;
         }
 
@@ -193,7 +193,7 @@ final class FeedbackDialog extends JDialog {
 
         sendBtn.setEnabled(false);
         statusLabel.setForeground(Cabin.MUTED);
-        statusLabel.setText("正在把吐槽投递给管理员…");
+        statusLabel.setText(I18n.t("正在把吐槽投递给管理员…"));
 
         String osName = System.getProperty("os.name", "unknown") + " (" + System.getProperty("os.arch", "") + ")";
         String appVer = Pup.VERSION + " (#" + (pet.services != null && pet.services.network != null
@@ -208,13 +208,13 @@ final class FeedbackDialog extends JDialog {
                     contentArea.setText("");
                     statusLabel.setForeground(Christmas.PINE);
                     statusLabel.setText(reply);
-                    pet.say("吐槽已投递给管理员啦，谢谢你的反馈～");
+                    pet.say(I18n.t("吐槽已投递给管理员啦，谢谢你的反馈～"));
                 });
             } catch (IOException err) {
                 SwingUtilities.invokeLater(() -> {
                     sendBtn.setEnabled(true);
                     statusLabel.setForeground(Christmas.CRIMSON);
-                    statusLabel.setText("投递失败：" + err.getMessage());
+                    statusLabel.setText(I18n.t("投递失败：") + err.getMessage());
                 });
             }
         });

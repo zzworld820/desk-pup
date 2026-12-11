@@ -190,9 +190,9 @@ final class BallGame {
         String item=accessory.label;
         boolean hat=accessory==Accessory.HAT;
         switch(next){
-            case CHASE -> pet.setPose(hat?Action.CHASE_HAT:Action.CHASE_SCARF,"哎，我的"+item+"！",15);
+            case CHASE -> pet.setPose(hat?Action.CHASE_HAT:Action.CHASE_SCARF,I18n.t("哎，我的")+item+"！",15);
             case PICK_UP -> pet.setPose(hat?Action.PICK_HAT:Action.PICK_SCARF,null,15);
-            case DROP -> pet.setPose(hat?Action.WEAR_HAT:Action.WEAR_SCARF,"自己戴好啦！",3);
+            case DROP -> pet.setPose(hat?Action.WEAR_HAT:Action.WEAR_SCARF,I18n.t("自己戴好啦！"),3);
             default -> {}
         }
     }

@@ -3,140 +3,201 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>工位小狗 · 中央邮局管理台</title>
+<title>工位小狗 · 远山邮局管理台</title>
+<link rel="icon" type="image/png" href="/assets/desk-pup-icon.png">
 <style>
   :root {
-    --paper: #faf5eb;
-    --card: #fffdf9;
-    --ink: #2f271f;
-    --muted: #7a6d5e;
-    --rule: #e6dac8;
-    --accent: #b86b35;
-    --accent-hover: #9c5727;
-    --green: #2f7d57;
-    --green-bg: #e6f4ec;
-    --amber-bg: #fcf0df;
-    --red: #b83b3b;
-    --red-bg: #fbeaea;
-    --radius: 14px;
+    --paper: #f5f7f3;
+    --card: rgba(255, 255, 255, 0.82);
+    --card-solid: #ffffff;
+    --card-soft: rgba(244, 248, 244, 0.88);
+    --ink: #1e2f27;
+    --ink-soft: #43574d;
+    --muted: #6c7f75;
+    --rule: rgba(45, 90, 69, 0.11);
+    --rule-strong: rgba(45, 90, 69, 0.22);
+    --accent: #2d5e48;
+    --accent-hover: #214937;
+    --green: #2d5e48;
+    --green-bg: #e6f0ea;
+    --amber: #a86c39;
+    --amber-bg: #f8efe4;
+    --red: #b54545;
+    --red-bg: #fbeded;
+    --radius: 18px;
+    --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", sans-serif;
-    background: var(--paper);
+    font-family: var(--sans);
+    background-color: var(--paper);
+    background-image:
+      radial-gradient(ellipse 78% 52% at 10% -6%, rgba(206, 226, 213, 0.6), transparent 64%),
+      radial-gradient(ellipse 65% 45% at 92% 4%, rgba(246, 232, 209, 0.5), transparent 60%),
+      radial-gradient(ellipse 70% 50% at 50% 100%, rgba(214, 230, 220, 0.4), transparent 70%);
+    background-attachment: fixed;
     color: var(--ink);
-    line-height: 1.5;
+    line-height: 1.58;
+    -webkit-font-smoothing: antialiased;
   }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 20px 48px; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 26px 22px 56px; }
   header {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--rule); margin-bottom: 20px;
+    gap: 14px; padding: 16px 22px; margin-bottom: 22px;
+    background: var(--card); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--rule); border-radius: 22px;
+    box-shadow: 0 8px 28px rgba(26, 46, 36, 0.045);
   }
-  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 13px; }
   .logo {
-    width: 42px; height: 42px; border-radius: 12px; background: var(--accent); color: #fff;
-    display: grid; place-items: center; font-weight: 800; font-size: 18px; letter-spacing: 1px;
+    width: 44px; height: 44px; border-radius: 13px; background: var(--card-solid);
+    border: 1px solid var(--rule); padding: 4px;
+    display: grid; place-items: center; box-shadow: 0 3px 10px rgba(30, 47, 39, 0.06);
   }
-  h1 { margin: 0; font-size: 20px; }
-  .sub { font-size: 12.5px; color: var(--muted); }
-  .header-actions { display: flex; align-items: center; gap: 8px; }
+  .logo img { width: 100%; height: 100%; image-rendering: pixelated; border-radius: 8px; }
+  h1 {
+    margin: 0; font-family: var(--serif); font-size: 20px; font-weight: 700;
+    letter-spacing: 0.02em; color: var(--ink);
+  }
+  .sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   button, .btn {
-    border: 1px solid var(--rule); background: var(--card); color: var(--ink);
-    padding: 7px 14px; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: 600;
-    transition: all .15s ease;
+    border: 1px solid var(--rule-strong); background: rgba(255, 255, 255, 0.85); color: var(--ink);
+    padding: 8px 16px; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 600;
+    transition: all .18s ease; font-family: inherit;
   }
-  button:hover { border-color: var(--accent); color: var(--accent); }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  button.primary:hover { background: var(--accent-hover); color: #fff; }
-  button.danger { color: var(--red); border-color: #f0c9c9; }
-  button.danger:hover { background: var(--red-bg); border-color: var(--red); }
-  button.sm { padding: 4px 10px; font-size: 12px; border-radius: 8px; }
+  button:hover, .btn:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+  button.primary {
+    background: linear-gradient(135deg, #2f644c 0%, #244f3c 100%);
+    border-color: transparent; color: #fff;
+    box-shadow: 0 8px 20px rgba(36, 79, 60, 0.18);
+  }
+  button.primary:hover { background: linear-gradient(135deg, #275641 0%, #1d4131 100%); color: #fff; }
+  button.danger { color: var(--red); border-color: rgba(181, 69, 69, 0.25); background: rgba(255, 255, 255, 0.9); }
+  button.danger:hover { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+  button.sm { padding: 5px 12px; font-size: 12px; }
 
   .card {
-    background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius);
-    padding: 18px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(47,39,31,0.03);
+    background: var(--card); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--rule); border-radius: var(--radius);
+    padding: 20px 22px; margin-bottom: 18px;
+    box-shadow: 0 8px 28px rgba(26, 46, 36, 0.04);
   }
-  .login-box { max-width: 440px; margin: 72px auto; }
-  .login-box h2 { margin: 0 0 8px; font-size: 18px; }
-  input[type="text"], input[type="password"], textarea {
-    width: 100%; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px;
-    background: #fff; color: var(--ink); font-size: 13.5px; font-family: inherit;
+  .sub-panel {
+    background: var(--card-soft); border: 1px solid var(--rule); border-radius: 16px;
+    padding: 18px; margin-bottom: 16px;
   }
-  input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  .login-box {
+    max-width: 460px; margin: 56px auto; padding: 0; overflow: hidden;
+    border-radius: 24px; box-shadow: 0 20px 54px rgba(26, 46, 36, 0.09);
+  }
+  .login-hero {
+    height: 126px; position: relative;
+    background: #3b4f44 url('/assets/cabin-window.jpg') center center / cover no-repeat;
+  }
+  .login-hero::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(25, 42, 34, 0.08) 0%, rgba(25, 42, 34, 0.42) 100%);
+  }
+  .login-hero-text {
+    position: absolute; left: 22px; bottom: 14px; z-index: 2; color: #fff;
+    font-family: var(--serif); font-size: 16px; font-weight: 600;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  }
+  .login-body { padding: 24px 26px 26px; }
+  .login-box h2 { margin: 0 0 8px; font-family: var(--serif); font-size: 20px; }
+  input[type="text"], input[type="password"], textarea, select {
+    width: 100%; padding: 10px 13px; border: 1px solid var(--rule-strong); border-radius: 12px;
+    background: rgba(255, 255, 255, 0.94); color: var(--ink); font-size: 13.5px; font-family: inherit;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  input:focus, textarea:focus, select:focus {
+    outline: none; border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(45, 94, 72, 0.12);
+  }
 
   .stats {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-    gap: 12px; margin-bottom: 18px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(176px, 1fr));
+    gap: 14px; margin-bottom: 18px;
   }
   .stat {
-    background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius);
-    padding: 14px 16px;
+    background: var(--card); backdrop-filter: blur(12px);
+    border: 1px solid var(--rule); border-radius: var(--radius);
+    padding: 16px 18px; box-shadow: 0 6px 22px rgba(26, 46, 36, 0.035);
   }
-  .stat-label { font-size: 12px; color: var(--muted); }
-  .stat-val { font-size: 26px; font-weight: 800; margin-top: 4px; }
-  .stat-note { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .stat-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .stat-val { font-family: var(--serif); font-size: 28px; font-weight: 700; margin-top: 4px; color: var(--ink); }
+  .stat-note { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
 
-  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
   .tab {
-    padding: 8px 16px; border-radius: 999px; border: 1px solid var(--rule);
-    background: var(--card); font-size: 13.5px; font-weight: 600; cursor: pointer;
+    padding: 9px 18px; border-radius: 999px; border: 1px solid var(--rule);
+    background: var(--card); color: var(--ink-soft); font-size: 13.5px; font-weight: 600; cursor: pointer;
+    transition: all .18s ease;
   }
-  .tab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .tab:hover { border-color: var(--accent); color: var(--accent); }
+  .tab.active {
+    background: var(--accent); color: #fff; border-color: var(--accent);
+    box-shadow: 0 6px 18px rgba(45, 94, 72, 0.22);
+  }
 
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
-  th { font-size: 12px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+  th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+  tbody tr:hover { background: rgba(45, 94, 72, 0.03); }
   tr:last-child td { border-bottom: none; }
   .pill {
-    display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px;
-    font-size: 11.5px; font-weight: 700; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 600; white-space: nowrap;
   }
   .pill.on { background: var(--green-bg); color: var(--green); }
-  .pill.off { background: #efeae2; color: var(--muted); }
-  .pill.warn { background: var(--amber-bg); color: var(--accent); }
+  .pill.off { background: rgba(108, 127, 117, 0.12); color: var(--muted); }
+  .pill.warn { background: var(--amber-bg); color: var(--amber); }
   .pill.err { background: var(--red-bg); color: var(--red); }
   .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
-  .dot.on { background: var(--green); }
-  .dot.off { background: #a79c8e; }
+  .dot.on { background: #3f966c; }
+  .dot.off { background: #9db0a6; }
   .swatch {
     display: inline-block; width: 14px; height: 14px; border-radius: 4px;
-    border: 1px solid rgba(0,0,0,0.18); vertical-align: -2px; margin-right: 4px;
+    border: 1px solid rgba(0, 0, 0, 0.14); vertical-align: -2px; margin-right: 4px;
   }
   code {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 12px; background: #f3ece0; padding: 2px 6px; border-radius: 6px;
+    font-size: 12px; background: var(--green-bg); color: var(--accent-hover);
+    padding: 2px 7px; border-radius: 6px;
   }
   .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .space-between { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
   .muted { color: var(--muted); font-size: 12.5px; }
   .banner {
-    background: var(--amber-bg); border: 1px solid #ebd1b0; color: #7a441a;
-    border-radius: 10px; padding: 10px 14px; font-size: 12.5px; margin-bottom: 14px;
+    background: var(--green-bg); border: 1px solid rgba(45, 94, 72, 0.18); color: var(--accent-hover);
+    border-radius: 14px; padding: 12px 16px; font-size: 12.8px; margin-bottom: 16px;
   }
   .banner.danger {
-    background: var(--red-bg); border-color: #eababa; color: var(--red);
+    background: var(--red-bg); border-color: rgba(181, 69, 69, 0.25); color: var(--red);
   }
   .disk-bar-wrap {
-    width: 100%; height: 10px; background: #ede4d5; border-radius: 999px; overflow: hidden; margin: 8px 0;
+    width: 100%; height: 9px; background: rgba(45, 94, 72, 0.10); border-radius: 999px; overflow: hidden; margin: 10px 0;
   }
-  .disk-bar { height: 100%; border-radius: 999px; transition: width .25s ease; background: var(--green); }
-  .disk-bar.warn { background: #d4882a; }
+  .disk-bar { height: 100%; border-radius: 999px; transition: width .28s ease; background: linear-gradient(90deg, #3c7d5e, #2d5e48); }
+  .disk-bar.warn { background: linear-gradient(90deg, #d89b52, #b87633); }
   .disk-bar.protect { background: var(--red); }
   .disk-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 10px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 12px;
   }
   .disk-item {
-    background: #faf6ee; border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px;
+    background: var(--card-soft); border: 1px solid var(--rule); border-radius: 13px; padding: 11px 14px;
   }
-  .disk-item strong { display: block; font-size: 15px; margin-top: 2px; }
+  .disk-item strong { display: block; font-size: 15px; margin-top: 3px; color: var(--ink); }
   .toast {
-    position: fixed; right: 20px; bottom: 20px; background: var(--ink); color: #fff;
-    padding: 10px 16px; border-radius: 10px; font-size: 13px; display: none; z-index: 99;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    position: fixed; right: 22px; bottom: 22px; background: var(--ink); color: #fff;
+    padding: 11px 18px; border-radius: 999px; font-size: 13px; display: none; z-index: 99;
+    box-shadow: 0 12px 30px rgba(20, 35, 28, 0.22);
   }
   .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
-  label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
+  label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 5px; color: var(--ink-soft); }
   .hidden { display: none !important; }
   .scroll-x { overflow-x: auto; }
 </style>
@@ -145,10 +206,12 @@
 <div class="wrap">
   <header>
     <div class="brand">
-      <div class="logo">PUP</div>
+      <div class="logo">
+        <img src="/assets/desk-pup-icon.png" alt="工位小狗" onerror="this.parentElement.textContent='PUP'">
+      </div>
       <div>
-        <h1>工位小狗 · 中央邮局管理台</h1>
-        <div class="sub" id="hdrSub">轻量中继 · 端到端加密 · 投递即删 · 签名更新分发</div>
+        <h1>工位小狗 · 远山邮局管理台</h1>
+        <div class="sub" id="hdrSub">林间轻中继 · 端到端加密 · 签收即焚 · 签名更新与多系统安装包分发</div>
       </div>
     </div>
     <div class="header-actions hidden" id="hdrActions">
@@ -159,15 +222,20 @@
   </header>
 
   <div id="loginView" class="card login-box">
-    <h2>管理员验证</h2>
-    <p class="muted" style="margin-top:0">请输入部署时生成的管理员口令（查看服务器 <code>data/admin-token</code> 或环境变量 <code>DESK_PUP_ADMIN_TOKEN</code>）。</p>
-    <div style="margin:14px 0">
-      <label for="tokenInput">管理员口令</label>
-      <input id="tokenInput" type="password" placeholder="粘贴管理员口令…" onkeydown="if(event.key==='Enter')login()">
+    <div class="login-hero">
+      <div class="login-hero-text">松林深处 · 远山邮局值班室</div>
     </div>
-    <div class="row">
-      <button class="primary" onclick="login()">进入管理台</button>
-      <span id="loginErr" class="muted" style="color:var(--red)"></span>
+    <div class="login-body">
+      <h2>管理员验证</h2>
+      <p class="muted" style="margin-top:0">请输入部署时生成的管理员口令（查看服务器 <code>data/admin-token</code> 或环境变量 <code>DESK_PUP_ADMIN_TOKEN</code>）。</p>
+      <div style="margin:16px 0">
+        <label for="tokenInput">管理员口令</label>
+        <input id="tokenInput" type="password" placeholder="粘贴管理员口令…" onkeydown="if(event.key==='Enter')login()">
+      </div>
+      <div class="row">
+        <button class="primary" onclick="login()">进入邮局管理台</button>
+        <span id="loginErr" class="muted" style="color:var(--red)"></span>
+      </div>
     </div>
   </div>
 
@@ -258,7 +326,7 @@
       <div class="banner">
         <strong>两阶段安全发版流程：</strong>① 先上传签名 <code>.pup</code> 更新包，服务端自动执行 <strong>Ed25519 验签 + JAR 完整性扫描 + 入口类检查</strong>，暂存为「待确认推送」（此时不会打扰在线宠物）；② 管理员核对体检报告无误后，再点「确认无误 · 推送给所有宠物」。
       </div>
-      <div class="card" style="background:#faf6ee; margin-bottom:16px">
+      <div class="sub-panel">
         <strong style="display:block; margin-bottom:10px">第一步：上传 .pup 更新包并执行自动体检</strong>
         <div class="form-grid">
           <div>
@@ -294,16 +362,15 @@
 
       <hr style="border:none; border-top:1px solid var(--rule); margin:20px 0">
       <strong style="display:block; margin-bottom:6px">官网安装包下载管理（同步展示在官网首页 <code>/</code>）</strong>
-      <div class="muted" style="margin-bottom:12px">可上传安装包由本服务器直接提供下载，或填写 GitHub Releases / 网盘直链。</div>
-      <div class="card" style="background:#faf6ee; margin-bottom:14px">
+      <div class="muted" style="margin-bottom:12px">面向普通用户上传或关联 <strong>Windows (.exe)</strong>、<strong>macOS (.dmg)</strong>、<strong>Linux (.deb)</strong> 安装包，官网会自动按访客系统高亮推荐。</div>
+      <div class="sub-panel">
         <div class="form-grid">
           <div>
             <label>目标平台</label>
-            <select id="dlPlatform" style="width:100%; padding:10px 12px; border:1px solid var(--rule); border-radius:10px; background:#fff">
-              <option value="windows">Windows x64 (.exe)</option>
-              <option value="macos">macOS Apple Silicon (.dmg)</option>
+            <select id="dlPlatform">
+              <option value="windows">Windows x64 安装程序 (.exe)</option>
+              <option value="macos">macOS 磁盘镜像 (.dmg)</option>
               <option value="linux">Linux Ubuntu/Debian (.deb)</option>
-              <option value="jar">跨平台通用包 (.jar)</option>
             </select>
           </div>
           <div>

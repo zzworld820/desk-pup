@@ -80,11 +80,11 @@ class Roaming {
     }
     static String shortName(String s){return s.codePointCount(0,s.length())<=7?s:s.substring(0,s.offsetByCodePoints(0,7))+"…";}
     static String compare(Set<String> before,Set<String> after){
-        for(String s:after)if(!before.contains(s))return "咦，多了个「"+shortName(s)+"」！";
-        for(String s:before)if(!after.contains(s))return "「"+shortName(s)+"」搬走啦？";
-        if(after.isEmpty())return "桌面空空的，好宽敞。";
+        for(String s:after)if(!before.contains(s))return I18n.t("咦，多了个「")+shortName(s)+"」！";
+        for(String s:before)if(!after.contains(s))return "「"+shortName(s)+I18n.t("」搬走啦？");
+        if(after.isEmpty())return I18n.t("桌面空空的，好宽敞。");
         var s=after.stream().skip(java.util.concurrent.ThreadLocalRandom.current().nextInt(after.size())).findFirst().orElse("");
-        return "看看「"+shortName(s)+"」，真好奇。";
+        return I18n.t("看看「")+shortName(s)+I18n.t("」，真好奇。");
     }
     static String query(String... args){
         try{var process=new ProcessBuilder(args).redirectError(ProcessBuilder.Redirect.DISCARD).start();
@@ -154,7 +154,7 @@ class Roaming {
         }
         fenceTrip=!inspect && owner.idle && p.rng.nextInt(4)==0;
         if(fenceTrip){Rectangle r=p.frame.getGraphicsConfiguration().getBounds();dest=clamp(new Point(from.x<r.getCenterX()?r.x:r.x+r.width,from.y));}
-        nextWalk=now+25000+p.rng.nextInt(20000);target=dest;arrival=inspect?observation:fenceTrip?(p.affection>=16?"想和你一起去墙外走走。":"墙那边会有什么呢？"):null;if(inspect)observation=null;
+        nextWalk=now+25000+p.rng.nextInt(20000);target=dest;arrival=inspect?observation:fenceTrip?(p.affection>=16?I18n.t("想和你一起去墙外走走。"):I18n.t("墙那边会有什么呢？")):null;if(inspect)observation=null;
         p.act(owner.idle&&!inspect&&!fenceTrip&&p.rng.nextBoolean()?Action.RUN:Action.WALK,null,Math.max(4,(int)(from.distance(dest)/65)+5));return true;
     }
     boolean previewWalk(boolean run){

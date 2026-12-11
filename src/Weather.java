@@ -12,8 +12,8 @@ class Weather {
     int generation;
     void toggle(){enabled=!enabled;generation++;expires=0;if(enabled)refresh();}
     boolean current(){return enabled && System.currentTimeMillis()<expires;}
-    boolean raining(){return condition.equals("雨")||condition.equals("雷雨");}
-    boolean snowing(){return condition.equals("雪");}
+    boolean raining(){return condition.equals(I18n.t("雨"))||condition.equals(I18n.t("雷雨"));}
+    boolean snowing(){return condition.equals(I18n.t("雪"));}
     double windPush(){
         double strength=Math.max(windSpeed,windGust*.74);
         if(!Double.isFinite(strength)||strength<26)return 0;
@@ -23,12 +23,12 @@ class Weather {
     }
     static String condition(int code){
         return switch(code){
-            case 0,1 -> "晴";
-            case 45,48 -> "雾";
-            case 51,53,55,56,57,61,63,65,66,67,80,81,82 -> "雨";
-            case 71,73,75,77,85,86 -> "雪";
-            case 95,96,97,99 -> "雷雨";
-            default -> "多云";
+            case 0,1 -> I18n.t("晴");
+            case 45,48 -> I18n.t("雾");
+            case 51,53,55,56,57,61,63,65,66,67,80,81,82 -> I18n.t("雨");
+            case 71,73,75,77,85,86 -> I18n.t("雪");
+            case 95,96,97,99 -> I18n.t("雷雨");
+            default -> I18n.t("多云");
         };
     }
     private static double number(JsonObject object,String key,double fallback){

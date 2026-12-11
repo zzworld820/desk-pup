@@ -19,7 +19,8 @@ final class Cabin {
             CARD = new Color(241, 229, 201),
             SELECTED = new Color(236, 222, 192);
     private static final Image WINDOW = new ImageIcon(Cabin.class.getResource("/cabin-window.jpg")).getImage();
-    private static final String FAMILY = family();
+    private static final java.util.Set<String> INSTALLED_FONTS = installedFonts();
+    private static final java.util.Map<I18n.Lang, String> FONT_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
     private static volatile FestivalTheme activeTheme = FestivalTheme.forDate(java.time.LocalDate.now());
 
     static FestivalTheme theme() { return activeTheme; }
@@ -39,22 +40,47 @@ final class Cabin {
     static Color rule() { return isChristmas() ? Christmas.SNOW_RULE : RULE; }
     static Color border() { return isChristmas() ? new Color(178, 126, 118) : BORDER; }
 
-    /** Prefer each platform's native CJK UI face so Chinese text never falls back to a serif. */
-    private static String family() {
-        String os = System.getProperty("os.name", "");
-        String[] wanted = os.startsWith("Mac") ? new String[]{"PingFang SC", "Hiragino Sans GB"}
-                : os.startsWith("Windows") ? new String[]{"Microsoft YaHei UI", "Microsoft YaHei"}
-                : new String[]{"Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Micro Hei"};
+    private static java.util.Set<String> installedFonts() {
         try {
-            var installed = new java.util.HashSet<>(java.util.Arrays.asList(
+            return new java.util.HashSet<>(java.util.Arrays.asList(
                     GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()));
-            for (String name : wanted) if (installed.contains(name)) return name;
-        } catch (RuntimeException | Error unavailable) { /* fall back to the logical face */ }
+        } catch (RuntimeException | Error unavailable) {
+            return java.util.Set.of();
+        }
+    }
+
+    /** Prefer each platform's native UI face for the active language so text never falls back to a serif. */
+    private static String familyFor(I18n.Lang lang) {
+        String os = System.getProperty("os.name", "");
+        String[] wanted;
+        if (lang == I18n.Lang.JA) {
+            wanted = os.startsWith("Mac") ? new String[]{"Hiragino Sans", "Hiragino Kaku Gothic ProN", "PingFang SC"}
+                    : os.startsWith("Windows") ? new String[]{"Yu Gothic UI", "Meiryo UI", "Microsoft YaHei UI"}
+                    : new String[]{"Noto Sans CJK JP", "Noto Sans CJK SC", "Source Han Sans JP"};
+        } else if (lang == I18n.Lang.KO) {
+            wanted = os.startsWith("Mac") ? new String[]{"Apple SD Gothic Neo", "PingFang SC"}
+                    : os.startsWith("Windows") ? new String[]{"Malgun Gothic", "Microsoft YaHei UI"}
+                    : new String[]{"Noto Sans CJK KR", "Noto Sans CJK SC", "UnDotum"};
+        } else if (lang == I18n.Lang.ZH_TW) {
+            wanted = os.startsWith("Mac") ? new String[]{"PingFang TC", "PingFang SC"}
+                    : os.startsWith("Windows") ? new String[]{"Microsoft JhengHei UI", "Microsoft YaHei UI"}
+                    : new String[]{"Noto Sans CJK TC", "Noto Sans CJK SC", "WenQuanYi Micro Hei"};
+        } else if (lang == I18n.Lang.ZH_CN) {
+            wanted = os.startsWith("Mac") ? new String[]{"PingFang SC", "Hiragino Sans GB"}
+                    : os.startsWith("Windows") ? new String[]{"Microsoft YaHei UI", "Microsoft YaHei"}
+                    : new String[]{"Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Micro Hei"};
+        } else {
+            wanted = os.startsWith("Mac") ? new String[]{"SF Pro Text", "Helvetica Neue", "PingFang SC"}
+                    : os.startsWith("Windows") ? new String[]{"Segoe UI", "Microsoft YaHei UI"}
+                    : new String[]{"Noto Sans", "DejaVu Sans", "Noto Sans CJK SC"};
+        }
+        for (String name : wanted) if (INSTALLED_FONTS.contains(name)) return name;
         return Font.SANS_SERIF;
     }
 
     static Font font(int style, float size) {
-        return new Font(FAMILY, style, 1).deriveFont(style, size);
+        String family = FONT_CACHE.computeIfAbsent(I18n.language(), Cabin::familyFor);
+        return new Font(family, style, 1).deriveFont(style, size);
     }
 
     static void drawCover(Graphics g, Image img, int w, int h) {
@@ -118,7 +144,7 @@ final class Cabin {
             holly.setPreferredSize(new Dimension(24, 24));
             chapter.add(holly);
         }
-        JLabel text = new JLabel(title);
+        JLabel text = new JLabel(I18n.t(title));
         text.setForeground(christmas ? Christmas.CRIMSON_DARK : INK);
         text.setFont(font(Font.BOLD, 22f));
         chapter.add(text);
@@ -224,10 +250,10 @@ final class Cabin {
 
     static String prompt(Component parent, String title, String message, String initialValue) {
         Window owner = parent instanceof Window w ? w : SwingUtilities.getWindowAncestor(parent);
-        JDialog dialog = new JDialog(owner, title, Dialog.ModalityType.APPLICATION_MODAL);
+        JDialog dialog = new JDialog(owner, I18n.t(title), Dialog.ModalityType.APPLICATION_MODAL);
         JPanel body = new JPanel(new BorderLayout(0, 10));
         body.setBorder(new EmptyBorder(14, 16, 14, 16));
-        JLabel label = new JLabel(message);
+        JLabel label = new JLabel(I18n.t(message));
         label.setFont(font(Font.PLAIN, 13f));
         JTextField input = new JTextField(initialValue == null ? "" : initialValue, 26);
         JPanel center = new JPanel(new BorderLayout(0, 8));
@@ -237,8 +263,8 @@ final class Cabin {
 
         final String[] result = {null};
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        JButton cancel = new JButton("取消");
-        JButton ok = new JButton("确定");
+        JButton cancel = new JButton(I18n.t("取消"));
+        JButton ok = new JButton(I18n.t("确定"));
         cancel.addActionListener(e -> dialog.dispose());
         ok.addActionListener(e -> {
             result[0] = input.getText();
@@ -268,17 +294,17 @@ final class Cabin {
 
     static boolean confirm(Component parent, String title, String message) {
         Window owner = parent instanceof Window w ? w : SwingUtilities.getWindowAncestor(parent);
-        JDialog dialog = new JDialog(owner, title, Dialog.ModalityType.APPLICATION_MODAL);
+        JDialog dialog = new JDialog(owner, I18n.t(title), Dialog.ModalityType.APPLICATION_MODAL);
         JPanel body = new JPanel(new BorderLayout(0, 14));
         body.setBorder(new EmptyBorder(16, 18, 14, 18));
-        JLabel label = new JLabel("<html><body style='width:280px'>" + message + "</body></html>");
+        JLabel label = new JLabel("<html><body style='width:280px'>" + I18n.t(message) + "</body></html>");
         label.setFont(font(Font.PLAIN, 14f));
         body.add(label, BorderLayout.CENTER);
 
         final boolean[] confirmed = {false};
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        JButton cancel = new JButton("取消");
-        JButton ok = new JButton("确认");
+        JButton cancel = new JButton(I18n.t("取消"));
+        JButton ok = new JButton(I18n.t("确认"));
         cancel.addActionListener(e -> dialog.dispose());
         ok.addActionListener(e -> {
             confirmed[0] = true;
@@ -303,10 +329,10 @@ final class Cabin {
     static <T> T pick(Component parent, String title, String message, T[] choices) {
         if (choices == null || choices.length == 0) return null;
         Window owner = parent instanceof Window w ? w : SwingUtilities.getWindowAncestor(parent);
-        JDialog dialog = new JDialog(owner, title, Dialog.ModalityType.APPLICATION_MODAL);
+        JDialog dialog = new JDialog(owner, I18n.t(title), Dialog.ModalityType.APPLICATION_MODAL);
         JPanel body = new JPanel(new BorderLayout(0, 10));
         body.setBorder(new EmptyBorder(14, 16, 14, 16));
-        JLabel label = new JLabel(message);
+        JLabel label = new JLabel(I18n.t(message));
         label.setFont(font(Font.PLAIN, 13f));
         body.add(label, BorderLayout.NORTH);
 
@@ -324,8 +350,8 @@ final class Cabin {
         @SuppressWarnings("unchecked")
         final T[] result = (T[]) new Object[1];
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        JButton cancel = new JButton("取消");
-        JButton ok = new JButton("选择");
+        JButton cancel = new JButton(I18n.t("取消"));
+        JButton ok = new JButton(I18n.t("选择"));
         cancel.addActionListener(e -> dialog.dispose());
         ok.addActionListener(e -> {
             result[0] = list.getSelectedValue();
@@ -355,10 +381,10 @@ final class Cabin {
     /** Modal password entry in the cabin style. Returns null when cancelled; callers must clear the array. */
     static char[] password(Component parent, String title, String message) {
         Window owner = parent instanceof Window w ? w : parent == null ? null : SwingUtilities.getWindowAncestor(parent);
-        JDialog dialog = new JDialog(owner, title, Dialog.ModalityType.APPLICATION_MODAL);
+        JDialog dialog = new JDialog(owner, I18n.t(title), Dialog.ModalityType.APPLICATION_MODAL);
         JPanel body = new JPanel(new BorderLayout(0, 10));
         body.setBorder(new EmptyBorder(14, 16, 14, 16));
-        JLabel label = new JLabel(message);
+        JLabel label = new JLabel(I18n.t(message));
         JPasswordField input = new JPasswordField(26);
         input.setFont(font(Font.PLAIN, 13f));
         input.setBorder(new CompoundBorder(new LineBorder(BORDER, 1, true), new EmptyBorder(5, 8, 5, 8)));
@@ -370,8 +396,8 @@ final class Cabin {
 
         final char[][] result = {null};
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        JButton cancel = new JButton("取消");
-        JButton ok = new JButton("确定");
+        JButton cancel = new JButton(I18n.t("取消"));
+        JButton ok = new JButton(I18n.t("确定"));
         cancel.addActionListener(e -> dialog.dispose());
         ok.addActionListener(e -> {
             result[0] = input.getPassword();
@@ -400,14 +426,14 @@ final class Cabin {
     /** Modal one-button message in the cabin style. */
     static void notice(Component parent, String title, String message) {
         Window owner = parent instanceof Window w ? w : parent == null ? null : SwingUtilities.getWindowAncestor(parent);
-        JDialog dialog = new JDialog(owner, title, Dialog.ModalityType.APPLICATION_MODAL);
+        JDialog dialog = new JDialog(owner, I18n.t(title), Dialog.ModalityType.APPLICATION_MODAL);
         JPanel body = new JPanel(new BorderLayout(0, 14));
         body.setBorder(new EmptyBorder(16, 18, 14, 18));
-        JLabel label = new JLabel("<html><body style='width:280px'>" + message + "</body></html>");
+        JLabel label = new JLabel("<html><body style='width:280px'>" + I18n.t(message) + "</body></html>");
         label.setFont(font(Font.PLAIN, 14f));
         body.add(label, BorderLayout.CENTER);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        JButton ok = new JButton("知道了");
+        JButton ok = new JButton(I18n.t("知道了"));
         ok.addActionListener(e -> dialog.dispose());
         actions.add(ok);
         body.add(actions, BorderLayout.SOUTH);
@@ -425,12 +451,12 @@ final class Cabin {
 
     static void showInfo(Component parent, String title, JComponent content, int width, int height) {
         Window owner = parent instanceof Window w ? w : SwingUtilities.getWindowAncestor(parent);
-        JDialog dialog = new JDialog(owner, title, Dialog.ModalityType.MODELESS);
+        JDialog dialog = new JDialog(owner, I18n.t(title), Dialog.ModalityType.MODELESS);
         JPanel body = new JPanel(new BorderLayout(0, 10));
         body.setBorder(new EmptyBorder(12, 16, 14, 16));
         body.add(content, BorderLayout.CENTER);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        JButton close = new JButton("知道了");
+        JButton close = new JButton(I18n.t("知道了"));
         close.addActionListener(e -> dialog.dispose());
         actions.add(close);
         body.add(actions, BorderLayout.SOUTH);

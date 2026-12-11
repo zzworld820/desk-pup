@@ -8,31 +8,31 @@ import javax.swing.*;
 /** Calm, low-effort office-slack toy: electronic wooden fish. */
 final class ZenToys {
     private static final String[] MERIT_LINES = {
-            "功德 +1", "Bug -1", "需求不改", "准点下班 +1", "心平气和", "咖啡续命 +1", "甲方满意 +1"
+            I18n.t("功德 +1"), "Bug -1", I18n.t("需求不改"), I18n.t("准点下班 +1"), I18n.t("心平气和"), I18n.t("咖啡续命 +1"), I18n.t("甲方满意 +1")
     };
 
     static void openWoodFish(Pup pet) {
-        JDialog d = new JDialog(pet.frame, "电子木鱼", false);
+        JDialog d = new JDialog(pet.frame, I18n.t("电子木鱼"), false);
         var panel = new WoodFishPanel(pet);
         var page = new JPanel(new BorderLayout());
         page.add(panel, BorderLayout.CENTER);
 
         var bar = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 6));
-        JToggleButton auto = new JToggleButton("自动敲（挂机积德）");
+        JToggleButton auto = new JToggleButton(I18n.t("自动敲（挂机积德）"));
         auto.setFocusPainted(false);
         auto.addActionListener(e -> {
             panel.autoTap = auto.isSelected();
             auto.setBackground(panel.autoTap ? Cabin.MOSS : Cabin.LINEN);
             auto.setForeground(panel.autoTap ? Color.WHITE : Cabin.INK);
         });
-        JLabel tip = new JLabel("点击木鱼或按空格键敲击");
+        JLabel tip = new JLabel(I18n.t("点击木鱼或按空格键敲击"));
         tip.setForeground(Cabin.MUTED);
         bar.add(auto);
         bar.add(tip);
         page.add(bar, BorderLayout.SOUTH);
 
         d.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-        d.setContentPane(Cabin.frame("电子木鱼 · 赛博积德", page));
+        d.setContentPane(Cabin.frame(I18n.t("电子木鱼 · 赛博积德"), page));
         d.getRootPane().registerKeyboardAction(e -> panel.tap(),
                 KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
         d.pack();
@@ -105,7 +105,7 @@ final class ZenToys {
 
             g.setColor(Cabin.INK);
             g.setFont(Cabin.font(Font.BOLD, 16f));
-            g.drawString("累计功德：" + count, 16, 28);
+            g.drawString(I18n.t("累计功德：") + count, 16, 28);
 
             // Little pet watching peacefully on the left
             Graphics2D pup = (Graphics2D) g.create();

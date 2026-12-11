@@ -6,31 +6,31 @@ import javax.swing.*;
 final class NearbyPets {
     private static String action(LanDirectory social,UUID id){
         var c=social.lookup(id);
-        if(social.blocked(id))return "解除屏蔽";
-        if(social.friend(id))return "写信";
-        if(c!=null&&c.relation().equals("incoming"))return "接受申请";
-        return c!=null&&c.relation().equals("outgoing")?"已申请":"加好友";
+        if(social.blocked(id))return I18n.t("解除屏蔽");
+        if(social.friend(id))return I18n.t("写信");
+        if(c!=null&&c.relation().equals("incoming"))return I18n.t("接受申请");
+        return c!=null&&c.relation().equals("outgoing")?I18n.t("已申请"):I18n.t("加好友");
     }
     static void open(Pup pet){
         PetNetwork net=pet.services.network;
-        JDialog view=new JDialog(pet.frame,"附近的宠物",false);
+        JDialog view=new JDialog(pet.frame,I18n.t("附近的宠物"),false);
         JPanel body=new JPanel(new BorderLayout(0,10));
         body.setBorder(BorderFactory.createEmptyBorder(14,14,14,14));
         LanDirectory social=net.social;
-        if(social==null){pet.say("局域网名片暂时不可用");return;}
-        JComboBox<String> tab=new JComboBox<>(new String[]{"附近小狗","我的好友","好友申请","已屏蔽"});
-        JButton edit=new JButton("编辑签名");
+        if(social==null){pet.say(I18n.t("局域网名片暂时不可用"));return;}
+        JComboBox<String> tab=new JComboBox<>(new String[]{I18n.t("附近小狗"),I18n.t("我的好友"),I18n.t("好友申请"),I18n.t("已屏蔽")});
+        JButton edit=new JButton(I18n.t("编辑签名"));
         edit.addActionListener(e->{
-            String value=Cabin.prompt(view,"编辑签名","我的签名（最多 80 字）",pet.data.getProperty("signature",""));
+            String value=Cabin.prompt(view,I18n.t("编辑签名"),I18n.t("我的签名（最多 80 字）"),pet.data.getProperty("signature",""));
             if(value!=null&&value.strip().length()<=80){
                 pet.data.setProperty("signature",value.strip());
                 pet.save();
                 net.announce();
             }
         });
-        JCheckBox hidden=new JCheckBox("对好友隐身",social.hidden());
+        JCheckBox hidden=new JCheckBox(I18n.t("对好友隐身"),social.hidden());
         hidden.addActionListener(e->{pet.data.setProperty("friendHidden",String.valueOf(hidden.isSelected()));pet.save();net.announce();});
-        JCheckBox strangers=new JCheckBox("接收陌生来信",Boolean.parseBoolean(pet.data.getProperty("strangerMail","true")));
+        JCheckBox strangers=new JCheckBox(I18n.t("接收陌生来信"),Boolean.parseBoolean(pet.data.getProperty("strangerMail","true")));
         strangers.addActionListener(e->{pet.data.setProperty("strangerMail",String.valueOf(strangers.isSelected()));pet.save();});
         JPanel account=new JPanel(new BorderLayout(10,0));
         account.setOpaque(false);
@@ -46,7 +46,7 @@ final class NearbyPets {
         JPanel meLeft=new JPanel(new FlowLayout(FlowLayout.LEFT,8,2));
         meLeft.setOpaque(false);
         meLeft.add(selfThumb);meLeft.add(meText);
-        JButton switchPet=new JButton("换班/预览");
+        JButton switchPet=new JButton(I18n.t("换班/预览"));
         switchPet.addActionListener(e->pet.openRoster());
         JPanel meRight=new JPanel(new FlowLayout(FlowLayout.RIGHT,6,2));
         meRight.setOpaque(false);
@@ -54,9 +54,9 @@ final class NearbyPets {
         account.add(meLeft,BorderLayout.WEST);
         account.add(meRight,BorderLayout.EAST);
         JTextField query=new JTextField(22);
-        JButton search=new JButton("查找");
+        JButton search=new JButton(I18n.t("查找"));
         JPanel top=new JPanel(new BorderLayout(6,4));
-        top.add(new JLabel("按名字或完整 ID 筛选"),BorderLayout.NORTH);top.add(query,BorderLayout.CENTER);top.add(search,BorderLayout.EAST);
+        top.add(new JLabel(I18n.t("按名字或完整 ID 筛选")),BorderLayout.NORTH);top.add(query,BorderLayout.CENTER);top.add(search,BorderLayout.EAST);
         body.add(account,BorderLayout.NORTH);
 
         DefaultListModel<PetNetwork.Profile> model=new DefaultListModel<>();
@@ -80,13 +80,13 @@ final class NearbyPets {
             CloudService cloud=pet.services.cloud;
             CloudClient.Channel channel=cloud!=null?cloud.channelFor(p.id())
                     :(net.nearby.containsKey(p.id())?CloudClient.Channel.LAN:CloudClient.Channel.NONE);
-            String titleText=p.name()+(openAccess?" · 已单独开放":"");
+            String titleText=p.name()+(openAccess?I18n.t(" · 已单独开放"):"");
             String sig=net.signatures.getOrDefault(p.id(),pet.data.getProperty("signature."+p.id(),"")).strip();
             if(sig.isEmpty()&&cloud!=null){
                 var cc=cloud.card(p.id());
                 if(cc!=null&&cc.signature()!=null&&!cc.signature().isBlank())sig=cc.signature().strip();
             }
-            if(sig.isEmpty())sig="暂无个性签名";
+            if(sig.isEmpty())sig=I18n.t("暂无个性签名");
             JPanel textCol=new JPanel(new GridLayout(2,1,0,3));
             textCol.setOpaque(false);
             JPanel titleLine=new JPanel(new FlowLayout(FlowLayout.LEFT,6,0));
@@ -114,7 +114,7 @@ final class NearbyPets {
             textCol.add(secondary);
             row.add(textCol,BorderLayout.CENTER);
             var buttons=new JPanel(new BorderLayout(4,0));buttons.setOpaque(false);
-            var main=new JButton(action(social,p.id()));main.setEnabled(!main.getText().equals("已申请"));
+            var main=new JButton(action(social,p.id()));main.setEnabled(!main.getText().equals(I18n.t("已申请")));
             buttons.add(main);var more=new JButton("⋯");more.setPreferredSize(new Dimension(40,30));buttons.add(more,BorderLayout.EAST);
             buttons.setPreferredSize(new Dimension(146,32));row.add(buttons,BorderLayout.EAST);
             row.setBorder(BorderFactory.createEmptyBorder(6,10,6,10));
@@ -128,7 +128,7 @@ final class NearbyPets {
             int index=i;sections[i]=new JButton(tab.getItemAt(i));
             sections[i].addActionListener(e->tab.setSelectedIndex(index));navigation.add(sections[i]);
         }
-        JButton inbox=new JButton("信箱");inbox.addActionListener(e->pet.openMailDirectory());navigation.add(inbox);
+        JButton inbox=new JButton(I18n.t("信箱"));inbox.addActionListener(e->pet.openMailDirectory());navigation.add(inbox);
         JPanel side=new JPanel(new BorderLayout());side.add(navigation,BorderLayout.NORTH);
         side.setBorder(BorderFactory.createEmptyBorder(0,0,0,12));body.add(side,BorderLayout.WEST);
         body.add(new JScrollPane(list),BorderLayout.CENTER);
@@ -136,11 +136,11 @@ final class NearbyPets {
         JLabel status=new JLabel();
         status.setForeground(Cabin.MUTED);
         JPanel footer=new JPanel(new BorderLayout(8,0));
-        JButton copy=new JButton("复制账号 ID");
+        JButton copy=new JButton(I18n.t("复制账号 ID"));
         copy.addActionListener(e->{
             java.awt.Toolkit.getDefaultToolkit().getSystemClipboard()
                     .setContents(new java.awt.datatransfer.StringSelection(pet.uid),null);
-            status.setText("已复制你的账号 ID 到剪贴板");
+            status.setText(I18n.t("已复制你的账号 ID 到剪贴板"));
         });
 
         java.util.function.Consumer<PetNetwork.Profile> primary=card->{
@@ -163,64 +163,64 @@ final class NearbyPets {
                 UUID id=card.id();var c=social.lookup(id);
                 var menu=new JPopupMenu();
                 if(!social.blocked(id)){
-                    menu.add(c!=null&&c.open()?"取消单独开放":"让它看见我").addActionListener(evt->social.allow(id));
-                    if(c!=null&&c.relation().equals("incoming"))menu.add("忽略申请").addActionListener(evt->social.change(c,"declined",false));
-                    menu.add("屏蔽").addActionListener(evt->social.block(id));
-                }else menu.add("解除屏蔽").addActionListener(evt->social.change(c,"known",false));
+                    menu.add(c!=null&&c.open()?I18n.t("取消单独开放"):I18n.t("让它看见我")).addActionListener(evt->social.allow(id));
+                    if(c!=null&&c.relation().equals("incoming"))menu.add(I18n.t("忽略申请")).addActionListener(evt->social.change(c,"declined",false));
+                    menu.add(I18n.t("屏蔽")).addActionListener(evt->social.block(id));
+                }else menu.add(I18n.t("解除屏蔽")).addActionListener(evt->social.change(c,"known",false));
                 menu.show(list,e.getX(),e.getY());
             }
         });
         list.registerKeyboardAction(e->{var card=list.getSelectedValue();if(card!=null)primary.accept(card);},
             KeyStroke.getKeyStroke("ENTER"),JComponent.WHEN_FOCUSED);
-        JButton knockBtn=new JButton("IP 敲门");
+        JButton knockBtn=new JButton(I18n.t("IP 敲门"));
         knockBtn.addActionListener(e->{
             var card=list.getSelectedValue();
-            String ip=Cabin.prompt(view,"IP 敲门","公司内网屏蔽组播时，输入同事的 IPv4 地址直接敲门：","");
+            String ip=Cabin.prompt(view,I18n.t("IP 敲门"),I18n.t("公司内网屏蔽组播时，输入同事的 IPv4 地址直接敲门："),"");
             if(ip!=null&&ip.strip().matches("(?:[0-9]{1,3}\\.){3}[0-9]{1,3}"))try{
                 var address=java.net.InetAddress.getByName(ip.strip());
                 if(card!=null&&social.friend(card.id()))social.reconnect(card.id(),address);
                 else social.connect(address);
-                status.setText("已向 "+ip.strip()+" 发出敲门请求");
-            }catch(Exception err){status.setText("地址无效");}
+                status.setText(I18n.t("已向 ")+ip.strip()+I18n.t(" 发出敲门请求"));
+            }catch(Exception err){status.setText(I18n.t("地址无效"));}
         });
 
         java.util.List<String> localIps=localLanAddresses();
-        JButton copyIp=new JButton(localIps.isEmpty()?"本机 IP 不可用":"复制本机 IP ("+localIps.get(0)+")");
+        JButton copyIp=new JButton(localIps.isEmpty()?I18n.t("本机 IP 不可用"):I18n.t("复制本机 IP (")+localIps.get(0)+")");
         copyIp.setEnabled(!localIps.isEmpty());
         copyIp.addActionListener(e->{
             String value=String.join(", ",localIps);
             java.awt.Toolkit.getDefaultToolkit().getSystemClipboard()
                     .setContents(new java.awt.datatransfer.StringSelection(localIps.get(0)),null);
-            status.setText("已复制本机 IP："+value+"（发给同事用「IP 敲门」连接）");
+            status.setText(I18n.t("已复制本机 IP：")+value+I18n.t("（发给同事用「IP 敲门」连接）"));
         });
 
-        JButton cloudAddBtn=new JButton("云端加好友");
+        JButton cloudAddBtn=new JButton(I18n.t("云端加好友"));
         cloudAddBtn.addActionListener(e->{
             CloudService cloud=pet.services.cloud;
             if(cloud==null||!cloud.enabled()){
-                if(Cabin.confirm(view,"未开启云端联机","云端加好友需要先开启云端联机（默认关闭）。现在打开云端联机设置吗？")){
+                if(Cabin.confirm(view,I18n.t("未开启云端联机"),I18n.t("云端加好友需要先开启云端联机（默认关闭）。现在打开云端联机设置吗？"))){
                     pet.openCloudSettings();
                 }
                 return;
             }
-            String input=Cabin.prompt(view,"云端加好友","输入对方的完整账号 ID，通过中央服务器发送好友申请：","");
+            String input=Cabin.prompt(view,I18n.t("云端加好友"),I18n.t("输入对方的完整账号 ID，通过中央服务器发送好友申请："),"");
             if(input==null||input.isBlank())return;
             try{
                 UUID target=UUID.fromString(input.strip());
                 PetNetwork.background("pet-cloud-add-friend",()->{
                     try{
                         var card=cloud.addFriendByCloud(target);
-                        SwingUtilities.invokeLater(()->status.setText("已通过云端向「"+card.petName()+"」发送好友申请"));
+                        SwingUtilities.invokeLater(()->status.setText(I18n.t("已通过云端向「")+card.petName()+I18n.t("」发送好友申请")));
                     }catch(Exception err){
-                        SwingUtilities.invokeLater(()->status.setText("云端加好友失败："+err.getMessage()));
+                        SwingUtilities.invokeLater(()->status.setText(I18n.t("云端加好友失败：")+err.getMessage()));
                     }
                 });
             }catch(IllegalArgumentException invalid){
-                status.setText("账号 ID 格式无效，请输入完整 UUID");
+                status.setText(I18n.t("账号 ID 格式无效，请输入完整 UUID"));
             }
         });
 
-        JButton cloudBtn=new JButton("云端联机…");
+        JButton cloudBtn=new JButton(I18n.t("云端联机…"));
         cloudBtn.addActionListener(e->pet.openCloudSettings());
 
         JPanel actions=new JPanel(new FlowLayout(FlowLayout.LEFT,6,0));
@@ -228,16 +228,16 @@ final class NearbyPets {
         actions.add(cloudAddBtn);
         actions.add(copyIp);
         actions.add(cloudBtn);
-        JButton connection=new JButton("本机连接状态");actions.add(connection);
+        JButton connection=new JButton(I18n.t("本机连接状态"));actions.add(connection);
         connection.addActionListener(e->{
             long seen=net.lastPeerSeen;
-            String last=seen==0?"本次启动尚未发现":new java.text.SimpleDateFormat("HH:mm:ss").format(new Date(seen));
-            String ipText=localIps.isEmpty()?"未检测到可用局域网 IPv4":String.join(" / ",localIps);
-            var info=new JTextArea("本机局域网 IP："+ipText+"\n发现服务："+net.status+"\n公开串门："+(net.visible?"开启":"关闭")+"\n最近发现伙伴："+last+
-                "\n附近小狗："+net.nearby.size()+"\n待投递信件："+(pet.services.mailbox==null?"不可用":pet.services.mailbox.pending().size())+
-                "\n\n提示：部分公司 Wi-Fi 会屏蔽组播发现，此时可复制本机 IP 发给同事，对方点「IP 敲门」即可直连。");
+            String last=seen==0?I18n.t("本次启动尚未发现"):new java.text.SimpleDateFormat("HH:mm:ss").format(new Date(seen));
+            String ipText=localIps.isEmpty()?I18n.t("未检测到可用局域网 IPv4"):String.join(" / ",localIps);
+            var info=new JTextArea(I18n.t("本机局域网 IP：")+ipText+I18n.t("\n发现服务：")+net.status+I18n.t("\n公开串门：")+(net.visible?I18n.t("开启"):I18n.t("关闭"))+I18n.t("\n最近发现伙伴：")+last+
+                I18n.t("\n附近小狗：")+net.nearby.size()+I18n.t("\n待投递信件：")+(pet.services.mailbox==null?I18n.t("不可用"):pet.services.mailbox.pending().size())+
+                I18n.t("\n\n提示：部分公司 Wi-Fi 会屏蔽组播发现，此时可复制本机 IP 发给同事，对方点「IP 敲门」即可直连。"));
             info.setLineWrap(true);info.setWrapStyleWord(true);
-            info.setEditable(false);Cabin.showInfo(view,"本机连接状态",info,410,270);
+            info.setEditable(false);Cabin.showInfo(view,I18n.t("本机连接状态"),info,410,270);
         });
         JPanel lower=new JPanel(new BorderLayout(0,8));
         lower.add(top,BorderLayout.NORTH);
@@ -261,18 +261,18 @@ final class NearbyPets {
                 Graphics2D g=img.createGraphics();g.scale(.28,.28);new Dog(style).draw(g,Action.GUARD,0,0,null,null,Cabin.theme());g.dispose();
                 selfThumb.setIcon(new ImageIcon(img));
             }
-            me.setText(pet.title+"（当前值班）");
+            me.setText(pet.title+I18n.t("（当前值班）"));
             String mySig=pet.data.getProperty("signature","").strip();
-            if(mySig.isEmpty())mySig="暂无签名";
+            if(mySig.isEmpty())mySig=I18n.t("暂无签名");
             else if(mySig.length()>22)mySig=mySig.substring(0,22)+"…";
             String shortId=pet.uid!=null&&pet.uid.length()>8?pet.uid.substring(0,8):String.valueOf(pet.uid);
-            meMeta.setText("账号 "+shortId+" · "+mySig);
-            meMeta.setToolTipText("账号 ID："+pet.uid+"  签名："+pet.data.getProperty("signature",""));
+            meMeta.setText(I18n.t("账号 ")+shortId+" · "+mySig);
+            meMeta.setToolTipText(I18n.t("账号 ID：")+pet.uid+I18n.t("  签名：")+pet.data.getProperty("signature",""));
         };
         Runnable refresh=()->{
             refreshSelf.run();
             CloudService cloud=pet.services.cloud;
-            cloudBtn.setText("云端："+(cloud==null?"已关闭":cloud.state().label));
+            cloudBtn.setText(I18n.t("云端：")+(cloud==null?I18n.t("已关闭"):cloud.state().label));
             String term=query.getText().strip().toLowerCase(Locale.ROOT);
             var selected=list.getSelectedValue();
             Collection<PetNetwork.Profile> source;
@@ -302,9 +302,9 @@ final class NearbyPets {
                 if(reorder)model.addElement(card);else if(changed)model.set(i,card);
             }
             long pending=social.book.values().stream().filter(c->c.relation().equals("incoming")).count();
-            sections[2].setText(pending==0?"好友申请":"好友申请 ("+pending+")");
+            sections[2].setText(pending==0?I18n.t("好友申请"):I18n.t("好友申请 (")+pending+")");
             if(reorder&&selected!=null)for(int i=0;i<model.size();i++)if(model.get(i).id().equals(selected.id()))list.setSelectedIndex(i);
-            status.setText(net.socketReady()?(model.isEmpty()?"暂未搜到附近小狗；若公司内网屏蔽组播，可用「IP 敲门」直连":"找到 "+model.size()+" 位伙伴"):net.status);
+            status.setText(net.socketReady()?(model.isEmpty()?I18n.t("暂未搜到附近小狗；若公司内网屏蔽组播，可用「IP 敲门」直连"):I18n.t("找到 ")+model.size()+I18n.t(" 位伙伴")):net.status);
 
         };
 
@@ -313,7 +313,7 @@ final class NearbyPets {
         var timer=new javax.swing.Timer(1000,e->refresh.run());
         view.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         view.addWindowListener(new java.awt.event.WindowAdapter(){public void windowClosed(java.awt.event.WindowEvent e){timer.stop();}});
-        view.setContentPane(Cabin.frame("林间通讯录",body));
+        view.setContentPane(Cabin.frame(I18n.t("林间通讯录"),body));
         Runnable section=()->{for(int i=0;i<sections.length;i++){boolean active=i==tab.getSelectedIndex();sections[i].setBackground(active?Cabin.MOSS:Cabin.LINEN);sections[i].setForeground(active?Color.WHITE:Cabin.INK);}refresh.run();};
         tab.addActionListener(e->section.run());section.run();
         view.setMinimumSize(new Dimension(700,480));

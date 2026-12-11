@@ -9,7 +9,7 @@ import javax.swing.event.*;
 class Adoption extends JPanel {
     // One palette across the app: the adoption screen shares the cabin's paper, ink and moss.
     static final Color paper=Cabin.PAPER, ink=Cabin.INK, green=Cabin.MOSS;
-    final JButton adopt=new JButton("领养它");
+    final JButton adopt=new JButton(I18n.t("领养它"));
     final JTextField name=new JTextField();
     Dog dog;
     Adoption(List<Properties> packs,BiConsumer<Properties,String> submit){
@@ -24,7 +24,9 @@ class Adoption extends JPanel {
                 ?BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Christmas.CRIMSON_DARK,3),
                         BorderFactory.createEmptyBorder(19,21,21,21))
                 :BorderFactory.createEmptyBorder(22,24,24,24));
-        JList<String> choices=new JList<>(packs.stream().map(p->p.getProperty("name")).toArray(String[]::new));
+        DefaultListModel<String> choiceModel=new DefaultListModel<>();
+        for(Properties p:packs)choiceModel.addElement(I18n.t(p.getProperty("name")));
+        JList<String> choices=new JList<>(choiceModel);
         Icon[] thumbnails=packs.stream().map(Adoption::thumbnail).toArray(Icon[]::new);
         choices.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         choices.setLayoutOrientation(JList.HORIZONTAL_WRAP);
@@ -32,7 +34,7 @@ class Adoption extends JPanel {
         choices.setFixedCellWidth(114);
         choices.setFixedCellHeight(86);
         choices.setBackground(bgPaper);
-        choices.getAccessibleContext().setAccessibleName(headingTitle);
+        choices.getAccessibleContext().setAccessibleName(I18n.t(headingTitle));
         choices.setCellRenderer(new DefaultListCellRenderer(){
             @Override public Component getListCellRendererComponent(JList<?> list,Object value,int index,
                                                                     boolean selected,boolean focused){
@@ -42,6 +44,7 @@ class Adoption extends JPanel {
                 setHorizontalTextPosition(CENTER);
                 setVerticalTextPosition(BOTTOM);
                 setIconTextGap(1);
+                setFont(Cabin.font(Font.PLAIN,12f));
                 setForeground(ink);
                 setBackground(selected?Cabin.selected():bgPaper);
                 setBorder(BorderFactory.createLineBorder(selected?accent:Cabin.rule(),1,true));
@@ -49,10 +52,10 @@ class Adoption extends JPanel {
             }
         });
         choices.setSelectedIndex(Math.max(0,Math.min(initialIndex,packs.size()-1)));
-        JLabel title=new JLabel(headingTitle);
+        JLabel title=new JLabel(I18n.t(headingTitle));
         title.setForeground(christmas?Christmas.CRIMSON_DARK:ink);
-        title.setFont(Cabin.font(Font.BOLD,26f));
-        JComponent titleRow=title;
+        title.setFont(Cabin.font(Font.BOLD,24f));
+        JComponent titleLeft=title;
         if(christmas){
             JPanel header=new JPanel(new FlowLayout(FlowLayout.LEFT,8,0));
             header.setOpaque(false);
@@ -64,8 +67,19 @@ class Adoption extends JPanel {
             holly.setPreferredSize(new Dimension(26,28));
             header.add(holly);
             header.add(title);
-            titleRow=header;
+            titleLeft=header;
         }
+        JComboBox<I18n.Lang> langBox=new JComboBox<>(I18n.Lang.values());
+        langBox.setSelectedItem(I18n.language());
+        langBox.setFont(Cabin.font(Font.PLAIN,12f));
+        langBox.setBackground(Cabin.card());
+        langBox.setForeground(ink);
+        langBox.setFocusable(false);
+        langBox.setToolTipText(I18n.t("语言"));
+        JPanel titleRow=new JPanel(new BorderLayout(8,0));
+        titleRow.setOpaque(false);
+        titleRow.add(titleLeft,BorderLayout.WEST);
+        titleRow.add(langBox,BorderLayout.EAST);
         JPanel portrait=new JPanel(){
             protected void paintComponent(Graphics raw){
                 super.paintComponent(raw);
@@ -95,7 +109,7 @@ class Adoption extends JPanel {
         add(preview,BorderLayout.NORTH);
         JPanel form=new JPanel(new GridBagLayout());form.setOpaque(false);add(form);
         GridBagConstraints c=new GridBagConstraints();c.gridx=0;c.weightx=1;c.fill=GridBagConstraints.HORIZONTAL;c.gridy=0;
-        JLabel heading=new JLabel();heading.setForeground(ink);heading.setFont(Cabin.font(Font.BOLD,24f));
+        JLabel heading=new JLabel();heading.setForeground(ink);heading.setFont(Cabin.font(Font.BOLD,22f));
         form.add(heading,c);c.gridy++;
         JTextArea bio=new JTextArea(2,22);bio.setOpaque(false);bio.setEditable(false);bio.setFocusable(false);bio.setLineWrap(true);bio.setWrapStyleWord(true);bio.setForeground(Cabin.MUTED);bio.setFont(Cabin.font(Font.PLAIN,14f));
         c.insets=new Insets(6,0,0,0);form.add(bio,c);c.gridy++;
@@ -106,7 +120,7 @@ class Adoption extends JPanel {
             picker.setPreferredSize(new Dimension(350,packs.size()>3?103:86));
             form.add(picker,c);c.gridy++;
         }
-        JLabel label=new JLabel("给它起个名字");label.setLabelFor(name);label.setForeground(ink);label.setFont(Cabin.font(Font.BOLD,13f));
+        JLabel label=new JLabel(I18n.t("给它起个名字"));label.setLabelFor(name);label.setForeground(ink);label.setFont(Cabin.font(Font.BOLD,13f));
         c.insets=new Insets(16,0,6,0);form.add(label,c);c.gridy++;
         name.setFont(Cabin.font(Font.PLAIN,16f));name.setBackground(new Color(255,252,243));name.setForeground(ink);name.setCaretColor(ink);name.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Cabin.BORDER,1,true),BorderFactory.createEmptyBorder(8,12,8,12)));
         c.insets=new Insets(0,0,0,0);form.add(name,c);c.gridy++;
@@ -135,15 +149,41 @@ class Adoption extends JPanel {
             }
             Properties p=packs.get(index);
             dog=new Dog(p);
-            heading.setText(p.getProperty("name")+" · "+p.getProperty("role"));
-            bio.setText(p.getProperty("description"));
+            heading.setText(I18n.t(p.getProperty("name"))+" · "+I18n.t(p.getProperty("role")));
+            bio.setText(I18n.t(p.getProperty("description")));
             portrait.repaint();
         };
+        Runnable refreshLanguage=()->{
+            title.setText(I18n.t(headingTitle));
+            title.setFont(Cabin.font(Font.BOLD,24f));
+            heading.setFont(Cabin.font(Font.BOLD,22f));
+            bio.setFont(Cabin.font(Font.PLAIN,14f));
+            adopt.setText(I18n.t("领养它"));
+            adopt.setFont(Cabin.font(Font.BOLD,15f));
+            String s=name.getText().strip();
+            label.setText(s.length()>24?I18n.t("名字最多 24 个字符"):I18n.t("给它起个名字"));
+            label.setFont(Cabin.font(Font.BOLD,13f));
+            name.setFont(Cabin.font(Font.PLAIN,16f));
+            langBox.setFont(Cabin.font(Font.PLAIN,12f));
+            langBox.setToolTipText(I18n.t("语言"));
+            for(int i=0;i<packs.size();i++)choiceModel.set(i,I18n.t(packs.get(i).getProperty("name")));
+            choices.getAccessibleContext().setAccessibleName(I18n.t(headingTitle));
+            refresh.run();
+            revalidate();
+            repaint();
+        };
+        langBox.addActionListener(e->{
+            I18n.Lang picked=(I18n.Lang)langBox.getSelectedItem();
+            if(picked!=null&&picked!=I18n.language()){
+                I18n.persistChoice(Pup.home,null,picked);
+            }
+        });
+        I18n.addListener(refreshLanguage);
         refresh.run();
         choices.addListSelectionListener(e->{if(!e.getValueIsAdjusting())refresh.run();});
         adopt.setEnabled(false);
         name.getDocument().addDocumentListener(new DocumentListener(){
-            void update(){String s=name.getText().strip();adopt.setEnabled(!s.isEmpty()&&s.length()<=24);label.setText(s.length()>24?"名字最多 24 个字符":"给它起个名字");buttonRow.repaint();}
+            void update(){String s=name.getText().strip();adopt.setEnabled(!s.isEmpty()&&s.length()<=24);label.setText(s.length()>24?I18n.t("名字最多 24 个字符"):I18n.t("给它起个名字"));buttonRow.repaint();}
             public void insertUpdate(DocumentEvent e){update();}public void removeUpdate(DocumentEvent e){update();}public void changedUpdate(DocumentEvent e){update();}
         });
         adopt.addActionListener(e->{
@@ -151,7 +191,13 @@ class Adoption extends JPanel {
             if(index>=0)submit.accept(packs.get(index),name.getText().strip());
         });
         Timer animation=new Timer(90,e->portrait.repaint());
-        addHierarchyListener(e->{if(isShowing())animation.start();else animation.stop();});
+        addHierarchyListener(e->{
+            if(isShowing())animation.start();
+            else{
+                animation.stop();
+                if(!isDisplayable())I18n.removeListener(refreshLanguage);
+            }
+        });
     }
 
     private static Icon thumbnail(Properties pack){

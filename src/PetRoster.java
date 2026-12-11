@@ -74,9 +74,9 @@ final class PetRoster {
             int mins = Math.max(0, totalMinutes);
             int hours = mins / 60;
             int rem = mins % 60;
-            if (hours == 0) return rem + " 分钟";
-            if (rem == 0) return hours + " 小时";
-            return hours + " 小时 " + rem + " 分";
+            if (hours == 0) return rem + I18n.t(" 分钟");
+            if (rem == 0) return hours + I18n.t(" 小时");
+            return hours + I18n.t(" 小时 ") + rem + I18n.t(" 分");
         }
     }
 
@@ -91,7 +91,7 @@ final class PetRoster {
                 if (rec == null || rec.petId == null || rec.petId.isBlank() || rec.packId == null || rec.packId.isBlank()) {
                     continue;
                 }
-                if (rec.name == null || rec.name.isBlank()) rec.name = "小狗";
+                if (rec.name == null || rec.name.isBlank()) rec.name = I18n.t("小狗");
                 if (rec.mealMemory == null) rec.mealMemory = new LinkedHashMap<>();
                 list.add(rec);
             } catch (RuntimeException ignored) {}

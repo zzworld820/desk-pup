@@ -60,10 +60,10 @@ final class Mailbox {
     synchronized void queue(PetMail.Letter letter) throws IOException {
         Entry existing=outgoing.get(letter.id());
         if(existing!=null){
-            if(!existing.letter().equals(letter))throw new IOException("信件 ID 冲突");
+            if(!existing.letter().equals(letter))throw new IOException(I18n.t("信件 ID 冲突"));
             return;
         }
-        if(!letter.valid())throw new IOException("收信人或正文格式无效");
+        if(!letter.valid())throw new IOException(I18n.t("收信人或正文格式无效"));
         saveOutgoing(letter,State.WAITING);
     }
 
@@ -107,11 +107,11 @@ final class Mailbox {
     }
 
     synchronized boolean receive(PetMail.Letter letter) throws IOException {
-        if(!letter.valid())throw new IOException("收到的信件无效");
+        if(!letter.valid())throw new IOException(I18n.t("收到的信件无效"));
         String key=incomingKey(letter);
         Entry existing=incoming.get(key);
         if(existing!=null){
-            if(!existing.letter().equals(letter))throw new IOException("信件 ID 冲突");
+            if(!existing.letter().equals(letter))throw new IOException(I18n.t("信件 ID 冲突"));
             return false;
         }
         var entry=new Entry(letter,State.RECEIVED,System.currentTimeMillis());

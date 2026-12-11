@@ -21,7 +21,7 @@ final class PetHome {
 
     Result update(String nickname,FestivalTheme theme,boolean create)throws IOException,InterruptedException{
         if(create)Files.createDirectories(directory);
-        if(!exists())throw new IOException("找不到小狗的家");
+        if(!exists())throw new IOException(I18n.t("找不到小狗的家"));
 
         String label=shortcutName(nickname);
         Path icon=prepareIcon(theme);
@@ -35,7 +35,7 @@ final class PetHome {
         Path desktop;
         try{desktop=Roaming.directory();}
         catch(InterruptedException interrupted){throw interrupted;}
-        catch(Exception failure){throw new IOException("无法查找桌面目录",failure);}
+        catch(Exception failure){throw new IOException(I18n.t("无法查找桌面目录"),failure);}
         try{
             if(!Files.readAttributes(desktop,java.nio.file.attribute.BasicFileAttributes.class).isDirectory())
                 return Result.DIRECTORY_ONLY;
@@ -101,13 +101,13 @@ final class PetHome {
             case 0 -> Result.READY;
             case 2 -> Result.DIRECTORY_ONLY;
             case 3 -> Result.DEFAULT_ICON;
-            default -> throw new IOException("系统没能设置桌面快捷方式");
+            default -> throw new IOException(I18n.t("系统没能设置桌面快捷方式"));
         };
     }
 
     static String shortcutName(String nickname){
         String safe=nickname.replaceAll("[\\p{Cntrl}<>:\"/\\\\|?*]","_").strip();
-        return (safe.isBlank()?"小狗":safe)+"的家";
+        return (safe.isBlank()?I18n.t("小狗"):safe)+I18n.t("的家");
     }
 
     static Path desktopSymlink(Path desktop,Path directory,String label,boolean create)throws IOException{
@@ -128,7 +128,7 @@ final class PetHome {
             try{return Files.createSymbolicLink(candidate,directory);}
             catch(FileAlreadyExistsException occupied){/* Leave the existing item alone. */}
         }
-        throw new IOException("桌面上已经有太多同名项目");
+        throw new IOException(I18n.t("桌面上已经有太多同名项目"));
     }
 
     private boolean decorateLinux(Path link,Path icon)throws IOException,InterruptedException{
@@ -199,19 +199,19 @@ final class PetHome {
         var process=builder.start();
         if(await(process)!=0){
             String error=new String(process.getErrorStream().readNBytes(2048),StandardCharsets.UTF_8).strip();
-            throw new IOException(error.isEmpty()?"访达没能设置桌面替身":error);
+            throw new IOException(error.isEmpty()?I18n.t("访达没能设置桌面替身"):error);
         }
         return switch(new String(process.getInputStream().readAllBytes(),StandardCharsets.UTF_8).strip()){
             case "ready" -> Result.READY;
             case "directory" -> Result.DIRECTORY_ONLY;
             case "default" -> Result.DEFAULT_ICON;
-            default -> throw new IOException("访达返回了未知的替身状态");
+            default -> throw new IOException(I18n.t("访达返回了未知的替身状态"));
         };
     }
 
     private static int await(Process process)throws IOException,InterruptedException{
         try{
-            if(!process.waitFor(12,TimeUnit.SECONDS))throw new IOException("系统设置图标超时");
+            if(!process.waitFor(12,TimeUnit.SECONDS))throw new IOException(I18n.t("系统设置图标超时"));
             return process.exitValue();
         }finally{
             if(process.isAlive())process.destroyForcibly();

@@ -19,19 +19,19 @@ class FileMeal extends TransferHandler {
     FileMeal(Pup p){this.p=p;}
     boolean busy(){return checkingUpdate||servingBatch;}
     public boolean canImport(TransferSupport s){boolean ok=s.isDrop()&&s.isDataFlavorSupported(DataFlavor.javaFileListFlavor);
-        if(ok&&!p.data.containsKey("feedingNotice"))p.say("喂食会把文件或整个文件夹移到回收站");
+        if(ok&&!p.data.containsKey("feedingNotice"))p.say(I18n.t("喂食会把文件或整个文件夹移到回收站"));
         return ok;}
     public boolean importData(TransferSupport s){
         if(!canImport(s))return false;
         try{
             List<?> files=(List<?>)s.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
             if(servingBatch){
-                p.say("上一锅还在准备呢。");
+                p.say(I18n.t("上一锅还在准备呢。"));
                 return false;
             }
             if(files.size()>1){
                 if((s.getSourceDropActions()&COPY)==0){
-                    p.say("请以复制方式拖入，让我逐个处理。");
+                    p.say(I18n.t("请以复制方式拖入，让我逐个处理。"));
                     return false;
                 }
                 s.setDropAction(COPY);
@@ -41,24 +41,24 @@ class FileMeal extends TransferHandler {
             Path path=f.toPath();
             var attributes=Files.readAttributes(path,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
             if(!attributes.isRegularFile()&&!attributes.isDirectory()){
-                p.say("请拖入普通文件或文件夹。");
+                p.say(I18n.t("请拖入普通文件或文件夹。"));
                 return false;
             }
             if(attributes.isRegularFile()&&isUpdateFile(path)){
                 if((s.getSourceDropActions()&COPY)==0){
-                    p.say("请以复制方式拖入，原包要留着。");
+                    p.say(I18n.t("请以复制方式拖入，原包要留着。"));
                     return false;
                 }
                 s.setDropAction(COPY);
                 return handleUpdateDrop(path);
             }
             return serveMeal(path,attributes);
-        }catch(Exception e){p.say("没能移入回收站，这顿没吃成。");return false;}
+        }catch(Exception e){p.say(I18n.t("没能移入回收站，这顿没吃成。"));return false;}
     }
 
     private boolean confirmMeal(){
         if(p.data.containsKey("feedingNotice"))return true;
-        if(!Cabin.confirm(p.frame,"首次喂食","喂食会将所选普通文件或整个文件夹移入系统回收站。继续喂食？"))return false;
+        if(!Cabin.confirm(p.frame,I18n.t("首次喂食"),I18n.t("喂食会将所选普通文件或整个文件夹移入系统回收站。继续喂食？")))return false;
         p.data.setProperty("feedingNotice","seen");p.save();return true;
     }
     boolean handleBatchDrop(List<?> files){
@@ -68,7 +68,7 @@ class FileMeal extends TransferHandler {
         }
         if(paths.isEmpty()||!confirmMeal())return false;
         servingBatch=true;
-        p.say("我来煮一锅大杂烩！");
+        p.say(I18n.t("我来煮一锅大杂烩！"));
         record BatchMeal(int moved,int folders,double bytes,int variety,int updateFiles) {}
         new SwingWorker<BatchMeal,Void>(){
             @Override protected BatchMeal doInBackground(){
@@ -105,17 +105,17 @@ class FileMeal extends TransferHandler {
                 try{
                     var batch=get();
                     int left=paths.size()-batch.moved();
-                    String updateHint=batch.updateFiles()>0?" 更新包请单独拖入。":"";
+                    String updateHint=batch.updateFiles()>0?I18n.t(" 更新包请单独拖入。"):"";
                     if(batch.moved()==0){
-                        p.say("没有项目移入回收站。"+updateHint);
+                        p.say(I18n.t("没有项目移入回收站。")+updateHint);
                         return;
                     }
                     p.acceptBatchMeal(batch.moved()-batch.folders(),batch.folders(),batch.bytes(),batch.variety());
-                    if(left>0)p.say(p.speech+" 有 "+left+" 项未移入回收站。"+updateHint);
+                    if(left>0)p.say(p.speech+I18n.t(" 有 ")+left+I18n.t(" 项未移入回收站。")+updateHint);
                 }catch(InterruptedException interrupted){
                     Thread.currentThread().interrupt();
                 }catch(ExecutionException failure){
-                    p.say("这锅大杂烩没处理完。");
+                    p.say(I18n.t("这锅大杂烩没处理完。"));
                 }finally{
                     servingBatch=false;
                 }
@@ -142,7 +142,7 @@ class FileMeal extends TransferHandler {
         }catch(IOException|RuntimeException failure){
             System.err.println(failure);
         }
-        p.say("没能移入回收站，这顿没吃成。");
+        p.say(I18n.t("没能移入回收站，这顿没吃成。"));
         return false;
     }
 
@@ -161,27 +161,27 @@ class FileMeal extends TransferHandler {
     boolean handleUpdateDrop(Path file){
         String name=file.getFileName().toString().toLowerCase(Locale.ROOT);
         if(isInstaller(name)){
-            p.say("这是安装包，退出后再打开它吧。");
+            p.say(I18n.t("这是安装包，退出后再打开它吧。"));
             return true;
         }
         if(!name.endsWith(".pup"))return false;
         PetNetwork network=p.services.network;
         if(network==null){
-            p.say("更新目录暂时用不了。");
+            p.say(I18n.t("更新目录暂时用不了。"));
             return false;
         }
         if(checkingUpdate||p.upgrading){
-            p.say("上一份更新还在处理呢。");
+            p.say(I18n.t("上一份更新还在处理呢。"));
             return false;
         }
 
         checkingUpdate=true;
-        p.say("让我看看这是什么新本领。");
+        p.say(I18n.t("让我看看这是什么新本领。"));
         record CheckedUpdate(PetUpdates.Bundle bundle,BasicFileAttributes source,boolean accepted) {}
         new SwingWorker<CheckedUpdate,Void>(){
             @Override protected CheckedUpdate doInBackground() throws Exception {
                 var source=Files.readAttributes(file,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
-                if(!source.isRegularFile())throw new IOException("更新包必须是普通文件");
+                if(!source.isRegularFile())throw new IOException(I18n.t("更新包必须是普通文件"));
                 var bundle=PetUpdates.readDropped(file);
                 return new CheckedUpdate(bundle,source,network.updates.accept(bundle));
             }
@@ -194,15 +194,15 @@ class FileMeal extends TransferHandler {
                         handleKnownUpdate(file,bundle,checked.source(),network.updates);
                     }else if(bundle.kind()==PetUpdates.Kind.STYLE){
                         p.refreshStyle();
-                        p.say("换好新衣服啦！");
+                        p.say(I18n.t("换好新衣服啦！"));
                     }else{
-                        p.say("新本领收到！右键确认后我再重启。");
+                        p.say(I18n.t("新本领收到！右键确认后我再重启。"));
                     }
                 }catch(InterruptedException interrupted){
                     Thread.currentThread().interrupt();
-                    p.say("刚才没检查完，请再拖一次。");
+                    p.say(I18n.t("刚才没检查完，请再拖一次。"));
                 }catch(ExecutionException failure){
-                    p.say("验包失败，请检查更新包和存档目录。");
+                    p.say(I18n.t("验包失败，请检查更新包和存档目录。"));
                 }finally{
                     checkingUpdate=false;
                 }
@@ -216,26 +216,26 @@ class FileMeal extends TransferHandler {
         int applied=kind==PetUpdates.Kind.APP?updates.active:p.appliedStyleVersion;
         int latest=updates.version(kind);
         if(bundle.version()!=latest){
-            p.say("这份更新版本更旧，原包留着。");
+            p.say(I18n.t("这份更新版本更旧，原包留着。"));
         }else if(bundle.version()!=applied || p.upgrading){
-            p.say(kind==PetUpdates.Kind.APP?"这份更新已暂存，右键确认后再重启。":"这份衣服还没穿上，原包留着。");
+            p.say(kind==PetUpdates.Kind.APP?I18n.t("这份更新已暂存，右键确认后再重启。"):I18n.t("这份衣服还没穿上，原包留着。"));
         }else{
             try{
                 Path realFile=file.toRealPath();
                 Path bundledRelease=PetUpdates.launcher().toRealPath().resolveSibling("release.pup");
                 if(realFile.startsWith(updates.dir.toRealPath()) || realFile.equals(bundledRelease)){
-                    p.say("这是程序自己的更新包，留着备用。");
+                    p.say(I18n.t("这是程序自己的更新包，留着备用。"));
                     return;
                 }
                 var current=Files.readAttributes(file,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
                 if(!current.isRegularFile() || !Objects.equals(source.fileKey(),current.fileKey())
                     || source.size()!=current.size() || !source.lastModifiedTime().equals(current.lastModifiedTime())){
-                    p.say("更新包刚才有变动，请再拖一次。");
+                    p.say(I18n.t("更新包刚才有变动，请再拖一次。"));
                     return;
                 }
                 serveMeal(file,current);
             }catch(Exception failure){
-                p.say("没能移入回收站，这顿没吃成。");
+                p.say(I18n.t("没能移入回收站，这顿没吃成。"));
             }
         }
     }

@@ -34,10 +34,10 @@ final class LetterDesk extends JDialog {
             super.paintComponent(graphics);
         }
     };
-    private final JLabel status = new JLabel("草稿保存在本机");
-    private final JLabel help = new JLabel("点右侧选择好友或附近小狗即可寄信；只写名字时，信留在本机。");
-    private final JButton seal = new JButton("封好信件");
-    private final JButton done = new JButton("收好");
+    private final JLabel status = new JLabel(I18n.t("草稿保存在本机"));
+    private final JLabel help = new JLabel(I18n.t("点右侧选择好友或附近小狗即可寄信；只写名字时，信留在本机。"));
+    private final JButton seal = new JButton(I18n.t("封好信件"));
+    private final JButton done = new JButton(I18n.t("收好"));
     private final CardLayout layout = new CardLayout();
     private final JPanel pages = new JPanel(layout);
     private final Stationery scene = new Stationery();
@@ -53,7 +53,7 @@ final class LetterDesk extends JDialog {
     private boolean dirty;
 
     LetterDesk(Pup pet) {
-        super(pet.frame, "给朋友写信", false);
+        super(pet.frame, I18n.t("给朋友写信"), false);
         this.pet = pet;
         stationeryDog=new Dog(pet.pack);
         var draft = readDraft();
@@ -63,7 +63,7 @@ final class LetterDesk extends JDialog {
             storedId=null;
         }
         messageId=storedId==null?UUID.randomUUID():storedId;
-        originalDate = draft.getProperty("date", LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy 年 M 月 d 日")));
+        originalDate = draft.getProperty("date", LocalDate.now().format(DateTimeFormatter.ofPattern(I18n.t("yyyy 年 M 月 d 日"))));
         UUID draftRecipient = parseId(draft.getProperty("recipientId", ""));
         String draftTo = draft.getProperty("to", "");
         if (draftRecipient != null) {
@@ -117,7 +117,7 @@ final class LetterDesk extends JDialog {
         to.getDocument().addDocumentListener(toEdits);
         letter.getDocument().addDocumentListener(bodyEdits);
         updateSeal();
-        setContentPane(Cabin.frame("木屋写字台",desk));
+        setContentPane(Cabin.frame(I18n.t("木屋写字台"),desk));
         seal.setBackground(Cabin.MOSS);
         seal.setForeground(Color.WHITE);
         done.setBackground(Cabin.MOSS);
@@ -152,7 +152,7 @@ final class LetterDesk extends JDialog {
                 BorderFactory.createLineBorder(RULE), new EmptyBorder(16, 22, 24, 22)));
         JPanel header = new JPanel(new BorderLayout(8, 10));
         header.setOpaque(false);
-        JLabel title = new JLabel("给朋友的一封信");
+        JLabel title = new JLabel(I18n.t("给朋友的一封信"));
         title.setFont(title.getFont().deriveFont(Font.BOLD, 21f));
         title.setForeground(Adoption.ink);
         header.add(title);
@@ -161,14 +161,14 @@ final class LetterDesk extends JDialog {
         header.add(date, BorderLayout.EAST);
         JPanel address = new JPanel(new BorderLayout(10, 0));
         address.setOpaque(false);
-        JLabel label = new JLabel("收信人");
+        JLabel label = new JLabel(I18n.t("收信人"));
         label.setLabelFor(to);
         to.setOpaque(false);
         to.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, RULE));
         address.add(label, BorderLayout.WEST);
         address.add(to);
-        to.setToolTipText("点击右侧按钮选择好友或附近小狗寄信，也可以只写名字并存于本机");
-        JButton choose=new JButton("选择好友或附近小狗");
+        to.setToolTipText(I18n.t("点击右侧按钮选择好友或附近小狗寄信，也可以只写名字并存于本机"));
+        JButton choose=new JButton(I18n.t("选择好友或附近小狗"));
         choose.addActionListener(e->chooseRecipient());
         address.add(choose,BorderLayout.EAST);
         JPanel recipientRow=new JPanel(new BorderLayout(0,4));
@@ -185,13 +185,13 @@ final class LetterDesk extends JDialog {
         letter.setLineWrap(true);
         letter.setWrapStyleWord(true);
         letter.setMargin(new Insets(5, 0, 5, 4));
-        letter.getAccessibleContext().setAccessibleName("信纸正文");
+        letter.getAccessibleContext().setAccessibleName(I18n.t("信纸正文"));
         JScrollPane lines = new JScrollPane(letter);
         lines.setBorder(null);
         lines.setOpaque(false);lines.getViewport().setOpaque(false);
         sheet.add(lines);
 
-        JLabel signature = new JLabel("落款  " + pet.title, SwingConstants.LEFT);
+        JLabel signature = new JLabel(I18n.t("落款  ") + pet.title, SwingConstants.LEFT);
         signature.setForeground(Adoption.green);
         sheet.add(signature, BorderLayout.SOUTH);
         return sheet;
@@ -240,13 +240,13 @@ final class LetterDesk extends JDialog {
         animation.setDelay(33);animation.setInitialDelay(0);animation.restart();
         dirty = true;
         updateSeal();
-        status.setText("正在保存草稿…");
+        status.setText(I18n.t("正在保存草稿…"));
         autosave.restart();
     }
 
     private record Choice(PetNetwork.Profile profile, String signature) {
         @Override public String toString(){
-            String sig=signature==null||signature.isBlank()?"暂无签名":signature.strip();
+            String sig=signature==null||signature.isBlank()?I18n.t("暂无签名"):signature.strip();
             if(sig.length()>24)sig=sig.substring(0,24)+"…";
             return profile.name()+"  ·  "+sig;
         }
@@ -297,7 +297,7 @@ final class LetterDesk extends JDialog {
     private void chooseRecipient(){
         var net=pet.services.network;
         if(net==null){
-            status.setText("找不到附近的宠物，可以稍后再试。");
+            status.setText(I18n.t("找不到附近的宠物，可以稍后再试。"));
             return;
         }
         net.find();
@@ -305,10 +305,10 @@ final class LetterDesk extends JDialog {
         var choices=cards.values().stream().sorted(java.util.Comparator.comparing(PetNetwork.Profile::name))
                 .map(p->new Choice(p,signatureOf(p.id()))).toArray(Choice[]::new);
         if(choices.length==0){
-            status.setText("正在找附近伙伴，稍后重试。");
+            status.setText(I18n.t("正在找附近伙伴，稍后重试。"));
             return;
         }
-        var choice=Cabin.pick(this,"附近的宠物","请选择收信宠物",choices);
+        var choice=Cabin.pick(this,I18n.t("附近的宠物"),I18n.t("请选择收信宠物"),choices);
         if(choice!=null)address(choice.profile().id());
     }
 
@@ -326,17 +326,17 @@ final class LetterDesk extends JDialog {
             String name=displayNameOf(recipientId);
             String sig=signatureOf(recipientId);
             if(sig.length()>28)sig=sig.substring(0,28)+"…";
-            help.setText("将寄给："+name+(sig.isEmpty()?"":"  ·  "+sig));
+            help.setText(I18n.t("将寄给：")+name+(sig.isEmpty()?"":"  ·  "+sig));
             help.setForeground(Cabin.secondaryAccent());
         }else{
-            help.setText("点右侧选择好友或附近小狗即可寄信；只写名字时，信留在本机。");
+            help.setText(I18n.t("点右侧选择好友或附近小狗即可寄信；只写名字时，信留在本机。"));
             help.setForeground(MUTED);
         }
-        seal.setText(mailable?"封好并寄出":"封好信件");
+        seal.setText(mailable?I18n.t("封好并寄出"):I18n.t("封好信件"));
         seal.setEnabled(!to.getText().isBlank() && !letter.getText().isBlank()
                 && (!mailable || (!recipientId.toString().equals(pet.uid)
                         && letter.getText().length()<=PetMail.BODY_LIMIT)));
-        seal.setToolTipText(mailable?"可寄给其他宠物，正文最多 "+PetMail.BODY_LIMIT+" 字":null);
+        seal.setToolTipText(mailable?I18n.t("可寄给其他宠物，正文最多 ")+PetMail.BODY_LIMIT+I18n.t(" 字"):null);
     }
 
     private Properties readDraft() {
@@ -346,7 +346,7 @@ final class LetterDesk extends JDialog {
         } catch (NoSuchFileException absent) {
             // Start with a blank sheet.
         } catch (IOException | IllegalArgumentException error) {
-            status.setText("草稿读取失败");
+            status.setText(I18n.t("草稿读取失败"));
         }
         return draft;
     }
@@ -375,10 +375,10 @@ final class LetterDesk extends JDialog {
             if (to.getText().isBlank() && letter.getText().isBlank()) Files.deleteIfExists(target);
             else write(target);
             dirty = false;
-            status.setText("草稿已保存到本机");
+            status.setText(I18n.t("草稿已保存到本机"));
             return true;
         } catch (IOException error) {
-            status.setText("草稿保存失败，请检查存档目录");
+            status.setText(I18n.t("草稿保存失败，请检查存档目录"));
             return false;
         }
     }
@@ -402,14 +402,14 @@ final class LetterDesk extends JDialog {
                 Files.move(draft,mailbox.resolve("letter-"+messageId+".properties"),StandardCopyOption.ATOMIC_MOVE);
                 if(box!=null)box.addLocal(message);
             }else{
-                if(box==null)throw new IOException("信箱暂不可用");
+                if(box==null)throw new IOException(I18n.t("信箱暂不可用"));
                 box.queue(message);
                 try{Files.deleteIfExists(draft);}catch(IOException keepDraft){
                     System.err.println("无法清理已入发件箱的草稿 "+keepDraft.getMessage());
                 }
             }
         } catch (IOException error) {
-            status.setText("封信保存失败，请检查存档目录。");
+            status.setText(I18n.t("封信保存失败，请检查存档目录。"));
             return;
         }
         dirty = false;
@@ -422,9 +422,9 @@ final class LetterDesk extends JDialog {
         footer.add(done, BorderLayout.EAST);
         footer.revalidate();footer.repaint();
         layout.show(pages, "envelope");
-        status.setText(recipientId==null?"信已封好，存于本机":"已放入发件箱，等待投递回执");
+        status.setText(recipientId==null?I18n.t("信已封好，存于本机"):I18n.t("已放入发件箱，等待投递回执"));
         done.requestFocusInWindow();
-        pet.say(recipientId==null?"盖了爪印，这封信收好啦。":"盖好爪印啦，我等它来收信。");
+        pet.say(recipientId==null?I18n.t("盖了爪印，这封信收好啦。"):I18n.t("盖好爪印啦，我等它来收信。"));
     }
 
     private void close() {
@@ -463,7 +463,7 @@ final class LetterDesk extends JDialog {
             if (sealedAt != 0) {
                 paw(g, middle + 63, 81);
                 g.setColor(Adoption.ink);
-                String title = "给 " + recipient;
+                String title = I18n.t("给 ") + recipient;
                 g.clipRect(middle - 7, 28, getWidth() - middle, 26);
                 g.drawString(title, middle + 18, 48);
             } else {

@@ -16,7 +16,7 @@ final class MailCipher {
         Path file=home.resolve("mail-key");
         if(Files.exists(file)){
             List<String> lines=Files.readAllLines(file,StandardCharsets.US_ASCII);
-            if(lines.size()!=2)throw new IOException("邮件密钥格式无效");
+            if(lines.size()!=2)throw new IOException(I18n.t("邮件密钥格式无效"));
             var factory=KeyFactory.getInstance("X25519");
             keys=new KeyPair(publicKey(lines.get(0)),factory.generatePrivate(
                 new PKCS8EncodedKeySpec(Base64.getUrlDecoder().decode(lines.get(1)))));

@@ -87,7 +87,7 @@ final class PlayMoments {
         pet.roaming.target=null;
         Action[] poses={Action.HIGH_FIVE_LEFT,Action.HIGH_FIVE_RIGHT,Action.HIGH_FIVE_BOTH};
         lastHighFive=lastHighFive<0?pet.rng.nextInt(poses.length):(lastHighFive+1+pet.rng.nextInt(2))%poses.length;
-        pet.act(poses[lastHighFive],"击掌！",2);
+        pet.act(poses[lastHighFive],I18n.t("击掌！"),2);
         SoundEffects.play(SoundEffects.Clip.CLAP);
     }
 
@@ -99,7 +99,7 @@ final class PlayMoments {
         java.util.Arrays.fill(popped,false);
         selfPop=pet.rng.nextBoolean();
         start(Scene.BUBBLES,System.nanoTime());
-        pet.setPose(Action.BLOW_BUBBLE,"呼，还吹得挺圆。",5);
+        pet.setPose(Action.BLOW_BUBBLE,I18n.t("呼，还吹得挺圆。"),5);
     }
 
     boolean click(int x,int y,long now){
@@ -113,7 +113,7 @@ final class PlayMoments {
                 Bubble bubble=bubbles.get(i);
                 if(!popped[i] && bubble.contains(x,y)){
                     pop(i,bubble,now);
-                    pet.setPose(Action.TILT,"噗！",3);
+                    pet.setPose(Action.TILT,I18n.t("噗！"),3);
                     return true;
                 }
             }
@@ -301,7 +301,7 @@ final class PlayMoments {
 
     private void vault(long now,boolean found){
         vaultStart=barOffset;
-        pet.setPose(Action.FLIP_RAIL,found?"被你找到啦！":null,2);
+        pet.setPose(Action.FLIP_RAIL,found?I18n.t("被你找到啦！"):null,2);
         start(Scene.RAIL_VAULT,now);
     }
 
@@ -342,7 +342,7 @@ final class PlayMoments {
             case TRASH_LOOK -> {
                 if(age>=3.5){
                     if(trash.count()>0){
-                        pet.setPose(Action.EAT_RICE,"找到一口吃的！",3);
+                        pet.setPose(Action.EAT_RICE,I18n.t("找到一口吃的！"),3);
                         start(Scene.TRASH_EAT,now);
                     }else finishForage();
                 }
@@ -354,14 +354,14 @@ final class PlayMoments {
 
     private void reveal(long now,boolean found){
         start(Scene.COME_OUT,now);
-        pet.setPose(Action.HOP,found?"被你找到啦！":"我自己出来啦。",2);
+        pet.setPose(Action.HOP,found?I18n.t("被你找到啦！"):I18n.t("我自己出来啦。"),2);
     }
 
     private void chaseProp(long now,double age){
         Rectangle work=prop.work();
         if(!pet.roaming.screens.contains(work) || age>=7){
             cancel();
-            pet.setPose(Action.TILT,age>=7?"飘远啦。":null,3);
+            pet.setPose(Action.TILT,age>=7?I18n.t("飘远啦。"):null,3);
             return;
         }
         prop.move(age);
@@ -403,7 +403,7 @@ final class PlayMoments {
         pet.look=prop.position().x<pet.frame.getX()+122?-1:1;
         closeProp();
         start(Scene.CAUGHT,now);
-        pet.setPose(snow?Action.CATCH_SNOW:Action.CATCH_LEAF,snow?"接到了！":joined?"你帮我接住啦！":"捉到落叶啦！",2);
+        pet.setPose(snow?Action.CATCH_SNOW:Action.CATCH_LEAF,snow?I18n.t("接到了！"):joined?I18n.t("你帮我接住啦！"):I18n.t("捉到落叶啦！"),2);
     }
 
     boolean beginForage(long now,boolean preview){
@@ -426,7 +426,7 @@ final class PlayMoments {
                 catch(Exception unavailable){trash=null;}
                 if(trash==null){
                     finishBar();
-                    if(preview)pet.say("暂时读不到系统回收站。");
+                    if(preview)pet.say(I18n.t("暂时读不到系统回收站。"));
                     return;
                 }
                 Rectangle work=pet.roaming.currentWork();
@@ -448,7 +448,7 @@ final class PlayMoments {
                 long at=System.nanoTime();
                 if(destination==null){
                     finishBar();
-                    if(preview)pet.say(MAC?"请先显示 Dock 废纸篓，再试一次。":"请先显示桌面回收站，再试一次。");
+                    if(preview)pet.say(MAC?I18n.t("请先显示 Dock 废纸篓，再试一次。"):I18n.t("请先显示桌面回收站，再试一次。"));
                     return;
                 }
                 trashDestination=destination;
@@ -473,9 +473,9 @@ final class PlayMoments {
             if(count>0)pet.food=Math.min(120,pet.food+8);
             pet.save();
         }
-        String name=MAC?"废纸篓":"回收站";
+        String name=MAC?I18n.t("废纸篓"):I18n.t("回收站");
         pet.setPose(count>0?Action.FORAGE_TRASH:Action.WATCH_AROUND,
-                count>0?name+"里有 "+count+" 项。":name+"空空的。",4);
+                count>0?name+I18n.t("里有 ")+count+I18n.t(" 项。"):name+I18n.t("空空的。"),4);
         start(Scene.TRASH_LOOK,now);
     }
 
@@ -491,7 +491,7 @@ final class PlayMoments {
             int index=pet.rng.nextInt(bubbles.size());
             pop(index,bubbles.get(index),now);
             pet.look=bubbles.get(index).x<122?-1:1;
-            pet.setPose(Action.CATCH_BUBBLE,"哎呀，自己先扑破了。",2);
+            pet.setPose(Action.CATCH_BUBBLE,I18n.t("哎呀，自己先扑破了。"),2);
         }
         if(age>=4.6)cancel();
     }

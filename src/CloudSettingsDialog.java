@@ -9,21 +9,21 @@ final class CloudSettingsDialog extends JDialog {
     private final CloudService cloud;
     private final JLabel statePill = new JLabel();
     private final JLabel stateDetail = new JLabel();
-    private final JCheckBox enableBox = new JCheckBox("开启云端联机（默认关闭，开启后支持跨网加好友与离线寄信）");
+    private final JCheckBox enableBox = new JCheckBox(I18n.t("开启云端联机（默认关闭，开启后支持跨网加好友与离线寄信）"));
     private final JTextField urlField = new JTextField();
-    private final JCheckBox pushBox = new JCheckBox("接收服务器主动推送的新版本提醒（是否升级完全由你决定）");
+    private final JCheckBox pushBox = new JCheckBox(I18n.t("接收服务器主动推送的新版本提醒（是否升级完全由你决定）"));
     private final JPanel updateCard = new JPanel(new BorderLayout(10, 6));
     private final JLabel updateTitle = new JLabel();
     private final JLabel updateBody = new JLabel();
-    private final JButton saveBtn = new JButton("保存并应用");
-    private final JButton reclaimBtn = new JButton("重新接管云端联机");
-    private final JButton installUpdateBtn = new JButton("同意并升级");
-    private final JButton dismissUpdateBtn = new JButton("暂不升级");
-    private final JLabel footerStatus = new JLabel("默认仅使用本机与局域网；开启云端后可随时关闭。");
+    private final JButton saveBtn = new JButton(I18n.t("保存并应用"));
+    private final JButton reclaimBtn = new JButton(I18n.t("重新接管云端联机"));
+    private final JButton installUpdateBtn = new JButton(I18n.t("同意并升级"));
+    private final JButton dismissUpdateBtn = new JButton(I18n.t("暂不升级"));
+    private final JLabel footerStatus = new JLabel(I18n.t("默认仅使用本机与局域网；开启云端后可随时关闭。"));
     private final javax.swing.Timer pollTimer;
 
     CloudSettingsDialog(Pup pet) {
-        super(pet.frame, "云端联机与推送设置", false);
+        super(pet.frame, I18n.t("云端联机与推送设置"), false);
         this.pet = pet;
         this.cloud = pet.services.cloud;
 
@@ -38,14 +38,14 @@ final class CloudSettingsDialog extends JDialog {
         footer.setOpaque(false);
         footerStatus.setForeground(Cabin.MUTED);
         footerStatus.setFont(Cabin.font(Font.PLAIN, 12f));
-        JButton close = new JButton("关闭");
+        JButton close = new JButton(I18n.t("关闭"));
         Cabin.styleButton(close);
         close.addActionListener(e -> dispose());
         footer.add(footerStatus, BorderLayout.CENTER);
         footer.add(close, BorderLayout.EAST);
         root.add(footer, BorderLayout.SOUTH);
 
-        setContentPane(Cabin.frame("云端联机 · 中央服务器设置", root));
+        setContentPane(Cabin.frame(I18n.t("云端联机 · 中央服务器设置"), root));
         stylePillsAfterCabin();
 
         getRootPane().registerKeyboardAction(e -> dispose(), KeyStroke.getKeyStroke("ESCAPE"),
@@ -82,7 +82,7 @@ final class CloudSettingsDialog extends JDialog {
 
         JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         top.setOpaque(false);
-        JLabel title = new JLabel("当前状态");
+        JLabel title = new JLabel(I18n.t("当前状态"));
         title.setFont(Cabin.font(Font.BOLD, 14f));
         statePill.setFont(Cabin.font(Font.BOLD, 11.5f));
         statePill.setOpaque(true);
@@ -91,7 +91,7 @@ final class CloudSettingsDialog extends JDialog {
         top.add(statePill);
 
         stateDetail.setFont(Cabin.font(Font.PLAIN, 12.5f));
-        JLabel privacy = new JLabel("隐私保护：信件全程端到端加密（服务器不可读正文），对方签收后服务器自动删除密文。");
+        JLabel privacy = new JLabel(I18n.t("隐私保护：信件全程端到端加密（服务器不可读正文），对方签收后服务器自动删除密文。"));
         privacy.setFont(Cabin.font(Font.PLAIN, 11.5f));
         privacy.setForeground(Cabin.MUTED);
 
@@ -124,7 +124,7 @@ final class CloudSettingsDialog extends JDialog {
         enableBox.setAlignmentX(LEFT_ALIGNMENT);
         enableBox.addActionListener(e -> updateFieldEnabled());
 
-        JLabel urlLabel = new JLabel("中央服务器地址（支持 HTTP / HTTPS，留空时仅走局域网）");
+        JLabel urlLabel = new JLabel(I18n.t("中央服务器地址（支持 HTTP / HTTPS，留空时仅走局域网）"));
         urlLabel.setFont(Cabin.font(Font.PLAIN, 12f));
         urlLabel.setBorder(new EmptyBorder(10, 0, 4, 0));
         urlLabel.setAlignmentX(LEFT_ALIGNMENT);
@@ -134,8 +134,8 @@ final class CloudSettingsDialog extends JDialog {
         urlRow.setAlignmentX(LEFT_ALIGNMENT);
         urlRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
         urlField.setFont(Cabin.font(Font.PLAIN, 13f));
-        urlField.setToolTipText("例如 https://pup.yourdomain.com 或 http://192.168.3.10:8080");
-        JButton testBtn = new JButton("测试连接");
+        urlField.setToolTipText(CloudService.DEFAULT_SERVER_URL);
+        JButton testBtn = new JButton(I18n.t("测试连接"));
         Cabin.styleButton(testBtn);
         testBtn.addActionListener(e -> runPingTest(testBtn));
         urlRow.add(urlField, BorderLayout.CENTER);
@@ -155,21 +155,21 @@ final class CloudSettingsDialog extends JDialog {
         saveBtn.addActionListener(e -> {
             String url = urlField.getText().strip();
             if (enableBox.isSelected() && url.isEmpty()) {
-                Cabin.notice(this, "需要服务器地址", "开启云端联机前，请先填写中央服务器地址。");
+                Cabin.notice(this, I18n.t("需要服务器地址"), I18n.t("开启云端联机前，请先填写中央服务器地址。"));
                 return;
             }
             cloud.configure(enableBox.isSelected(), url, pushBox.isSelected());
-            footerStatus.setText(enableBox.isSelected() ? "已开启云端联机并保存配置。" : "已关闭云端联机，恢复仅本地/局域网模式。");
+            footerStatus.setText(enableBox.isSelected() ? I18n.t("已开启云端联机并保存配置。") : I18n.t("已关闭云端联机，恢复仅本地/局域网模式。"));
             refreshState();
         });
-        JButton syncBtn = new JButton("立即同步");
+        JButton syncBtn = new JButton(I18n.t("立即同步"));
         Cabin.styleButton(syncBtn);
         syncBtn.addActionListener(e -> {
             if (!cloud.enabled()) {
-                footerStatus.setText("请先勾选开启云端联机并保存。");
+                footerStatus.setText(I18n.t("请先勾选开启云端联机并保存。"));
                 return;
             }
-            footerStatus.setText("正在向云端同步名片、离线邮件与版本推送…");
+            footerStatus.setText(I18n.t("正在向云端同步名片、离线邮件与版本推送…"));
             PetNetwork.background("pet-cloud-manual-sync", () -> {
                 cloud.syncOnce();
                 SwingUtilities.invokeLater(this::refreshState);
@@ -182,7 +182,7 @@ final class CloudSettingsDialog extends JDialog {
         Cabin.styleButton(reclaimBtn);
         reclaimBtn.addActionListener(e -> {
             cloud.reclaimSession();
-            footerStatus.setText("已向服务器发起接管请求，正在恢复本机云端联机…");
+            footerStatus.setText(I18n.t("已向服务器发起接管请求，正在恢复本机云端联机…"));
             refreshState();
         });
         reclaimBtn.setVisible(false);
@@ -221,7 +221,7 @@ final class CloudSettingsDialog extends JDialog {
             CloudClient.UpdateNotice notice = cloud.pendingUpdate();
             if (notice != null) {
                 cloud.dismissUpdate(notice.version());
-                footerStatus.setText("已忽略本次版本推送，稍后可随时手动升级。");
+                footerStatus.setText(I18n.t("已忽略本次版本推送，稍后可随时手动升级。"));
                 refreshState();
             }
         });
@@ -239,13 +239,17 @@ final class CloudSettingsDialog extends JDialog {
 
     private void loadFormFromService() {
         enableBox.setSelected(cloud.enabled());
-        urlField.setText(cloud.serverUrl());
+        String currentUrl = cloud.serverUrl();
+        urlField.setText(currentUrl == null || currentUrl.isBlank() ? CloudService.DEFAULT_SERVER_URL : currentUrl);
         pushBox.setSelected(cloud.pushUpdatesEnabled());
         updateFieldEnabled();
     }
 
     private void updateFieldEnabled() {
         boolean on = enableBox.isSelected();
+        if (on && urlField.getText().isBlank()) {
+            urlField.setText(CloudService.DEFAULT_SERVER_URL);
+        }
         urlField.setEnabled(on);
         pushBox.setEnabled(on);
     }
@@ -253,16 +257,16 @@ final class CloudSettingsDialog extends JDialog {
     private void runPingTest(JButton btn) {
         String url = urlField.getText().strip();
         if (url.isEmpty()) {
-            footerStatus.setText("请先输入服务器地址再测试连接。");
+            footerStatus.setText(I18n.t("请先输入服务器地址再测试连接。"));
             return;
         }
         btn.setEnabled(false);
-        footerStatus.setText("正在探测 " + url + " …");
+        footerStatus.setText(I18n.t("正在探测 ") + url + " …");
         PetNetwork.background("pet-cloud-ping", () -> {
             boolean ok = cloud.testConnection(url);
             SwingUtilities.invokeLater(() -> {
                 btn.setEnabled(true);
-                footerStatus.setText(ok ? "连接成功！服务器健康检查通过。" : "连接失败，请确认地址与中央服务已启动。");
+                footerStatus.setText(ok ? I18n.t("连接成功！服务器健康检查通过。") : I18n.t("连接失败，请确认地址与中央服务已启动。"));
             });
         });
     }
@@ -271,15 +275,15 @@ final class CloudSettingsDialog extends JDialog {
         CloudClient.UpdateNotice notice = cloud.pendingUpdate();
         if (notice == null) return;
         installUpdateBtn.setEnabled(false);
-        footerStatus.setText("正在下载并校验签名更新包 " + notice.label() + " …");
+        footerStatus.setText(I18n.t("正在下载并校验签名更新包 ") + notice.label() + " …");
         PetNetwork.background("pet-cloud-update-download", () -> {
             try {
                 cloud.installPushedUpdate(notice);
-                SwingUtilities.invokeLater(() -> footerStatus.setText("签名校验通过，正在准备升级…"));
+                SwingUtilities.invokeLater(() -> footerStatus.setText(I18n.t("签名校验通过，正在准备升级…")));
             } catch (IOException error) {
                 SwingUtilities.invokeLater(() -> {
                     installUpdateBtn.setEnabled(true);
-                    footerStatus.setText("更新失败：" + error.getMessage());
+                    footerStatus.setText(I18n.t("更新失败：") + error.getMessage());
                 });
             }
         });
@@ -310,17 +314,17 @@ final class CloudSettingsDialog extends JDialog {
 
         CloudClient.UpdateNotice notice = cloud.pendingUpdate();
         if (notice != null) {
-            updateTitle.setText("收到服务器推送的新版本：" + notice.label() + "（内部版本 " + notice.version() + "）");
-            String log = notice.changelog() == null || notice.changelog().isBlank() ? "包含最新优化与修复，点击下方按钮即可校验签名并升级。" : notice.changelog();
+            updateTitle.setText(I18n.t("收到服务器推送的新版本：") + notice.label() + I18n.t("（内部版本 ") + notice.version() + "）");
+            String log = notice.changelog() == null || notice.changelog().isBlank() ? I18n.t("包含最新优化与修复，点击下方按钮即可校验签名并升级。") : notice.changelog();
             updateBody.setText(log);
             installUpdateBtn.setVisible(true);
             installUpdateBtn.setEnabled(true);
             dismissUpdateBtn.setVisible(true);
         } else {
-            updateTitle.setText("服务器版本推送（当前版本 " + Pup.VERSION + "）");
+            updateTitle.setText(I18n.t("服务器版本推送（当前版本 ") + Pup.VERSION + "）");
             updateBody.setText(cloud.enabled()
-                    ? "暂无待安装的新版本推送；有新版本时服务器会主动提醒，是否升级由你决定。"
-                    : "云端联机未开启；开启后可自动接收服务器推送的新版本提醒。");
+                    ? I18n.t("暂无待安装的新版本推送；有新版本时服务器会主动提醒，是否升级由你决定。")
+                    : I18n.t("云端联机未开启；开启后可自动接收服务器推送的新版本提醒。"));
             installUpdateBtn.setVisible(false);
             dismissUpdateBtn.setVisible(false);
         }

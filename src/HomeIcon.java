@@ -22,7 +22,7 @@ final class HomeIcon {
         theme.homeDecoration().accept(g);
         g.dispose();
         var bytes=new ByteArrayOutputStream();
-        if(!ImageIO.write(image,"png",bytes))throw new IOException("无法生成小屋图标");
+        if(!ImageIO.write(image,"png",bytes))throw new IOException(I18n.t("无法生成小屋图标"));
         return bytes.toByteArray();
     }
 

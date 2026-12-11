@@ -8,7 +8,7 @@ import static java.nio.file.StandardCopyOption.*;
 
 final class PetUpdates {
     enum Kind { STYLE, APP }
-    static final int BASE_VERSION = 34;
+    static final int BASE_VERSION = 35;
     static final int MAX_APP = 32 * 1024 * 1024;
     static final String BASE_JAR = "desk.base.jar";
     record Bundle(Kind kind, int version, byte[] payload, byte[] wire) {}
@@ -36,13 +36,13 @@ final class PetUpdates {
         try(var in=new BufferedInputStream(Files.newInputStream(file))){
             in.mark(80);
             byte[] prefix=in.readNBytes(80);
-            if(prefix.length!=80)throw new IOException("更新头不完整");
+            if(prefix.length!=80)throw new IOException(I18n.t("更新头不完整"));
             String kind=new String(prefix,64,5,java.nio.charset.StandardCharsets.US_ASCII);
             in.reset();
             return switch(kind){
                 case "APP  " -> verify(in,Kind.APP);
                 case "STYLE" -> verify(in,Kind.STYLE);
-                default -> throw new IOException("更新类型无效");
+                default -> throw new IOException(I18n.t("更新类型无效"));
             };
         }
     }
@@ -51,21 +51,21 @@ final class PetUpdates {
         byte[] sig = in.readNBytes(64);
         byte[] header = in.readNBytes(16);
         String h = new String(header, java.nio.charset.StandardCharsets.US_ASCII);
-        if (!h.matches((kind==Kind.APP?"APP  ":"STYLE")+" [0-9]{9}\n")) throw new IOException("更新头无效");
+        if (!h.matches((kind==Kind.APP?"APP  ":"STYLE")+" [0-9]{9}\n")) throw new IOException(I18n.t("更新头无效"));
         int version = Integer.parseInt(h.substring(6,15));
-        if(version<=0) throw new IOException("版本无效");
+        if(version<=0) throw new IOException(I18n.t("版本无效"));
         byte[] payload = in.readNBytes(limit(kind)+1);
-        if(payload.length==0 || payload.length>limit(kind)) throw new IOException("更新大小无效");
+        if(payload.length==0 || payload.length>limit(kind)) throw new IOException(I18n.t("更新大小无效"));
         byte[] key;
         try(var resource=PetUpdates.class.getResourceAsStream("/release-key.der")) { key=resource.readAllBytes(); }
         var verifier=Signature.getInstance("Ed25519");
         verifier.initVerify(KeyFactory.getInstance("Ed25519").generatePublic(new X509EncodedKeySpec(key)));
         verifier.update(header); verifier.update(payload);
-        if(!verifier.verify(sig)) throw new SignatureException("签名无效");
+        if(!verifier.verify(sig)) throw new SignatureException(I18n.t("签名无效"));
         if(kind==Kind.STYLE) style(payload);
         else try(var jar=new JarInputStream(new ByteArrayInputStream(payload))) {
             if(jar.getManifest()==null || !"Pup".equals(jar.getManifest().getMainAttributes().getValue("Main-Class")))
-                throw new IOException("应用入口无效");
+                throw new IOException(I18n.t("应用入口无效"));
         }
         var wire=new ByteArrayOutputStream(); wire.write(sig); wire.write(header); wire.write(payload);
         return new Bundle(kind,version,payload,wire.toByteArray());
@@ -73,12 +73,12 @@ final class PetUpdates {
     static Properties style(byte[] bytes) throws IOException {
         var props=new Properties();
         props.load(new InputStreamReader(new ByteArrayInputStream(bytes), java.nio.charset.StandardCharsets.UTF_8));
-        if(props.isEmpty()) throw new IOException("形象包为空");
+        if(props.isEmpty()) throw new IOException(I18n.t("形象包为空"));
         for(String key:props.stringPropertyNames()) {
             String value=props.getProperty(key);
             if(!Set.of("coat","cream","art").contains(key) ||
                 !(key.equals("art") ? Set.of("terrier","classic","chestnut","sesame").contains(value) : value.matches("#[0-9A-Fa-f]{6}")))
-                throw new IOException("形象属性无效");
+                throw new IOException(I18n.t("形象属性无效"));
         }
         return props;
     }

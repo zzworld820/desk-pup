@@ -71,9 +71,10 @@ public class CloudRelayTest {
         sender.data.setProperty("uuid", sender.uid);
         sender.services = new Services(sender);
 
-        // 1. Default OFF
+        // 1. Default OFF, but built-in official relay URL preconfigured
         check(!sender.services.cloud.enabled(), "cloud must default to OFF");
         check(sender.services.cloud.state() == CloudClient.ConnectionState.DISABLED, "default state must be DISABLED");
+        check(CloudService.DEFAULT_SERVER_URL.equals(sender.services.cloud.serverUrl()), "default serverUrl must be built-in official URL");
 
         // 2. Enable cloud with mock server + register peer (receiver keypair in temp dir)
         Path peerHome = Files.createTempDirectory("pup-cloud-peer");

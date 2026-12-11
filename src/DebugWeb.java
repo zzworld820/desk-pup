@@ -20,7 +20,7 @@ final class DebugWeb implements AutoCloseable {
         this.services=services;
         actions=new DebugActions(services.p);
         try(var resource=DebugWeb.class.getResourceAsStream("/status.html")){
-            if(resource==null)throw new IOException("调试页面缺失");
+            if(resource==null)throw new IOException(I18n.t("调试页面缺失"));
             page=resource.readAllBytes();
         }
         server=HttpServer.create(new InetSocketAddress("127.0.0.1",port),4);
@@ -40,7 +40,7 @@ final class DebugWeb implements AutoCloseable {
             headers.set("X-Content-Type-Options","nosniff");
             headers.set("Content-Security-Policy","default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'");
             if(!host.equals(response.getRequestHeaders().getFirst("Host"))){
-                result(response,403,"请通过本机调试地址访问");
+                result(response,403,I18n.t("请通过本机调试地址访问"));
                 return;
             }
             String path=response.getRequestURI().getPath(),method=response.getRequestMethod();
@@ -52,21 +52,21 @@ final class DebugWeb implements AutoCloseable {
                 data(response,200,actions.buttons());
             }else if(path.startsWith("/actions/")&&method.equals("POST")){
                 execute(response,path.substring("/actions/".length()));
-            }else result(response,404,"调试接口不存在");
+            }else result(response,404,I18n.t("调试接口不存在"));
         }
     }
 
     private void execute(HttpExchange response,String id) throws IOException {
         var headers=response.getRequestHeaders();
         if(!address().equals(headers.getFirst("Origin"))||!"1".equals(headers.getFirst("X-Desk-Pup-Debug"))){
-            result(response,403,"动作只能由本机调试页触发");
+            result(response,403,I18n.t("动作只能由本机调试页触发"));
         }else if(!actions.contains(id)){
-            result(response,404,"没有这个动作");
+            result(response,404,I18n.t("没有这个动作"));
         }else try {
             boolean started=onDesktop(()->!services.p.upgrading&&actions.run(id));
-            result(response,started?200:409,started?"已触发":"当前不能触发这个动作");
+            result(response,started?200:409,started?I18n.t("已触发"):I18n.t("当前不能触发这个动作"));
         }catch(IOException failure){
-            result(response,503,"桌面应用暂未响应");
+            result(response,503,I18n.t("桌面应用暂未响应"));
         }
     }
 

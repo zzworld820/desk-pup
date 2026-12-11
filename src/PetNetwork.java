@@ -19,7 +19,7 @@ final class PetNetwork {
     volatile boolean visible;
     volatile boolean lanClonePaused;
     volatile long searchingUntil;
-    volatile String status="正在连接局域网";
+    volatile String status=I18n.t("正在连接局域网");
     private record Discovery(MulticastSocket socket,List<NetworkInterface> interfaces) {}
     private volatile Discovery discovery;
     volatile DatagramSocket privateSocket;
@@ -63,7 +63,7 @@ final class PetNetwork {
                         if(social!=null)social.receive(new String(bytes,0,packet.getLength(),StandardCharsets.UTF_8),packet.getAddress(),System.currentTimeMillis());
                     }catch(IOException closed){break;}
                 });
-                status="局域网已就绪";
+                status=I18n.t("局域网已就绪");
                 background("pet-update-server",()->serve(tcp));
                 send("PUP2 SYNC");
                 long next=0,lastReply=0,lastSync=0;
@@ -81,7 +81,7 @@ final class PetNetwork {
                     else receive(msg,packet.getAddress(),now);
                 }
             } catch(IOException e) {
-                discovery=null; status="等待可用的局域网"; nearby.clear();
+                discovery=null; status=I18n.t("等待可用的局域网"); nearby.clear();
                 if(mail!=null)mail.clear();
                 try {Thread.sleep(10000);} catch(InterruptedException done){return;}
             }
@@ -98,7 +98,7 @@ final class PetNetwork {
                 joined.add(nic);
             }catch(IOException unavailable){/* A second interface may still reach the LAN. */}
         }
-        if(joined.isEmpty())throw new IOException("没有可用的 IPv4 组播网络");
+        if(joined.isEmpty())throw new IOException(I18n.t("没有可用的 IPv4 组播网络"));
         return List.copyOf(joined);
     }
     void direct(String msg,InetAddress address){direct(msg,address,DISCOVERY_PORT);}
@@ -127,7 +127,7 @@ final class PetNetwork {
     void toggle() {
         lanClonePaused=false;
         visible=!visible; pet.data.setProperty("social",String.valueOf(visible));pet.save();
-        if(visible){status="局域网已就绪";profile();find();} else {send("PUP2 BYE "+pet.uid);nearby.clear();searchingUntil=0;if(mail!=null)mail.clear();}
+        if(visible){status=I18n.t("局域网已就绪");profile();find();} else {send("PUP2 BYE "+pet.uid);nearby.clear();searchingUntil=0;if(mail!=null)mail.clear();}
     }
     private void profile(){
         if(social!=null && !lanClonePaused)social.tick();
@@ -152,10 +152,10 @@ final class PetNetwork {
         nearby.clear();
         searchingUntil = 0;
         if (mail != null) mail.clear();
-        String from = address == null ? "局域网另一设备" : address.getHostAddress();
-        status = "检测到同 ID 分身（" + from + "），已暂停本机局域网串门";
+        String from = address == null ? I18n.t("局域网另一设备") : address.getHostAddress();
+        status = I18n.t("检测到同 ID 分身（") + from + I18n.t("），已暂停本机局域网串门");
         if (first) {
-            SwingUtilities.invokeLater(() -> pet.say("局域网里发现另一只同 ID 的我！已暂停本机串门，单机不受影响～"));
+            SwingUtilities.invokeLater(() -> pet.say(I18n.t("局域网里发现另一只同 ID 的我！已暂停本机串门，单机不受影响～")));
         }
     }
     private void receive(String msg,InetAddress address,long now) {
@@ -190,7 +190,7 @@ final class PetNetwork {
                     (nearby.size()>=128&&!nearby.containsKey(id)))return;
                 lastPeerSeen=now;
                 var previous=nearby.put(id,new Profile(id,name,f[4],f[5],f[6],now));
-                if(previous==null && visible) SwingUtilities.invokeLater(()->{if(visible)pet.act(Action.GREET,"隔壁工位的"+name+"来啦！",5);});
+                if(previous==null && visible) SwingUtilities.invokeLater(()->{if(visible)pet.act(Action.GREET,I18n.t("隔壁工位的")+name+I18n.t("来啦！"),5);});
             }
         } catch(IllegalArgumentException ignored){}
     }
@@ -238,7 +238,7 @@ final class PetNetwork {
                     if(bundle.version()!=version)throw new IOException();
                     if(updates.accept(bundle)) SwingUtilities.invokeLater(()->{
                         if(kind==PetUpdates.Kind.STYLE)pet.refreshStyle();
-                        else pet.say("新本领到啦，右键可以升级。");
+                        else pet.say(I18n.t("新本领到啦，右键可以升级。"));
                         announce();
                     });
                 } finally {timeout.cancel(false);}

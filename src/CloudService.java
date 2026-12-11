@@ -17,6 +17,7 @@ final class CloudService {
     static final String KEY_ENABLED = "cloudEnabled";
     static final String KEY_URL = "cloudUrl";
     static final String KEY_PUSH_UPDATES = "cloudPushUpdates";
+    static final String DEFAULT_SERVER_URL = "https://deskpup.life";
 
     private final Pup pet;
     private final Gson json = new Gson();
@@ -29,7 +30,7 @@ final class CloudService {
     private volatile boolean pushUpdatesEnabled;
     private volatile CloudClient client;
     private volatile CloudClient.ConnectionState state = CloudClient.ConnectionState.DISABLED;
-    private volatile String statusDetail = "云端联机默认关闭，仅使用本机与局域网";
+    private volatile String statusDetail = I18n.t("云端联机默认关闭，仅使用本机与局域网");
     private volatile CloudClient.UpdateNotice pendingUpdate;
     private volatile boolean started;
     private volatile boolean needsTakeover = true;
@@ -38,7 +39,8 @@ final class CloudService {
     CloudService(Pup pet) {
         this.pet = pet;
         this.enabled = Boolean.parseBoolean(pet.data.getProperty(KEY_ENABLED, "false"));
-        this.serverUrl = pet.data.getProperty(KEY_URL, "").strip();
+        String savedUrl = pet.data.getProperty(KEY_URL, "").strip();
+        this.serverUrl = savedUrl.isEmpty() ? DEFAULT_SERVER_URL : savedUrl;
         this.pushUpdatesEnabled = Boolean.parseBoolean(pet.data.getProperty(KEY_PUSH_UPDATES, "true"));
         rebuildClient();
     }
@@ -60,7 +62,7 @@ final class CloudService {
         sessionReplaced = false;
         needsTakeover = true;
         state = CloudClient.ConnectionState.CONNECTING;
-        statusDetail = "正在重新接管云端联机…";
+        statusDetail = I18n.t("正在重新接管云端联机…");
         PetNetwork.background("pet-cloud-reclaim", this::syncOnce);
     }
 
@@ -92,13 +94,13 @@ final class CloudService {
             directory.clear();
             pendingUpdate = null;
             state = CloudClient.ConnectionState.DISABLED;
-            statusDetail = "云端联机已关闭，仅使用本机与局域网";
+            statusDetail = I18n.t("云端联机已关闭，仅使用本机与局域网");
         } else if (this.serverUrl.isBlank()) {
             state = CloudClient.ConnectionState.ERROR;
-            statusDetail = "请先填写云端服务器地址";
+            statusDetail = I18n.t("请先填写云端服务器地址");
         } else {
             state = CloudClient.ConnectionState.CONNECTING;
-            statusDetail = "正在连接云端服务器…";
+            statusDetail = I18n.t("正在连接云端服务器…");
             PetNetwork.background("pet-cloud-sync-now", this::syncOnce);
         }
     }
@@ -167,10 +169,10 @@ final class CloudService {
 
     /** Looks up a remote account via cloud, caches its card/key, and sends a cloud friend request. */
     CloudClient.AccountCard addFriendByCloud(UUID targetId) throws IOException {
-        if (!enabled || client == null) throw new IOException("请先在「云端联机设置」中开启云端联机");
-        if (targetId == null || targetId.toString().equals(pet.uid)) throw new IOException("不能添加自己的账号 ID");
+        if (!enabled || client == null) throw new IOException(I18n.t("请先在「云端联机设置」中开启云端联机"));
+        if (targetId == null || targetId.toString().equals(pet.uid)) throw new IOException(I18n.t("不能添加自己的账号 ID"));
         CloudClient.AccountCard card = client.lookupAccount(targetId);
-        if (card == null) throw new IOException("云端未找到该账号 ID，请确认对方已开启云端联机");
+        if (card == null) throw new IOException(I18n.t("云端未找到该账号 ID，请确认对方已开启云端联机"));
         directory.put(targetId, card);
         cachePeerInDirectory(card, "outgoing");
         client.sendFriendAction(UUID.fromString(pet.uid), targetId, "request");
@@ -180,16 +182,16 @@ final class CloudService {
     /** Encrypts letter end-to-end using recipient's public key and relays it via the central server. */
     CloudClient.RelayResult tryCloudSend(PetMail.Letter letter) {
         if (!enabled || client == null || letter == null) {
-            return new CloudClient.RelayResult(CloudClient.RelayStatus.UNAVAILABLE, null, "云端未开启");
+            return new CloudClient.RelayResult(CloudClient.RelayStatus.UNAVAILABLE, null, I18n.t("云端未开启"));
         }
         PetNetwork net = pet.services == null ? null : pet.services.network;
         if (net == null || net.mail == null) {
-            return new CloudClient.RelayResult(CloudClient.RelayStatus.UNAVAILABLE, null, "邮件加密组件不可用");
+            return new CloudClient.RelayResult(CloudClient.RelayStatus.UNAVAILABLE, null, I18n.t("邮件加密组件不可用"));
         }
         try {
             String keyText = resolvePublicKey(letter.recipient());
             if (keyText == null || keyText.isBlank()) {
-                return new CloudClient.RelayResult(CloudClient.RelayStatus.UNAVAILABLE, null, "未获取到收件人公钥");
+                return new CloudClient.RelayResult(CloudClient.RelayStatus.UNAVAILABLE, null, I18n.t("未获取到收件人公钥"));
             }
             PublicKey pub = MailCipher.publicKey(keyText);
             UUID selfId = UUID.fromString(pet.uid);
@@ -205,7 +207,7 @@ final class CloudService {
                 if (verifyReceipt(pub, selfId, letter.recipient(), letter.id(), result.encryptedReceipt())) {
                     return result;
                 }
-                return new CloudClient.RelayResult(CloudClient.RelayStatus.STORED_OFFLINE, null, "等待加密回执");
+                return new CloudClient.RelayResult(CloudClient.RelayStatus.STORED_OFFLINE, null, I18n.t("等待加密回执"));
             }
             return result;
         } catch (IOException | GeneralSecurityException | RuntimeException error) {
@@ -234,7 +236,7 @@ final class CloudService {
             CloudClient.AccountCard selfCard = new CloudClient.AccountCard(
                     selfId,
                     net.mail.cipher.publicText(),
-                    pet.title == null ? "小狗" : pet.title,
+                    pet.title == null ? I18n.t("小狗") : pet.title,
                     pet.pack == null ? "classic" : pet.pack.getProperty("art", "classic"),
                     pet.pack == null ? "#E6A154" : pet.pack.getProperty("coat", "#E6A154"),
                     pet.pack == null ? "#FFF1D5" : pet.pack.getProperty("cream", "#FFF1D5"),
@@ -248,7 +250,7 @@ final class CloudService {
             sessionReplaced = false;
             CloudClient.SyncPayload payload = activeClient.sync(selfId, activeAppVersion());
             state = CloudClient.ConnectionState.ONLINE;
-            statusDetail = "已连接云端服务器";
+            statusDetail = I18n.t("已连接云端服务器");
 
             if (payload.contacts() != null) {
                 for (CloudClient.AccountCard card : payload.contacts()) {
@@ -267,7 +269,7 @@ final class CloudService {
                     directory.put(event.accountId(), event.card());
                     if ("request".equals(event.action())) {
                         cachePeerInDirectory(event.card(), "incoming");
-                        SwingUtilities.invokeLater(() -> pet.say("收到云端好友申请，去附近小狗看看。"));
+                        SwingUtilities.invokeLater(() -> pet.say(I18n.t("收到云端好友申请，去附近小狗看看。")));
                     } else if ("accepted".equals(event.action())) {
                         cachePeerInDirectory(event.card(), "friend");
                     }
@@ -292,7 +294,7 @@ final class CloudService {
                     boolean isNew = pendingUpdate == null || pendingUpdate.version() != notice.version();
                     pendingUpdate = notice;
                     if (isNew) {
-                        SwingUtilities.invokeLater(() -> pet.say("服务器推送了新版本 " + notice.label() + "，要不要升级由你决定~"));
+                        SwingUtilities.invokeLater(() -> pet.say(I18n.t("服务器推送了新版本 ") + notice.label() + I18n.t("，要不要升级由你决定~")));
                     }
                 }
             }
@@ -301,13 +303,13 @@ final class CloudService {
             sessionReplaced = true;
             needsTakeover = false;
             state = CloudClient.ConnectionState.ERROR;
-            statusDetail = "已在另一台设备接管云端联机，本机已自动暂停（单机不受影响）";
+            statusDetail = I18n.t("已在另一台设备接管云端联机，本机已自动暂停（单机不受影响）");
             if (firstNotice) {
-                SwingUtilities.invokeLater(() -> pet.say("我在另一台电脑上线啦，这边先切回单机模式～"));
+                SwingUtilities.invokeLater(() -> pet.say(I18n.t("我在另一台电脑上线啦，这边先切回单机模式～")));
             }
         } catch (IOException | RuntimeException error) {
             state = CloudClient.ConnectionState.ERROR;
-            statusDetail = "云端暂不可达：" + (error.getMessage() == null ? "连接失败" : error.getMessage());
+            statusDetail = I18n.t("云端暂不可达：") + (error.getMessage() == null ? I18n.t("连接失败") : error.getMessage());
         }
     }
 
@@ -325,7 +327,7 @@ final class CloudService {
                 return;
             }
             boolean fresh = mailbox.receive(letter);
-            if (fresh) SwingUtilities.invokeLater(() -> pet.say("收到一封云端新邮件！"));
+            if (fresh) SwingUtilities.invokeLater(() -> pet.say(I18n.t("收到一封云端新邮件！")));
             byte[] receiptBytes = net.mail.cipher.seal(
                     senderKey,
                     "receipt " + relay.senderId() + " " + selfId,
@@ -405,7 +407,7 @@ final class CloudService {
 
     /** Downloads a server-pushed .pup update, verifies its Ed25519 signature, and triggers Pup's normal upgrade flow. */
     void installPushedUpdate(CloudClient.UpdateNotice notice) throws IOException {
-        if (client == null || notice == null) throw new IOException("没有可安装的云端更新");
+        if (client == null || notice == null) throw new IOException(I18n.t("没有可安装的云端更新"));
         byte[] bytes = client.downloadUpdate(notice);
         Path tmp = Files.createTempFile("desk-pup-cloud-", ".pup");
         try {
@@ -414,14 +416,14 @@ final class CloudService {
             try {
                 bundle = PetUpdates.readDropped(tmp);
             } catch (GeneralSecurityException invalid) {
-                throw new IOException("更新包签名校验失败", invalid);
+                throw new IOException(I18n.t("更新包签名校验失败"), invalid);
             } catch (Exception invalid) {
-                throw new IOException("无法读取更新包：" + invalid.getMessage(), invalid);
+                throw new IOException(I18n.t("无法读取更新包：") + invalid.getMessage(), invalid);
             }
-            if (bundle.kind() != PetUpdates.Kind.APP) throw new IOException("更新包类型无效");
+            if (bundle.kind() != PetUpdates.Kind.APP) throw new IOException(I18n.t("更新包类型无效"));
             PetNetwork net = pet.services == null ? null : pet.services.network;
             if (net == null || !net.updates.accept(bundle)) {
-                throw new IOException("该更新包版本不高于当前版本");
+                throw new IOException(I18n.t("该更新包版本不高于当前版本"));
             }
             pendingUpdate = null;
             SwingUtilities.invokeLater(pet::applyUpdate);

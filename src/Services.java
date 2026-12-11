@@ -12,7 +12,7 @@ class Services {
     Mailbox mailbox;
     CloudService cloud;
     boolean thinking;
-    String ai="本地性格";
+    String ai=I18n.t("本地性格");
 
     Services(Pup p){this.p=p;
         try{mailbox=new Mailbox(Pup.home);}catch(java.io.IOException e){System.err.println("信箱初始化失败 "+e);}
@@ -34,7 +34,7 @@ class Services {
         if(url==null||model==null||thinking)return;
         var contextState=p.snapshot();contextState.remove("speech");String context=json.toJson(contextState);String persona=p.pack.getProperty("personality");thinking=true;
         Thread t=new Thread(()->{try{
-            var body=Map.of("model",model,"messages",List.of(Map.of("role","system","content",persona+" 根据当前状态决定下一步。只返回 JSON 对象，pose 从值班、伸懒腰、打盹、歪头、蹦跶、讨饭中选一个，speech 是十五字内的第一人称中文心里话。"),Map.of("role","user","content",context)));
+            var body=Map.of("model",model,"messages",List.of(Map.of("role","system","content",persona+I18n.t(" 根据当前状态决定下一步。只返回 JSON 对象，pose 从值班、伸懒腰、打盹、歪头、蹦跶、讨饭中选一个，speech 是十五字内的第一人称中文心里话。")),Map.of("role","user","content",context)));
             var request=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(18)).header("Content-Type","application/json");
             String key=System.getenv("PUP_AI_KEY");if(key!=null)request.header("Authorization","Bearer "+key);
             var res=HttpClient.newHttpClient().send(request.POST(HttpRequest.BodyPublishers.ofString(json.toJson(body))).build(),HttpResponse.BodyHandlers.ofString());
@@ -44,7 +44,7 @@ class Services {
             Action pose=Action.tryLabel(decision.get("pose").getAsString());
             String words=decision.get("speech").getAsString().strip();
             if(!Set.of(Action.GUARD,Action.STRETCH,Action.NAP,Action.TILT,Action.HOP,Action.BEG).contains(pose)||words.isBlank())throw new IllegalArgumentException();
-            SwingUtilities.invokeLater(()->{ai="模型已回应";p.act(pose,words,8);});
-        }catch(Exception e){SwingUtilities.invokeLater(()->ai="模型请求失败，使用本地台词");}finally{SwingUtilities.invokeLater(()->thinking=false);}});t.setDaemon(true);t.start();
+            SwingUtilities.invokeLater(()->{ai=I18n.t("模型已回应");p.act(pose,words,8);});
+        }catch(Exception e){SwingUtilities.invokeLater(()->ai=I18n.t("模型请求失败，使用本地台词"));}finally{SwingUtilities.invokeLater(()->thinking=false);}});t.setDaemon(true);t.start();
     }
 }

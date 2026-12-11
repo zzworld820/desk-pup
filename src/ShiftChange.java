@@ -28,13 +28,13 @@ final class ShiftChange {
     void start(Pup pet, Dog fromDog, Dog toDog, String toName, long now) {
         this.outgoing = fromDog;
         this.incoming = toDog;
-        this.incomingName = toName == null ? "新伙伴" : toName;
+        this.incomingName = toName == null ? I18n.t("新伙伴") : toName;
         this.startedAt = now;
         this.swappedSpeech = false;
         this.active = true;
-        pet.speech = "我先回小窝歇会，换" + this.incomingName + "来值班！";
+        pet.speech = I18n.t("我先回小窝歇会，换") + this.incomingName + I18n.t("来值班！");
         pet.speechUntil = System.currentTimeMillis() + 1400;
-        pet.last = "换班中";
+        pet.last = I18n.t("换班中");
         SoundEffects.play(SoundEffects.Clip.CLAP);
     }
 
@@ -43,9 +43,9 @@ final class ShiftChange {
         double t = (now - startedAt) / 1e9;
         if (!swappedSpeech && t >= SWAP_END - 0.05) {
             swappedSpeech = true;
-            pet.speech = incomingName + " 上班打卡！接下来换我陪你~";
+            pet.speech = incomingName + I18n.t(" 上班打卡！接下来换我陪你~");
             pet.speechUntil = System.currentTimeMillis() + 3600;
-            pet.last = "上岗值班";
+            pet.last = I18n.t("上岗值班");
             SoundEffects.play(SoundEffects.Clip.CHIME);
         }
     }
@@ -144,7 +144,7 @@ final class ShiftChange {
             g.draw(new RoundRectangle2D.Double(cx - 32, cy - 12, 64, 24, 14, 14));
             g.setFont(Cabin.font(Font.BOLD, 12f));
             FontMetrics fm = g.getFontMetrics();
-            String label = "换班中";
+            String label = I18n.t("换班中");
             g.drawString(label, (float) (cx - fm.stringWidth(label) / 2.0), (float) (cy + fm.getAscent() / 2.0 - 1.5));
         }
     }

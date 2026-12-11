@@ -27,6 +27,7 @@ cp web/site.html build/classes/site.html
 cp web/admin.html build/classes/admin.html
 cp ../assets/release-key.der build/classes/release-key.der
 cp ../assets/desk-pup-icon.png build/classes/desk-pup-icon.png
+cp ../assets/cabin-window.jpg build/classes/cabin-window.jpg
 
 jar --create --file build/desk-pup-server.jar --main-class RelayServer -C build/classes .
 echo "Built server/build/desk-pup-server.jar"
