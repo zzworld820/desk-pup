@@ -86,7 +86,7 @@ final class PetMenu extends JPopupMenu {
         header.add(companionship,BorderLayout.SOUTH);
         status.add(header,BorderLayout.NORTH);
 
-        JPanel meters=new JPanel(new GridLayout(3,1,0,5));
+        JPanel meters=new JPanel(new GridLayout(0,1,0,5));
         meters.setOpaque(false);
         meters.add(meter(Metric.FOOD,pet.food));
         meters.add(meter(Metric.MOOD,pet.mood));

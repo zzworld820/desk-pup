@@ -8,7 +8,7 @@ import static java.nio.file.StandardCopyOption.*;
 
 final class PetUpdates {
     enum Kind { STYLE, APP }
-    static final int BASE_VERSION = 41;
+    static final int BASE_VERSION = 42;
     static final int MAX_APP = 32 * 1024 * 1024;
     static final String BASE_JAR = "desk.base.jar";
     record Bundle(Kind kind, int version, byte[] payload, byte[] wire) {}
