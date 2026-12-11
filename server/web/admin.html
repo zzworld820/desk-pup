@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工位小狗 · 中央邮局管理台</title>
+<style>
+  :root {
+    --paper: #faf5eb;
+    --card: #fffdf9;
+    --ink: #2f271f;
+    --muted: #7a6d5e;
+    --rule: #e6dac8;
+    --accent: #b86b35;
+    --accent-hover: #9c5727;
+    --green: #2f7d57;
+    --green-bg: #e6f4ec;
+    --amber-bg: #fcf0df;
+    --red: #b83b3b;
+    --red-bg: #fbeaea;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 20px 48px; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--rule); margin-bottom: 20px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 42px; height: 42px; border-radius: 12px; background: var(--accent); color: #fff;
+    display: grid; place-items: center; font-weight: 800; font-size: 18px; letter-spacing: 1px;
+  }
+  h1 { margin: 0; font-size: 20px; }
+  .sub { font-size: 12.5px; color: var(--muted); }
+  .header-actions { display: flex; align-items: center; gap: 8px; }
+  button, .btn {
+    border: 1px solid var(--rule); background: var(--card); color: var(--ink);
+    padding: 7px 14px; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: 600;
+    transition: all .15s ease;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-hover); color: #fff; }
+  button.danger { color: var(--red); border-color: #f0c9c9; }
+  button.danger:hover { background: var(--red-bg); border-color: var(--red); }
+  button.sm { padding: 4px 10px; font-size: 12px; border-radius: 8px; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius);
+    padding: 18px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(47,39,31,0.03);
+  }
+  .login-box { max-width: 440px; margin: 72px auto; }
+  .login-box h2 { margin: 0 0 8px; font-size: 18px; }
+  input[type="text"], input[type="password"], textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px;
+    background: #fff; color: var(--ink); font-size: 13.5px; font-family: inherit;
+  }
+  input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+
+  .stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px; margin-bottom: 18px;
+  }
+  .stat {
+    background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .stat-label { font-size: 12px; color: var(--muted); }
+  .stat-val { font-size: 26px; font-weight: 800; margin-top: 4px; }
+  .stat-note { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .tab {
+    padding: 8px 16px; border-radius: 999px; border: 1px solid var(--rule);
+    background: var(--card); font-size: 13.5px; font-weight: 600; cursor: pointer;
+  }
+  .tab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+  th { font-size: 12px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 700; white-space: nowrap;
+  }
+  .pill.on { background: var(--green-bg); color: var(--green); }
+  .pill.off { background: #efeae2; color: var(--muted); }
+  .pill.warn { background: var(--amber-bg); color: var(--accent); }
+  .pill.err { background: var(--red-bg); color: var(--red); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .dot.on { background: var(--green); }
+  .dot.off { background: #a79c8e; }
+  .swatch {
+    display: inline-block; width: 14px; height: 14px; border-radius: 4px;
+    border: 1px solid rgba(0,0,0,0.18); vertical-align: -2px; margin-right: 4px;
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; background: #f3ece0; padding: 2px 6px; border-radius: 6px;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .space-between { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  .muted { color: var(--muted); font-size: 12.5px; }
+  .banner {
+    background: var(--amber-bg); border: 1px solid #ebd1b0; color: #7a441a;
+    border-radius: 10px; padding: 10px 14px; font-size: 12.5px; margin-bottom: 14px;
+  }
+  .banner.danger {
+    background: var(--red-bg); border-color: #eababa; color: var(--red);
+  }
+  .disk-bar-wrap {
+    width: 100%; height: 10px; background: #ede4d5; border-radius: 999px; overflow: hidden; margin: 8px 0;
+  }
+  .disk-bar { height: 100%; border-radius: 999px; transition: width .25s ease; background: var(--green); }
+  .disk-bar.warn { background: #d4882a; }
+  .disk-bar.protect { background: var(--red); }
+  .disk-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 10px;
+  }
+  .disk-item {
+    background: #faf6ee; border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px;
+  }
+  .disk-item strong { display: block; font-size: 15px; margin-top: 2px; }
+  .toast {
+    position: fixed; right: 20px; bottom: 20px; background: var(--ink); color: #fff;
+    padding: 10px 16px; border-radius: 10px; font-size: 13px; display: none; z-index: 99;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
+  .hidden { display: none !important; }
+  .scroll-x { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">PUP</div>
+      <div>
+        <h1>工位小狗 · 中央邮局管理台</h1>
+        <div class="sub" id="hdrSub">轻量中继 · 端到端加密 · 投递即删 · 签名更新分发</div>
+      </div>
+    </div>
+    <div class="header-actions hidden" id="hdrActions">
+      <a href="/" target="_blank" class="btn" style="text-decoration:none">访问官网首页</a>
+      <button onclick="refreshAll()">立即刷新</button>
+      <button onclick="logout()">退出登录</button>
+    </div>
+  </header>
+
+  <div id="loginView" class="card login-box">
+    <h2>管理员验证</h2>
+    <p class="muted" style="margin-top:0">请输入部署时生成的管理员口令（查看服务器 <code>data/admin-token</code> 或环境变量 <code>DESK_PUP_ADMIN_TOKEN</code>）。</p>
+    <div style="margin:14px 0">
+      <label for="tokenInput">管理员口令</label>
+      <input id="tokenInput" type="password" placeholder="粘贴管理员口令…" onkeydown="if(event.key==='Enter')login()">
+    </div>
+    <div class="row">
+      <button class="primary" onclick="login()">进入管理台</button>
+      <span id="loginErr" class="muted" style="color:var(--red)"></span>
+    </div>
+  </div>
+
+  <div id="appView" class="hidden">
+    <div id="diskAlert" class="banner hidden"></div>
+    <div class="stats" id="statsGrid"></div>
+
+    <div class="card" id="diskCard">
+      <div class="space-between">
+        <div>
+          <strong>服务器磁盘与存储占用</strong>
+          <span id="diskLevelPill" class="pill on" style="margin-left:8px">正常</span>
+          <div class="muted" id="diskSummary">正在读取磁盘信息…</div>
+        </div>
+        <div class="row">
+          <button class="sm" onclick="compactStorage()">回收数据库空间 &amp; 清理过期</button>
+          <button class="sm" onclick="clearAudit()">清空审计日志</button>
+        </div>
+      </div>
+      <div class="disk-bar-wrap"><div id="diskBar" class="disk-bar" style="width:0%"></div></div>
+      <div class="disk-grid" id="diskBreakdown"></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="pets" onclick="switchTab('pets')">宠物在线总览</button>
+      <button class="tab" data-tab="mail" onclick="switchTab('mail')">离线邮局监控</button>
+      <button class="tab" data-tab="releases" onclick="switchTab('releases')">版本预检推送 &amp; 下载包</button>
+      <button class="tab" data-tab="feedback" onclick="switchTab('feedback')">用户吐槽信箱 <span id="fbTabBadge" class="pill err hidden" style="margin-left:4px">0</span></button>
+      <button class="tab" data-tab="audit" onclick="switchTab('audit')">安全与审计</button>
+    </div>
+
+    <!-- Tab 1: Pets -->
+    <section id="tab-pets" class="card">
+      <div class="space-between" style="margin-bottom:12px">
+        <div>
+          <strong>注册账号与值班宠物</strong>
+          <div class="muted">仅展示公开名片、在线状态与客户端版本；公钥已通过 TOFU 首次绑定锁定。</div>
+        </div>
+        <input id="petFilter" type="text" placeholder="按名字 / 签名 / ID 过滤…" style="max-width:260px" oninput="renderPets()">
+      </div>
+      <div class="scroll-x">
+        <table>
+          <thead>
+            <tr>
+              <th>状态</th><th>当前值班宠物</th><th>账号 ID</th><th>活跃设备 / IP</th><th>品种与配色</th><th>签名</th><th>版本</th><th>好友 / 待收信</th><th>隐私</th><th>最近心跳</th><th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="petsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 2: Mail Queue -->
+    <section id="tab-mail" class="card hidden">
+      <div class="banner">
+        隐私边界：本面板仅统计加密信封的排队数量、字节体积与过期时间，<strong>全程不解密、不存储、不展示任何信件明文或密文内容</strong>。收件人签收并返回加密回执后，服务器立即物理删除对应密文。
+      </div>
+      <div class="space-between" style="margin-bottom:12px">
+        <strong>待签收离线队列（按收件人聚合）</strong>
+        <button onclick="compactStorage()">清理过期密文并回收空间</button>
+      </div>
+      <div class="scroll-x" style="margin-bottom:20px">
+        <table>
+          <thead>
+            <tr><th>收件宠物</th><th>账号 ID</th><th>排队封数</th><th>密文体积</th><th>最早寄出</th><th>最近过期时间</th></tr>
+          </thead>
+          <tbody id="mailBody"></tbody>
+        </table>
+      </div>
+      <div class="space-between" style="margin-bottom:10px">
+        <div>
+          <strong>异常积压排查（按 发件人 → 收件人 分组，按占用体积降序）</strong>
+          <div class="muted">若离线邮件占用过高，可在此定位是哪对账号积压最多，并按需精准清理（仍不显示任何密文）。</div>
+        </div>
+      </div>
+      <div class="scroll-x">
+        <table>
+          <thead>
+            <tr><th>发件宠物</th><th>收件宠物</th><th>排队封数</th><th>占用体积</th><th>最早寄出</th><th>最新寄出</th><th>操作</th></tr>
+          </thead>
+          <tbody id="mailPairsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 3: Releases & Official Website Downloads -->
+    <section id="tab-releases" class="card hidden">
+      <div class="banner">
+        <strong>两阶段安全发版流程：</strong>① 先上传签名 <code>.pup</code> 更新包，服务端自动执行 <strong>Ed25519 验签 + JAR 完整性扫描 + 入口类检查</strong>，暂存为「待确认推送」（此时不会打扰在线宠物）；② 管理员核对体检报告无误后，再点「确认无误 · 推送给所有宠物」。
+      </div>
+      <div class="card" style="background:#faf6ee; margin-bottom:16px">
+        <strong style="display:block; margin-bottom:10px">第一步：上传 .pup 更新包并执行自动体检</strong>
+        <div class="form-grid">
+          <div>
+            <label>选择已签名的 APP .pup 文件</label>
+            <input id="relFile" type="file" accept=".pup">
+          </div>
+          <div>
+            <label>展示版本标签（如 v0.1.28，可留空自动读取）</label>
+            <input id="relLabel" type="text" placeholder="v0.1.28">
+          </div>
+          <div>
+            <label>外部下载地址（可选，留空则由本机分发）</label>
+            <input id="relUrl" type="text" placeholder="https://github.com/.../APP.pup">
+          </div>
+        </div>
+        <div style="margin-bottom:12px">
+          <label>更新日志（推送给宠物主人查看）</label>
+          <textarea id="relChangelog" rows="2" placeholder="简述本次更新亮点…"></textarea>
+        </div>
+        <button class="primary" onclick="uploadRelease()">上传并体检（暂不推送）</button>
+        <div id="checkReportBox" class="hidden" style="margin-top:14px; background:#e6f4ec; border:1px solid #b6dec7; border-radius:12px; padding:12px 14px"></div>
+      </div>
+
+      <strong style="display:block; margin-bottom:8px">第二步：已校验版本列表（确认无误后开启推送）</strong>
+      <div class="scroll-x" style="margin-bottom:24px">
+        <table>
+          <thead>
+            <tr><th>功能版本</th><th>标签 / Manifest</th><th>体检结果</th><th>更新日志</th><th>SHA-256（前 16 位）</th><th>大小</th><th>状态</th><th>操作</th></tr>
+          </thead>
+          <tbody id="relBody"></tbody>
+        </table>
+      </div>
+
+      <hr style="border:none; border-top:1px solid var(--rule); margin:20px 0">
+      <strong style="display:block; margin-bottom:6px">官网安装包下载管理（同步展示在官网首页 <code>/</code>）</strong>
+      <div class="muted" style="margin-bottom:12px">可上传安装包由本服务器直接提供下载，或填写 GitHub Releases / 网盘直链。</div>
+      <div class="card" style="background:#faf6ee; margin-bottom:14px">
+        <div class="form-grid">
+          <div>
+            <label>目标平台</label>
+            <select id="dlPlatform" style="width:100%; padding:10px 12px; border:1px solid var(--rule); border-radius:10px; background:#fff">
+              <option value="windows">Windows x64 (.exe)</option>
+              <option value="macos">macOS Apple Silicon (.dmg)</option>
+              <option value="linux">Linux Ubuntu/Debian (.deb)</option>
+              <option value="jar">跨平台通用包 (.jar)</option>
+            </select>
+          </div>
+          <div>
+            <label>展示版本号</label>
+            <input id="dlVersion" type="text" placeholder="v0.1.27">
+          </div>
+          <div>
+            <label>上传本地安装包文件（与外链二选一）</label>
+            <input id="dlFile" type="file">
+          </div>
+          <div>
+            <label>或填写外部下载直链（https://…）</label>
+            <input id="dlExternalUrl" type="text" placeholder="https://github.com/zzworld820/desk-pup/releases/...">
+          </div>
+        </div>
+        <div style="margin-bottom:12px">
+          <label>安装说明 / 备注（可选）</label>
+          <input id="dlNotes" type="text" placeholder="如：内置 Temurin JRE 21，双击安装即可运行">
+        </div>
+        <button class="primary" onclick="saveDownloadPackage()">保存并上架到官网下载区</button>
+      </div>
+      <div class="scroll-x">
+        <table>
+          <thead>
+            <tr><th>平台</th><th>版本</th><th>下载地址 / 文件</th><th>大小</th><th>SHA-256</th><th>下载次数</th><th>操作</th></tr>
+          </thead>
+          <tbody id="dlBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 4: User Feedback / 吐槽信箱 -->
+    <section id="tab-feedback" class="card hidden">
+      <div class="space-between" style="margin-bottom:14px">
+        <div>
+          <strong>客户端吐槽与问题反馈信箱</strong>
+          <div class="muted">来自客户端「设置 → 吐槽与问题反馈…」的所有留言都会实时汇总在这里。</div>
+        </div>
+        <div class="row">
+          <button class="sm" onclick="setFbFilter('ALL')">全部</button>
+          <button class="sm" onclick="setFbFilter('OPEN')">待处理</button>
+          <button class="sm" onclick="setFbFilter('REVIEWED')">已查看</button>
+          <button class="sm" onclick="setFbFilter('RESOLVED')">已解决</button>
+        </div>
+      </div>
+      <div id="feedbackList"></div>
+    </section>
+
+    <!-- Tab 4: Audit & Security -->
+    <section id="tab-audit" class="card hidden">
+      <div class="space-between" style="margin-bottom:14px">
+        <div>
+          <strong>安全配置与公钥指纹</strong>
+          <div id="secInfo" class="muted" style="margin-top:6px"></div>
+        </div>
+        <button class="sm" onclick="clearAudit()">清空审计日志</button>
+      </div>
+      <div class="scroll-x">
+        <table>
+          <thead>
+            <tr><th>时间</th><th>事件类型</th><th>主体</th><th>摘要</th></tr>
+          </thead>
+          <tbody id="auditBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const state = { overview: null, accounts: [], mailBuckets: [], mailPairs: [], releases: [], downloads: [], feedbacks: [], fbFilter: 'ALL', audit: [], tab: 'pets' };
+let timer = null;
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function fmtTime(ms) {
+  if (!ms) return '-';
+  const d = new Date(ms);
+  return d.toLocaleString('zh-CN', { hour12: false });
+}
+function fmtUptime(sec) {
+  if (sec < 60) return sec + ' 秒';
+  if (sec < 3600) return Math.floor(sec / 60) + ' 分钟';
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+  return h + ' 小时 ' + m + ' 分';
+}
+function fmtSize(bytes) {
+  if (!bytes || bytes < 1024) return (bytes || 0) + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+  return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+}
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.style.display = 'none', 3200);
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { credentials: 'same-origin', ...opts });
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch {}
+  if (!res.ok) {
+    const err = new Error((data && data.error) || ('HTTP ' + res.status));
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+async function login() {
+  const token = document.getElementById('tokenInput').value.trim();
+  const errEl = document.getElementById('loginErr');
+  errEl.textContent = '';
+  if (!token) { errEl.textContent = '请输入口令'; return; }
+  try {
+    await api('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token })
+    });
+    document.getElementById('tokenInput').value = '';
+    enterApp();
+  } catch (e) {
+    errEl.textContent = e.message;
+  }
+}
+
+async function logout() {
+  await api('/api/admin/logout', { method: 'POST' }).catch(() => {});
+  clearInterval(timer);
+  document.getElementById('appView').classList.add('hidden');
+  document.getElementById('hdrActions').classList.add('hidden');
+  document.getElementById('loginView').classList.remove('hidden');
+}
+
+function enterApp() {
+  document.getElementById('loginView').classList.add('hidden');
+  document.getElementById('appView').classList.remove('hidden');
+  document.getElementById('hdrActions').classList.remove('hidden');
+  refreshAll();
+  clearInterval(timer);
+  timer = setInterval(refreshAll, 15000);
+}
+
+function switchTab(name) {
+  state.tab = name;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  ['pets','mail','releases','feedback','audit'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+  });
+}
+
+async function refreshAll() {
+  try {
+    const [overview, accounts, mailBuckets, mailPairs, releases, downloads, feedbacks, audit] = await Promise.all([
+      api('/api/admin/overview'),
+      api('/api/admin/accounts'),
+      api('/api/admin/mail-queue'),
+      api('/api/admin/mail-pairs'),
+      api('/api/admin/releases'),
+      api('/api/admin/downloads'),
+      api('/api/admin/feedback'),
+      api('/api/admin/audit')
+    ]);
+    state.overview = overview;
+    state.accounts = accounts;
+    state.mailBuckets = mailBuckets;
+    state.mailPairs = mailPairs;
+    state.releases = releases;
+    state.downloads = downloads;
+    state.feedbacks = feedbacks;
+    state.audit = audit;
+    renderAll();
+  } catch (e) {
+    if (e.status === 401) {
+      clearInterval(timer);
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('hdrActions').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+    } else {
+      toast('刷新失败：' + e.message);
+    }
+  }
+}
+
+function renderAll() {
+  const o = state.overview;
+  document.getElementById('hdrSub').textContent =
+    `版本 ${o.serverVersion} · 鉴权模式 ${o.authMode.toUpperCase()} · 已持续运行 ${fmtUptime(o.uptimeSec)}`;
+
+  document.getElementById('statsGrid').innerHTML = [
+    statCard('在线宠物', `${o.onlineAccounts} / ${o.totalAccounts}`, '45 秒心跳判定在线'),
+    statCard('待签收加密信', o.queuedLetters, `待发回执 ${o.pendingReceipts} 份`),
+    statCard('待处理吐槽', o.openFeedbacks || 0, `共收到 ${state.feedbacks.length} 条用户反馈`),
+    statCard('最新推送版本', o.latestAppVersion ? `APP v${o.latestAppVersion}` : '暂无', o.latestAppLabel || '尚未确认推送'),
+    statCard('安全拦截', o.totalKeyPinBlocks + o.totalRateLimits + o.totalDupBlocks + (o.totalSessionConflicts || 0),
+      `换钥 ${o.totalKeyPinBlocks} · 频控 ${o.totalRateLimits} · 重发 ${o.totalDupBlocks} · 异地 ${o.totalSessionConflicts || 0}`)
+  ].join('');
+
+  const fbBadge = document.getElementById('fbTabBadge');
+  if ((o.openFeedbacks || 0) > 0) {
+    fbBadge.textContent = o.openFeedbacks;
+    fbBadge.classList.remove('hidden');
+  } else {
+    fbBadge.classList.add('hidden');
+  }
+
+  renderDisk();
+  renderPets();
+  renderMail();
+  renderReleases();
+  renderDownloads();
+  renderFeedbacks();
+  renderAudit();
+}
+
+function renderDisk() {
+  const s = state.overview && state.overview.storage;
+  if (!s) return;
+  const pct = Number(s.diskUsagePercent || 0);
+  const alertEl = document.getElementById('diskAlert');
+  const pill = document.getElementById('diskLevelPill');
+  const bar = document.getElementById('diskBar');
+
+  bar.style.width = Math.min(100, Math.max(0, pct)) + '%';
+  bar.className = 'disk-bar ' + (s.level === 'PROTECT' ? 'protect' : (s.level === 'WARNING' ? 'warn' : ''));
+
+  if (s.level === 'PROTECT') {
+    pill.className = 'pill err';
+    pill.textContent = `保护模式 (${pct}%)`;
+    alertEl.className = 'banner danger';
+    alertEl.innerHTML = `<strong>磁盘占用已达 ${pct}%（超过保护阈值 ${s.protectThresholdPercent}%）</strong>：服务端已自动进入「只出不进」保护模式，暂停接收新离线信件与新 .pup 上传。请检查下方占用来源，清理旧版本包、日志或异常积压邮件。`;
+  } else if (s.level === 'WARNING') {
+    pill.className = 'pill warn';
+    pill.textContent = `预警 (${pct}%)`;
+    alertEl.className = 'banner';
+    alertEl.innerHTML = `<strong>磁盘占用已达 ${pct}%（超过预警阈值 ${s.warnThresholdPercent}%）</strong>：建议检查日志、历史 .pup 更新包或「离线邮局监控」中的异常积压队列。`;
+  } else {
+    pill.className = 'pill on';
+    pill.textContent = `健康 (${pct}%)`;
+    alertEl.className = 'banner hidden';
+  }
+
+  document.getElementById('diskSummary').textContent =
+    `所在分区已用 ${fmtSize(s.diskUsedBytes)} / 共 ${fmtSize(s.diskTotalBytes)}，剩余可用 ${fmtSize(s.diskFreeBytes)}（预警 ≥${s.warnThresholdPercent}% · 保护 ≥${s.protectThresholdPercent}%）`;
+
+  document.getElementById('diskBreakdown').innerHTML = [
+    `<div class="disk-item"><span class="muted">SQLite 数据库（含 WAL）</span><strong>${fmtSize(s.dbBytes)}</strong></div>`,
+    `<div class="disk-item"><span class="muted">待签收加密信载荷</span><strong>${fmtSize(s.mailPayloadBytes)}</strong></div>`,
+    `<div class="disk-item"><span class="muted">.pup 更新包 / 官网安装包</span><strong>${fmtSize(s.releasesBytes)} / ${fmtSize(s.downloadsBytes || 0)}</strong></div>`,
+    `<div class="disk-item"><span class="muted">审计日志 / 去重记录</span><strong>${s.auditLogRows} 条 / ${s.burnedDedupRows} 条</strong></div>`
+  ].join('');
+}
+
+function statCard(label, val, note) {
+  return `<div class="stat"><div class="stat-label">${esc(label)}</div><div class="stat-val">${esc(val)}</div><div class="stat-note">${esc(note)}</div></div>`;
+}
+
+function renderPets() {
+  const q = (document.getElementById('petFilter').value || '').trim().toLowerCase();
+  const rows = state.accounts.filter(a =>
+    !q || a.petName.toLowerCase().includes(q) || a.signature.toLowerCase().includes(q) || a.accountId.toLowerCase().includes(q)
+  );
+  const body = document.getElementById('petsBody');
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="11" class="muted">暂无匹配的宠物账号</td></tr>';
+    return;
+  }
+  body.innerHTML = rows.map(a => `
+    <tr>
+      <td><span class="pill ${a.online ? 'on' : 'off'}"><span class="dot ${a.online ? 'on' : 'off'}"></span>${a.online ? '在线' : '离线'}</span></td>
+      <td><strong>${esc(a.petName)}</strong>${a.multiDeviceWarning ? ' <span class="pill err" title="近期检测到异地顶号或多 IP 并发">多端冲突</span>' : ''}</td>
+      <td><code title="${esc(a.accountId)}">${esc(a.shortId)}</code></td>
+      <td class="muted"><code>${esc(a.activeDeviceShort || '-')}</code><div style="font-size:11.5px">${esc(a.activeIp || '-')}</div></td>
+      <td><span class="swatch" style="background:${esc(a.coat)}"></span><span class="swatch" style="background:${esc(a.cream)}"></span>${esc(a.art)}</td>
+      <td class="muted">${esc(a.signature || '-')}</td>
+      <td><code>v${a.appVersion}</code></td>
+      <td>${a.friendCount} 好友 / ${a.queuedMailCount} 信</td>
+      <td>
+        <span class="pill ${a.discoverable ? 'on' : 'off'}">${a.discoverable ? '可搜' : '隐身'}</span>
+        ${a.friendsOnlyMail ? '<span class="pill warn">仅好友信</span>' : ''}
+      </td>
+      <td class="muted">${fmtTime(a.lastSeen)}</td>
+      <td class="row">
+        <button class="sm" onclick="toggleDiscoverable('${esc(a.accountId)}', ${!a.discoverable})">${a.discoverable ? '设为隐身' : '允许搜索'}</button>
+        <button class="sm danger" onclick="removeAccount('${esc(a.accountId)}', '${esc(a.petName)}')">移除</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderMail() {
+  const body = document.getElementById('mailBody');
+  if (!state.mailBuckets.length) {
+    body.innerHTML = '<tr><td colspan="6" class="muted">当前离线邮局为空，所有信件均已签收焚毁。</td></tr>';
+  } else {
+    body.innerHTML = state.mailBuckets.map(b => `
+      <tr>
+        <td><strong>${esc(b.recipientName)}</strong></td>
+        <td><code title="${esc(b.recipientId)}">${esc(b.recipientShortId)}</code></td>
+        <td><span class="pill warn">${b.queuedCount} 封</span></td>
+        <td>${fmtSize(b.totalBytes)}</td>
+        <td class="muted">${fmtTime(b.oldestSentAt)}</td>
+        <td class="muted">${fmtTime(b.nearestExpiry)}</td>
+      </tr>
+    `).join('');
+  }
+
+  const pairBody = document.getElementById('mailPairsBody');
+  if (!state.mailPairs.length) {
+    pairBody.innerHTML = '<tr><td colspan="7" class="muted">暂无待签收的发件人→收件人积压队列。</td></tr>';
+  } else {
+    pairBody.innerHTML = state.mailPairs.map(p => `
+      <tr>
+        <td><strong>${esc(p.senderName)}</strong> <code title="${esc(p.senderId)}">${esc(p.senderShortId)}</code></td>
+        <td><strong>${esc(p.recipientName)}</strong> <code title="${esc(p.recipientId)}">${esc(p.recipientShortId)}</code></td>
+        <td><span class="pill ${p.queuedCount >= 8 ? 'err' : 'warn'}">${p.queuedCount} 封</span></td>
+        <td>${fmtSize(p.totalBytes)}</td>
+        <td class="muted">${fmtTime(p.oldestSentAt)}</td>
+        <td class="muted">${fmtTime(p.newestSentAt)}</td>
+        <td><button class="sm danger" onclick="purgePairQueue('${esc(p.senderId)}','${esc(p.recipientId)}','${esc(p.senderName)}','${esc(p.recipientName)}',${p.queuedCount})">清理该组积压</button></td>
+      </tr>
+    `).join('');
+  }
+}
+
+function renderReleases() {
+  const body = document.getElementById('relBody');
+  if (!state.releases.length) {
+    body.innerHTML = '<tr><td colspan="8" class="muted">暂未上传任何签名 .pup 更新包。</td></tr>';
+    return;
+  }
+  body.innerHTML = state.releases.map(r => `
+    <tr>
+      <td><strong>APP v${r.version}</strong></td>
+      <td>${esc(r.label)}${r.implVersion ? `<div class="muted">Manifest ${esc(r.implVersion)}</div>` : ''}</td>
+      <td><span class="pill on">Ed25519 ✓</span><div class="muted">${r.jarEntries || '-'} 个条目</div></td>
+      <td class="muted">${esc(r.changelog)}</td>
+      <td><code title="${esc(r.sha256)}">${esc(r.sha256.slice(0, 16))}…</code></td>
+      <td>${fmtSize(r.sizeBytes)}</td>
+      <td><span class="pill ${r.active ? 'on' : 'warn'}">${r.active ? '已向宠物推送' : '待确认推送'}</span></td>
+      <td class="row">
+        <button class="sm ${r.active ? '' : 'primary'}" onclick="toggleRelease(${r.version}, ${!r.active})">${r.active ? '暂停推送' : '确认推送给宠物'}</button>
+        <button class="sm danger" onclick="deleteRelease(${r.version})">删除</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderDownloads() {
+  const body = document.getElementById('dlBody');
+  if (!state.downloads.length) {
+    body.innerHTML = '<tr><td colspan="7" class="muted">暂未在官网上架安装包（官网下载区目前自动指向 GitHub Releases）。</td></tr>';
+    return;
+  }
+  body.innerHTML = state.downloads.map(d => `
+    <tr>
+      <td><strong>${esc(d.displayName)}</strong><div><code>${esc(d.platform)}</code></div></td>
+      <td><code>${esc(d.version)}</code></td>
+      <td class="muted">${d.fileName ? `本地托管 <code>${esc(d.fileName)}</code>` : `<a href="${esc(d.downloadUrl)}" target="_blank">${esc(d.downloadUrl)}</a>`}</td>
+      <td>${d.sizeBytes ? fmtSize(d.sizeBytes) : '外链'}</td>
+      <td>${d.sha256 ? `<code title="${esc(d.sha256)}">${esc(d.sha256.slice(0, 12))}…</code>` : '-'}</td>
+      <td><strong>${d.downloadCount || 0}</strong> 次</td>
+      <td><button class="sm danger" onclick="deleteDownload('${esc(d.platform)}')">下架</button></td>
+    </tr>
+  `).join('');
+}
+
+function setFbFilter(f) {
+  state.fbFilter = f;
+  renderFeedbacks();
+}
+
+function renderFeedbacks() {
+  const box = document.getElementById('feedbackList');
+  const list = state.feedbacks.filter(f => state.fbFilter === 'ALL' || f.status === state.fbFilter);
+  if (!list.length) {
+    box.innerHTML = '<div class="muted" style="padding:14px 0">当前筛选条件下暂无用户吐槽记录。</div>';
+    return;
+  }
+  const statusMap = { OPEN: ['err', '待处理'], REVIEWED: ['warn', '已查看'], RESOLVED: ['on', '已解决'] };
+  box.innerHTML = list.map(f => {
+    const [cls, label] = statusMap[f.status] || ['off', f.status];
+    return `
+      <div class="card" style="background:#faf6ee; margin-bottom:12px">
+        <div class="space-between" style="margin-bottom:8px">
+          <div class="row">
+            <span class="pill ${cls}">${label}</span>
+            <span class="pill warn">${esc(f.category)}</span>
+            <strong>${esc(f.petName || '匿名伙伴')}</strong>
+            <code>${esc(f.shortAccountId)}</code>
+            <span class="muted">版本 ${esc(f.appVersion || '-')} · ${esc(f.osName || '-')}</span>
+          </div>
+          <span class="muted">#${f.id} · ${fmtTime(f.createdAt)}</span>
+        </div>
+        <div style="white-space:pre-wrap; background:#fff; border:1px solid var(--rule); border-radius:10px; padding:10px 12px; font-size:13.5px; margin-bottom:10px">${esc(f.content)}</div>
+        ${f.contact ? `<div class="muted" style="margin-bottom:8px">留下的联系方式：<code>${esc(f.contact)}</code></div>` : ''}
+        <div class="row">
+          <input id="fbNote-${f.id}" type="text" value="${esc(f.adminNote || '')}" placeholder="写一点管理员内部跟进备注…" style="flex:1; min-width:200px; padding:6px 10px">
+          <button class="sm" onclick="updateFeedback(${f.id}, 'REVIEWED')">标为已查看</button>
+          <button class="sm primary" onclick="updateFeedback(${f.id}, 'RESOLVED')">标为已解决</button>
+          <button class="sm danger" onclick="deleteFeedback(${f.id})">删除</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderAudit() {
+  const o = state.overview;
+  document.getElementById('secInfo').innerHTML = `
+    鉴权模式：<code>${esc(o.authMode)}</code> &nbsp;|&nbsp;
+    服务端 X25519 公钥：<code>${esc(o.serverPublicKey)}</code> &nbsp;|&nbsp;
+    到期清理累计：<strong>${o.totalExpired}</strong> 封
+  `;
+  const body = document.getElementById('auditBody');
+  if (!state.audit.length) {
+    body.innerHTML = '<tr><td colspan="4" class="muted">暂无审计记录</td></tr>';
+    return;
+  }
+  body.innerHTML = state.audit.map(a => `
+    <tr>
+      <td class="muted">${fmtTime(a.ts)}</td>
+      <td><code>${esc(a.eventType)}</code></td>
+      <td><code>${esc(a.actor)}</code></td>
+      <td>${esc(a.detail)}</td>
+    </tr>
+  `).join('');
+}
+
+async function toggleDiscoverable(uuid, discoverable) {
+  try {
+    await api(`/api/admin/accounts/${uuid}/privacy`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ discoverable })
+    });
+    toast(discoverable ? '已设为公开可搜' : '已设为目录隐身');
+    refreshAll();
+  } catch (e) { toast(e.message); }
+}
+
+async function removeAccount(uuid, name) {
+  if (!confirm(`确定移除账号「${name}」及其关联队列吗？`)) return;
+  try {
+    await api(`/api/admin/accounts/${uuid}`, { method: 'DELETE' });
+    toast('已移除账号');
+    refreshAll();
+  } catch (e) { toast(e.message); }
+}
+
+async function compactStorage() {
+  try {
+    const res = await api('/api/admin/storage/compact', { method: 'POST' });
+    toast(`回收完成：清理过期信 ${res.purgedExpiredMail} 封，当前磁盘 ${res.storage.diskUsagePercent}%`);
+    refreshAll();
+  } catch (e) { toast(e.message); }
+}
+
+async function clearAudit() {
+  if (!confirm('确定清空所有审计日志吗？')) return;
+  try {
+    const res = await api('/api/admin/audit/clear', { method: 'POST' });
+    toast(`已清空 ${res.cleared} 条审计日志`);
+    refreshAll();
+  } catch (e) { toast(e.message); }
+}
+
+async function purgePairQueue(senderId, recipientId, senderName, recipientName, count) {
+  if (!confirm(`确定清理「${senderName} → ${recipientName}」的 ${count} 封未签收积压信件吗？`)) return;
+  try {
+    const res = await api(`/api/admin/mail-pairs?sender=${encodeURIComponent(senderId)}&recipient=${encodeURIComponent(recipientId)}`, { method: 'DELETE' });
+    toast(`已清理 ${res.deleted} 封积压信件`);
+    refreshAll();
+  } catch (e) { toast(e.message); }
+}
+
+async function uploadRelease() {
+  const fileInput = document.getElementById('relFile');
+  if (!fileInput.files.length) { toast('请先选择一个已签名的 .pup 文件'); return; }
+  const file = fileInput.files[0];
+  const label = document.getElementById('relLabel').value.trim();
+  const changelog = document.getElementById('relChangelog').value.trim();
+  const customUrl = document.getElementById('relUrl').value.trim();
+  const box = document.getElementById('checkReportBox');
+  try {
+    const buf = await file.arrayBuffer();
+    const res = await api('/api/admin/releases/upload', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'X-Release-Label': encodeURIComponent(label),
+        'X-Release-Changelog': encodeURIComponent(changelog),
+        'X-Download-Url': encodeURIComponent(customUrl)
+      },
+      body: buf
+    });
+    fileInput.value = '';
+    document.getElementById('relLabel').value = '';
+    document.getElementById('relChangelog').value = '';
+    document.getElementById('relUrl').value = '';
+    const c = res.check;
+    box.classList.remove('hidden');
+    box.innerHTML = `
+      <div class="space-between">
+        <div>
+          <strong style="color:var(--green)">✓ 预检全部通过！已暂存为「待确认推送」（尚未通知在线宠物）</strong>
+          <div style="font-size:12.5px; margin-top:6px">
+            • Ed25519 数字签名：<strong>校验通过</strong> &nbsp;|&nbsp;
+            入口类：<code>${esc(c.mainClass)}</code> &nbsp;|&nbsp;
+            JAR 完整条目：<strong>${c.jarEntries}</strong> 个<br>
+            • 功能版本：<strong>APP v${c.version}</strong>（Manifest: <code>${esc(c.implVersion || '未标注')}</code>，${c.higherThanActive ? '高于当前线上版 v' + c.currentHighestActive : '⚠️ 不高于当前线上版 v' + c.currentHighestActive}）<br>
+            • 文件大小：<strong>${fmtSize(c.wireSize)}</strong> &nbsp;|&nbsp; SHA-256：<code>${esc(c.sha256)}</code>
+          </div>
+        </div>
+        <button class="primary" onclick="confirmPushFromReport(${c.version})">第二步：确认无误 · 立即推送给宠物</button>
+      </div>
+    `;
+    toast(`预检通过：APP v${c.version} 已暂存，确认后即可推送`);
+    refreshAll();
+  } catch (e) {
+    box.classList.add('hidden');
+    toast('预检失败：' + e.message);
+  }
+}
+
+async function confirmPushFromReport(ver) {
+  await toggleRelease(ver, true);
+  document.getElementById('checkReportBox').classList.add('hidden');
+}
+
+async function saveDownloadPackage() {
+  const platform = document.getElementById('dlPlatform').value;
+  const version = document.getElementById('dlVersion').value.trim() || 'v0.1.27';
+  const fileInput = document.getElementById('dlFile');
+  const extUrl = document.getElementById('dlExternalUrl').value.trim();
+  const notes = document.getElementById('dlNotes').value.trim();
+  try {
+    if (fileInput.files.length) {
+      const f = fileInput.files[0];
+      const buf = await f.arrayBuffer();
+      await api('/api/admin/downloads/upload', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'X-Platform': platform,
+          'X-Version': encodeURIComponent(version),
+          'X-File-Name': encodeURIComponent(f.name),
+          'X-Notes': encodeURIComponent(notes)
+        },
+        body: buf
+      });
+      fileInput.value = '';
+    } else if (extUrl) {
+      await api('/api/admin/downloads/link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platform, version, downloadUrl: extUrl, notes })
+      });
+      document.getElementById('dlExternalUrl').value = '';
+    } else {
+      toast('请选择一个本地安装包文件，或填写外部下载直链');
+      return;
+    }
+    document.getElementById('dlNotes').value = '';
+    toast('已上架到官网下载区！');
+    refreshAll();
+  } catch (e) { toast('上架失败：' + e.message); }
+}
+
+async function deleteDownload(platform) {
+  if (!confirm(`确定从官网下架 ${platform} 安装包吗？`)) return;
+  try {
+    await api(`/api/admin/downloads/${encodeURIComponent(platform)}`, { method: 'DELETE' });
+    toast('已下架该平台安装包');
+    refreshAll();
+  } catch (e) { toast(e.message); }
+}
+
+async function updateFeedback(id, status) {
+  const note = (document.getElementById('fbNote-' + id)?.value || '').trim();
+  try {
+    await api(`/api/admin/feedback/${id}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status, adminNote: note })
+    });
+    toast('已更新吐槽状态');
+    refreshAll();
+  } catch (e) { toast(e.message); }
+}
+
+async function deleteFeedback(id) {
+  if (!confirm('确定删除这条用户吐槽吗？')) return;
+  try {
+    await api(`/api/admin/feedback/${id}`, { method: 'DELETE' });
+    toast('已删除该条吐槽');
+    refreshAll();
+  } catch (e) { toast(e.message); }
+}
+
+async function toggleRelease(ver, active) {
+  try {
+    await api(`/api/admin/releases/${ver}/toggle`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ active })
+    });
+    toast(active ? `已开启 APP v${ver} 推送` : `已暂停 APP v${ver} 推送`);
+    refreshAll();
+  } catch (e) { toast(e.message); }
+}
+
+async function deleteRelease(ver) {
+  if (!confirm(`确定删除版本 APP v${ver} 吗？`)) return;
+  try {
+    await api(`/api/admin/releases/${ver}`, { method: 'DELETE' });
+    toast(`已删除 APP v${ver}`);
+    refreshAll();
+  } catch (e) { toast(e.message); }
+}
+
+// Auto-check existing session cookie on load
+api('/api/admin/overview').then(() => enterApp()).catch(() => {});
+</script>
+</body>
+</html>

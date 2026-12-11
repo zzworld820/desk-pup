@@ -59,7 +59,7 @@ final class LanDirectory implements SocialDirectory {
     }
     public void connect(InetAddress ip){probes.put(ip,System.currentTimeMillis());net.direct("PUP3 INTRO "+cipher.publicText()+" "+net.privateSocket.getLocalPort(),ip);}
     void tick(){
-        if(net.privateSocket==null)return;
+        if(net.privateSocket==null||net.lanClonePaused)return;
         if(net.visible)net.send("PUP3 HELLO "+net.privateSocket.getLocalPort());
         for(Contact c:book.values()){
             if(blocked(c.id))continue;
@@ -105,6 +105,7 @@ final class LanDirectory implements SocialDirectory {
             if(!f[1].equals("MSG")||f.length!=4)return;
             Message m=json.fromJson(new String(cipher.open(MailCipher.publicKey(f[2]),"social",Base64.getUrlDecoder().decode(f[3])),java.nio.charset.StandardCharsets.UTF_8),Message.class);
             if(m.udp<1||m.udp>65535||m.coat==null||!m.coat.matches("#[a-fA-F0-9]{6}")||m.cream==null||!m.cream.matches("#[a-fA-F0-9]{6}")||m.id==null||m.nonce==null||m.time<now-90000||m.time>now+90000||m.name==null||m.name.length()>32||m.signature==null||m.signature.length()>100||m.port<1||m.port>65535)return;
+            if(m.id.toString().equals(net.pet.uid)){net.handleLanCloneConflict(null,ip);return;}
             received.values().removeIf(v->now-v>180000);
             if(received.size()>4096||received.putIfAbsent(m.nonce,now)!=null)return;
             Contact prior=lookup(m.id);

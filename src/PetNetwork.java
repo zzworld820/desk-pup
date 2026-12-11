@@ -17,6 +17,7 @@ final class PetNetwork {
     final InetAddress group=InetAddress.getByName("239.192.72.34");
     volatile long lastPeerSeen;
     volatile boolean visible;
+    volatile boolean lanClonePaused;
     volatile long searchingUntil;
     volatile String status="正在连接局域网";
     private record Discovery(MulticastSocket socket,List<NetworkInterface> interfaces) {}
@@ -124,16 +125,38 @@ final class PetNetwork {
     boolean socketReady(){return discovery!=null;}
     void find() { searchingUntil=System.currentTimeMillis()+5000; send("PUP2 FIND"); }
     void toggle() {
+        lanClonePaused=false;
         visible=!visible; pet.data.setProperty("social",String.valueOf(visible));pet.save();
-        if(visible){profile();find();} else {send("PUP2 BYE "+pet.uid);nearby.clear();searchingUntil=0;if(mail!=null)mail.clear();}
+        if(visible){status="局域网已就绪";profile();find();} else {send("PUP2 BYE "+pet.uid);nearby.clear();searchingUntil=0;if(mail!=null)mail.clear();}
     }
     private void profile(){
-        if(social!=null)social.tick();
+        if(social!=null && !lanClonePaused)social.tick();
     }
     void announce(){
         var app=updates.get(PetUpdates.Kind.APP);var style=updates.get(PetUpdates.Kind.STYLE);
         send("PUP2 UPDATE "+session+" "+port+" "+(app==null?0:app.version())+" "+(style==null?0:style.version()));
+        if(visible && !lanClonePaused && pet.uid!=null) send("PUP2 IDCHECK "+pet.uid+" "+session);
         profile();
+    }
+    /** Handles same-UUID clone detection on LAN: deterministic tie-break so one instance pauses LAN social while local play continues. */
+    void handleLanCloneConflict(String remoteSession, InetAddress address) {
+        if (remoteSession != null && session.toString().compareTo(remoteSession) < 0) {
+            if (visible && !lanClonePaused && pet.uid != null) {
+                send("PUP2 IDCHECK " + pet.uid + " " + session);
+            }
+            return;
+        }
+        boolean first = !lanClonePaused;
+        lanClonePaused = true;
+        visible = false;
+        nearby.clear();
+        searchingUntil = 0;
+        if (mail != null) mail.clear();
+        String from = address == null ? "局域网另一设备" : address.getHostAddress();
+        status = "检测到同 ID 分身（" + from + "），已暂停本机局域网串门";
+        if (first) {
+            SwingUtilities.invokeLater(() -> pet.say("局域网里发现另一只同 ID 的我！已暂停本机串门，单机不受影响～"));
+        }
     }
     private void receive(String msg,InetAddress address,long now) {
         if(msg.startsWith("PUP3 ")){if(social!=null)social.receive(msg,address,now);return;}
@@ -146,6 +169,10 @@ final class PetNetwork {
                 if(remote<1 || remote>65535)return;
                 fetch(PetUpdates.Kind.APP,Integer.parseInt(f[4]),address,remote);
                 fetch(PetUpdates.Kind.STYLE,Integer.parseInt(f[5]),address,remote);
+            }
+            if(f[1].equals("IDCHECK") && f.length==4 && id.toString().equals(pet.uid) && !session.toString().equals(f[3])) {
+                handleLanCloneConflict(f[3], address);
+                return;
             }
             if(id.toString().equals(pet.uid))return;
             if(social!=null&&social.blocked(id))return;

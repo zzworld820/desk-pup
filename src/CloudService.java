@@ -20,6 +20,7 @@ final class CloudService {
 
     private final Pup pet;
     private final Gson json = new Gson();
+    private final String deviceId = UUID.randomUUID().toString();
     private final Map<UUID, CloudClient.AccountCard> directory = new ConcurrentHashMap<>();
     private final Set<Integer> dismissedUpdates = ConcurrentHashMap.newKeySet();
 
@@ -31,6 +32,8 @@ final class CloudService {
     private volatile String statusDetail = "云端联机默认关闭，仅使用本机与局域网";
     private volatile CloudClient.UpdateNotice pendingUpdate;
     private volatile boolean started;
+    private volatile boolean needsTakeover = true;
+    private volatile boolean sessionReplaced;
 
     CloudService(Pup pet) {
         this.pet = pet;
@@ -50,6 +53,16 @@ final class CloudService {
     boolean pushUpdatesEnabled() { return pushUpdatesEnabled; }
     CloudClient.ConnectionState state() { return state; }
     String statusDetail() { return statusDetail; }
+    boolean sessionReplaced() { return sessionReplaced; }
+
+    synchronized void reclaimSession() {
+        if (!enabled || client == null) return;
+        sessionReplaced = false;
+        needsTakeover = true;
+        state = CloudClient.ConnectionState.CONNECTING;
+        statusDetail = "正在重新接管云端联机…";
+        PetNetwork.background("pet-cloud-reclaim", this::syncOnce);
+    }
 
     CloudClient.UpdateNotice pendingUpdate() {
         CloudClient.UpdateNotice notice = pendingUpdate;
@@ -72,6 +85,8 @@ final class CloudService {
         pet.data.setProperty(KEY_URL, this.serverUrl);
         pet.data.setProperty(KEY_PUSH_UPDATES, String.valueOf(this.pushUpdatesEnabled));
         pet.save();
+        sessionReplaced = false;
+        needsTakeover = true;
         rebuildClient();
         if (!this.enabled) {
             directory.clear();
@@ -94,7 +109,7 @@ final class CloudService {
             state = enabled ? CloudClient.ConnectionState.ERROR : CloudClient.ConnectionState.DISABLED;
             return;
         }
-        client = new CloudClient.HttpCloudClient(serverUrl);
+        client = new CloudClient.HttpCloudClient(serverUrl, deviceId);
         state = CloudClient.ConnectionState.CONNECTING;
     }
 
@@ -104,7 +119,7 @@ final class CloudService {
         PetNetwork.background("pet-cloud-loop", () -> {
             while (true) {
                 try {
-                    if (enabled && client != null) {
+                    if (enabled && client != null && !sessionReplaced) {
                         syncOnce();
                     }
                     Thread.sleep(12_000);
@@ -228,7 +243,9 @@ final class CloudService {
                     true,
                     System.currentTimeMillis()
             );
-            activeClient.heartbeat(selfCard);
+            activeClient.heartbeat(selfCard, needsTakeover);
+            needsTakeover = false;
+            sessionReplaced = false;
             CloudClient.SyncPayload payload = activeClient.sync(selfId, activeAppVersion());
             state = CloudClient.ConnectionState.ONLINE;
             statusDetail = "已连接云端服务器";
@@ -278,6 +295,15 @@ final class CloudService {
                         SwingUtilities.invokeLater(() -> pet.say("服务器推送了新版本 " + notice.label() + "，要不要升级由你决定~"));
                     }
                 }
+            }
+        } catch (CloudClient.SessionReplacedException replaced) {
+            boolean firstNotice = !sessionReplaced;
+            sessionReplaced = true;
+            needsTakeover = false;
+            state = CloudClient.ConnectionState.ERROR;
+            statusDetail = "已在另一台设备接管云端联机，本机已自动暂停（单机不受影响）";
+            if (firstNotice) {
+                SwingUtilities.invokeLater(() -> pet.say("我在另一台电脑上线啦，这边先切回单机模式～"));
             }
         } catch (IOException | RuntimeException error) {
             state = CloudClient.ConnectionState.ERROR;
@@ -340,13 +366,14 @@ final class CloudService {
     }
 
     private String resolvePublicKey(UUID peerId) throws IOException {
-        CloudClient.AccountCard cached = directory.get(peerId);
-        if (cached != null && cached.publicKey() != null && !cached.publicKey().isBlank()) return cached.publicKey();
+        // TOFU priority: prefer locally pinned public key over cloud-supplied directory card
         PetNetwork net = pet.services == null ? null : pet.services.network;
         if (net != null && net.social != null) {
             LanDirectory.Contact c = net.social.lookup(peerId);
             if (c != null && c.key() != null && !c.key().isBlank()) return c.key();
         }
+        CloudClient.AccountCard cached = directory.get(peerId);
+        if (cached != null && cached.publicKey() != null && !cached.publicKey().isBlank()) return cached.publicKey();
         if (client != null) {
             CloudClient.AccountCard remote = client.lookupAccount(peerId);
             if (remote != null && remote.publicKey() != null && !remote.publicKey().isBlank()) {
@@ -361,12 +388,14 @@ final class CloudService {
         PetNetwork net = pet.services == null ? null : pet.services.network;
         if (net == null || net.social == null || card.publicKey() == null || card.publicKey().isBlank()) return;
         LanDirectory.Contact prior = net.social.lookup(card.accountId());
+        // TOFU: never silently overwrite an already pinned peer public key
+        String pinnedKey = (prior != null && prior.key() != null && !prior.key().isBlank()) ? prior.key() : card.publicKey();
         String relation = relationOverride != null ? relationOverride : (prior != null ? prior.relation() : "known");
         boolean open = prior != null && prior.open();
         String addr = prior != null && prior.address() != null ? prior.address() : "0.0.0.0";
         int udp = prior != null && prior.udp() > 0 ? prior.udp() : PetNetwork.DISCOVERY_PORT;
         LanDirectory.Contact updated = new LanDirectory.Contact(
-                card.accountId(), card.publicKey(), addr, udp, card.toProfile(), relation, open);
+                card.accountId(), pinnedKey, addr, udp, card.toProfile(), relation, open);
         if (relationOverride != null || net.social.book.containsKey(card.accountId())) {
             net.social.save(updated);
         } else {

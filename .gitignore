@@ -1,4 +1,6 @@
 /build/
 /dist/
+/server/build/
+/server/data/
 .DS_Store
 /升级测试包/

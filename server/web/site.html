@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工位小狗 Desk Pup · 守着工位的复古像素桌宠</title>
+<link rel="icon" type="image/png" href="/assets/desk-pup-icon.png">
+<style>
+  :root {
+    --paper: #faf5eb;
+    --paper-deep: #f2e8d7;
+    --card: #fffdf9;
+    --ink: #2f271f;
+    --muted: #726455;
+    --rule: #e6dac8;
+    --accent: #b86b35;
+    --accent-hover: #9a5525;
+    --pine: #2f7d57;
+    --pine-bg: #e6f4ec;
+    --amber-bg: #fcf0df;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.65;
+  }
+  a { color: inherit; text-decoration: none; }
+  .nav {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(250, 245, 235, 0.92); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+  }
+  .nav-inner {
+    max-width: 1120px; margin: 0 auto; padding: 12px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; image-rendering: pixelated; border: 1px solid var(--rule); background: #fff; }
+  .nav-links { display: flex; align-items: center; gap: 18px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .nav-links a:hover { color: var(--accent); }
+  .live-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px;
+    background: var(--pine-bg); color: var(--pine); font-size: 12.5px; font-weight: 700;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pine); display: inline-block; }
+
+  .container { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  .hero {
+    padding: 56px 0 42px;
+    display: grid; grid-template-columns: 1.2fr 0.95fr; gap: 28px; align-items: center;
+  }
+  @media (max-width: 860px) { .hero { grid-template-columns: 1fr; padding-top: 34px; } }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px; padding: 5px 13px; border-radius: 999px;
+    background: var(--amber-bg); color: var(--accent); font-size: 12.5px; font-weight: 700; margin-bottom: 14px;
+  }
+  .hero h1 { font-size: clamp(28px, 4vw, 42px); line-height: 1.22; margin: 0 0 16px; letter-spacing: -0.02em; }
+  .hero p { font-size: 16px; color: var(--muted); margin: 0 0 24px; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 12px 22px; border-radius: 12px; font-weight: 700; font-size: 14.5px;
+    border: 1px solid var(--rule); background: var(--card); color: var(--ink);
+    cursor: pointer; transition: all .16s ease;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 6px 18px rgba(184,107,53,0.22); }
+  .btn.primary:hover { background: var(--accent-hover); color: #fff; }
+  .btn.pine { background: var(--pine); border-color: var(--pine); color: #fff; }
+  .btn.pine:hover { opacity: 0.92; color: #fff; }
+
+  .hero-card {
+    background: var(--card); border: 1px solid var(--rule); border-radius: 22px;
+    padding: 22px; box-shadow: 0 10px 32px rgba(47,39,31,0.06);
+  }
+  .hero-card-top {
+    display: flex; align-items: center; gap: 14px; padding-bottom: 16px; border-bottom: 1px dashed var(--rule); margin-bottom: 16px;
+  }
+  .hero-card-top img {
+    width: 68px; height: 68px; border-radius: 16px; image-rendering: pixelated;
+    background: #faf3e4; border: 1px solid var(--rule); padding: 4px;
+  }
+  .pet-list { display: grid; gap: 10px; }
+  .pet-chip {
+    display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+    border-radius: 12px; background: #faf6ee; border: 1px solid var(--rule);
+  }
+  .swatch-pair { display: flex; gap: 4px; flex-shrink: 0; }
+  .sw { width: 16px; height: 16px; border-radius: 5px; border: 1px solid rgba(0,0,0,0.18); }
+
+  section { padding: 42px 0; }
+  .sec-head { margin-bottom: 24px; }
+  .sec-head h2 { margin: 0 0 6px; font-size: 26px; }
+  .sec-head p { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+  .feature-card {
+    background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius);
+    padding: 20px; transition: transform .16s ease, border-color .16s ease;
+  }
+  .feature-card:hover { transform: translateY(-2px); border-color: #d6c2a5; }
+  .f-icon {
+    width: 38px; height: 38px; border-radius: 10px; background: var(--amber-bg); color: var(--accent);
+    display: grid; place-items: center; font-size: 19px; margin-bottom: 12px; font-weight: 800;
+  }
+  .feature-card h3 { margin: 0 0 8px; font-size: 16.5px; }
+  .feature-card p { margin: 0; font-size: 13.8px; color: var(--muted); }
+
+  .download-band {
+    background: var(--paper-deep); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  }
+  .dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+  .dl-card {
+    background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius);
+    padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+  }
+  .dl-card h3 { margin: 0 0 4px; font-size: 16.5px; }
+  .dl-meta { font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; background: #f3ece0; padding: 2px 6px; border-radius: 6px; word-break: break-all;
+  }
+
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .step {
+    background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 16px;
+  }
+  .step-num {
+    display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center;
+    border-radius: 50%; background: var(--ink); color: #fff; font-size: 12.5px; font-weight: 800; margin-bottom: 8px;
+  }
+  .step h4 { margin: 0 0 6px; font-size: 15px; }
+  .step p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+  footer {
+    padding: 28px 0 42px; color: var(--muted); font-size: 13px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+  }
+  .footer-links { display: flex; gap: 16px; flex-wrap: wrap; }
+  .footer-links a:hover { color: var(--accent); text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#">
+      <img src="/assets/desk-pup-icon.png" alt="工位小狗" onerror="this.style.display='none'">
+      <span>工位小狗 · Desk Pup</span>
+    </a>
+    <div class="nav-links">
+      <a href="#pets">三位伙伴</a>
+      <a href="#features">核心玩法</a>
+      <a href="#download">软件下载</a>
+      <a href="#guide">上手指南</a>
+    </div>
+    <span class="live-pill"><span class="dot"></span><span id="liveStat">云端邮局运行中</span></span>
+  </div>
+</nav>
+
+<main>
+  <div class="container">
+    <section class="hero" id="pets">
+      <div>
+        <div class="badge" id="verBadge">最新版本 v0.1.27 · 开源轻量跨平台</div>
+        <h1>守着工位的像素小伙伴，<br>陪你搬砖、投喂、跨网寄信</h1>
+        <p>
+          <strong>工位小狗（Desk Pup）</strong> 是一款温暖克制的开源桌面宠物软件。
+          它会歪头看你的鼠标、接住你拖进回收站的文件当饭吃、按真实天气下雪起风，还能在局域网或加密云端邮局里和朋友的宠物互寄手写信。
+        </p>
+        <div class="cta-row">
+          <a class="btn primary" href="#download">立即下载安装包</a>
+          <a class="btn" href="#features">了解全部功能</a>
+        </div>
+        <p style="font-size:12.5px; margin-top:14px; color:var(--muted)" id="heroChangelog">
+          支持 Windows x64 · macOS Apple Silicon · Ubuntu/Debian Linux · 默认纯本地离线运行，零广告零强制弹窗
+        </p>
+      </div>
+
+      <div class="hero-card">
+        <div class="hero-card-top">
+          <img src="/assets/desk-pup-icon.png" alt="馒头" onerror="this.style.display='none'">
+          <div>
+            <strong style="font-size:16px">多宠轮班小窝 · 最多领养 3 只</strong>
+            <div style="font-size:12.5px; color:var(--muted)">统一 80×75 复古像素颗粒质感，随时换班值守工位</div>
+          </div>
+        </div>
+        <div class="pet-list">
+          <div class="pet-chip">
+            <div class="swatch-pair"><span class="sw" style="background:#C9854B"></span><span class="sw" style="background:#2F7D57"></span></div>
+            <div>
+              <strong>馒头 · 像素梗犬</strong>
+              <div style="font-size:12.5px; color:var(--muted)">戴绿领巾的棕白小梗犬，最爱追球、吹泡泡和守饭碗</div>
+            </div>
+          </div>
+          <div class="pet-chip">
+            <div class="swatch-pair"><span class="sw" style="background:#E6A154"></span><span class="sw" style="background:#B54A3A"></span></div>
+            <div>
+              <strong>花卷 · 三花小猫</strong>
+              <div style="font-size:12.5px; color:var(--muted)">双绿眼、砖红围巾，步态轻盈，摸头会眯眼翻肚皮</div>
+            </div>
+          </div>
+          <div class="pet-chip">
+            <div class="swatch-pair"><span class="sw" style="background:#333B45"></span><span class="sw" style="background:#F7F8F9"></span></div>
+            <div>
+              <strong>芝麻 · 大熊猫</strong>
+              <div style="font-size:12.5px; color:var(--muted)">黑白圆滚滚的国宝新伙伴，工位摸鱼的最佳气氛组</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="sec-head">
+        <h2>不只是挂在屏幕上的贴纸</h2>
+        <p>围绕真实办公场景打磨的细腻互动、隐私优先的轻社交与解压彩蛋</p>
+      </div>
+      <div class="grid-3">
+        <div class="feature-card">
+          <div class="f-icon">🐾</div>
+          <h3>细腻的鼠标肢体互动</h3>
+          <p>视线随光标歪头、摸头眯眼积累亲密度、双击身体抛球接球、单击前爪击掌、点鼻尖吹泡泡、拖拽帽子围巾让它自己跑去捡回戴好。</p>
+        </div>
+        <div class="feature-card">
+          <div class="f-icon">🍲</div>
+          <h3>拖文件喂食 &amp; 巡视桌面</h3>
+          <p>把要删的文件或文件夹拖给它，移入系统回收站即变成什锦大餐；闲下来还会巡视桌面图标、追飘过的落叶与雪花、在屏幕边缘探头。</p>
+        </div>
+        <div class="feature-card">
+          <div class="f-icon">✉️</div>
+          <h3>端到端加密串门与寄信</h3>
+          <p>支持局域网自动发现与可选跨网云端邮局。信件全程 X25519 + AES-GCM 端到端加密，收件人签收后服务器立刻物理焚毁密文，零明文留存。</p>
+        </div>
+        <div class="feature-card">
+          <div class="f-icon">❄️</div>
+          <h3>昼夜光影、天气与节日</h3>
+          <p>每日 6 个时段播放日出日落过渡，支持 IP 城市天气同步雨雪大风，圣诞季自动换上圣诞帽、窗顶积雪与圣诞老人雪橇彩蛋。</p>
+        </div>
+        <div class="feature-card">
+          <div class="f-icon">🪵</div>
+          <h3>摸鱼解压小工具箱</h3>
+          <p>内置工位作息提醒、电子木鱼（赛博积德）、暴打老板解压剧场、轻量剪贴板历史；还支持在设置里直接给开发者提交吐槽与许愿。</p>
+        </div>
+        <div class="feature-card">
+          <div class="f-icon">🔐</div>
+          <h3>隐私克制 &amp; 签名热更新</h3>
+          <p>默认纯离线不联网，存档完全存在本机，支持密码加密迁移包换电脑带走。版本更新采用 Ed25519 数字签名校验，是否升级永远由你决定。</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="download-band" id="download">
+    <div class="container">
+      <div class="sec-head">
+        <h2>软件下载服务</h2>
+        <p>安装包均内置独立 Java 运行时（除通用 JAR 外），无需额外配置环境即可启动</p>
+      </div>
+      <div class="dl-grid" id="downloadGrid">
+        <div class="dl-card"><div><h3>正在加载下载列表…</h3><p class="dl-meta">请稍候</p></div></div>
+      </div>
+      <div style="margin-top:18px; font-size:13px; color:var(--muted)">
+        提示：你也可以在 <a href="https://github.com/zzworld820/desk-pup/releases" target="_blank" rel="noopener" style="color:var(--accent); font-weight:700; text-decoration:underline">GitHub Releases</a> 查看全部历史发行包与源码。
+      </div>
+    </div>
+  </section>
+
+  <div class="container">
+    <section id="guide">
+      <div class="sec-head">
+        <h2>4 步开始工位陪伴</h2>
+        <p>领养、联机、反馈一条龙，3 分钟搞定</p>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <h4>下载并安装</h4>
+          <p>Windows 运行安装包，macOS 拖入 Applications，Ubuntu 执行 <code>sudo apt install ./DeskPup-Linux-amd64.deb</code>。</p>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <h4>领养你的小伙伴</h4>
+          <p>首次启动在「领养流浪宠物」中挑选馒头、花卷或芝麻，起个名字即可入驻你的桌面。</p>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <h4>按需开启云端邮局</h4>
+          <p>右键 → 串门与信件 → 云端联机设置，填入本服务器地址 <code id="serverHint"></code> 即可跨网加好友与离线寄信。</p>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <h4>遇到问题随时吐槽</h4>
+          <p>右键 → 设置 → <strong>吐槽与问题反馈…</strong>，写下你的建议或 Bug，管理员后台第一时间看得见！</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div>© 工位小狗 Desk Pup · 开源桌宠项目（纯本地优先 · 端到端加密邮局）</div>
+      <div class="footer-links">
+        <a href="https://github.com/zzworld820/desk-pup" target="_blank" rel="noopener">GitHub 仓库</a>
+        <a href="/api/v1/health" target="_blank" rel="noopener">服务健康状态</a>
+        <a href="/admin">管理员后台</a>
+      </div>
+    </footer>
+  </div>
+</main>
+
+<script>
+document.getElementById('serverHint').textContent = window.location.origin;
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function fmtSize(bytes) {
+  if (!bytes) return '外部镜像';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+function copySha(sha) {
+  navigator.clipboard?.writeText(sha).then(() => alert('已复制 SHA-256：' + sha)).catch(() => {});
+}
+
+async function loadSite() {
+  try {
+    const res = await fetch('/api/v1/public/site');
+    const data = await res.json();
+    document.getElementById('verBadge').textContent =
+      `最新版本 ${data.latestLabel || 'v0.1.27'}` + (data.latestAppVersion ? `（功能版 #${data.latestAppVersion}）` : '') + ' · 开源跨平台';
+    document.getElementById('liveStat').textContent =
+      `云端在线 ${data.onlinePets} 只 · 累计注册 ${data.totalAccounts} 位伙伴`;
+    if (data.latestChangelog) {
+      document.getElementById('heroChangelog').textContent = '最新动态：' + data.latestChangelog;
+    }
+
+    const grid = document.getElementById('downloadGrid');
+    const items = data.downloads || [];
+    if (!items.length) {
+      grid.innerHTML = [
+        fallbackCard('Windows x64 (.exe)', '内置 Temurin JRE，双击安装即用', 'https://github.com/zzworld820/desk-pup/releases'),
+        fallbackCard('macOS Apple Silicon (.dmg)', '拖入 Applications 即可启动', 'https://github.com/zzworld820/desk-pup/releases'),
+        fallbackCard('Linux Ubuntu/Debian (.deb)', 'amd64 桌面环境（X11 / XWayland）', 'https://github.com/zzworld820/desk-pup/releases'),
+        fallbackCard('跨平台通用包 (.jar)', '需本地 JDK 17+，java -jar 直接运行', 'https://github.com/zzworld820/desk-pup/releases')
+      ].join('');
+      return;
+    }
+
+    grid.innerHTML = items.map(d => `
+      <div class="dl-card">
+        <div>
+          <h3>${esc(d.displayName)}</h3>
+          <div class="dl-meta">
+            <span>版本 <strong>${esc(d.version)}</strong></span>
+            <span>大小 ${fmtSize(d.sizeBytes)}</span>
+            <span>已下载 ${d.downloadCount || 0} 次</span>
+          </div>
+          ${d.notes ? `<p style="font-size:13px; color:var(--muted); margin:10px 0 0">${esc(d.notes)}</p>` : ''}
+          ${d.sha256 ? `<div style="margin-top:8px; font-size:12px; color:var(--muted)">SHA-256：<code style="cursor:pointer" title="点击复制完整校验和" onclick="copySha('${esc(d.sha256)}')">${esc(d.sha256.slice(0, 16))}…</code></div>` : ''}
+        </div>
+        <a class="btn pine" href="/downloads/${encodeURIComponent(d.platform)}">立即下载</a>
+      </div>
+    `).join('');
+  } catch (e) {
+    document.getElementById('liveStat').textContent = '服务在线';
+  }
+}
+
+function fallbackCard(title, desc, url) {
+  return `
+    <div class="dl-card">
+      <div>
+        <h3>${esc(title)}</h3>
+        <p style="font-size:13.5px; color:var(--muted); margin:8px 0 0">${esc(desc)}</p>
+        <div style="margin-top:8px; font-size:12px; color:var(--muted)">管理员可在后台上传托管包，当前跳转官方发布页</div>
+      </div>
+      <a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener">前往 Releases 下载</a>
+    </div>
+  `;
+}
+
+loadSite();
+</script>
+</body>
+</html>

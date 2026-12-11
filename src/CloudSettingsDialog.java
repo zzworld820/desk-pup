@@ -16,6 +16,7 @@ final class CloudSettingsDialog extends JDialog {
     private final JLabel updateTitle = new JLabel();
     private final JLabel updateBody = new JLabel();
     private final JButton saveBtn = new JButton("保存并应用");
+    private final JButton reclaimBtn = new JButton("重新接管云端联机");
     private final JButton installUpdateBtn = new JButton("同意并升级");
     private final JButton dismissUpdateBtn = new JButton("暂不升级");
     private final JLabel footerStatus = new JLabel("默认仅使用本机与局域网；开启云端后可随时关闭。");
@@ -176,6 +177,16 @@ final class CloudSettingsDialog extends JDialog {
         });
         saveRow.add(saveBtn);
         saveRow.add(syncBtn);
+        reclaimBtn.setBackground(Christmas.CRIMSON);
+        reclaimBtn.setForeground(Color.WHITE);
+        Cabin.styleButton(reclaimBtn);
+        reclaimBtn.addActionListener(e -> {
+            cloud.reclaimSession();
+            footerStatus.setText("已向服务器发起接管请求，正在恢复本机云端联机…");
+            refreshState();
+        });
+        reclaimBtn.setVisible(false);
+        saveRow.add(reclaimBtn);
 
         form.add(enableBox);
         form.add(urlLabel);
@@ -278,6 +289,8 @@ final class CloudSettingsDialog extends JDialog {
         statePill.setForeground(Color.WHITE);
         saveBtn.setBackground(Cabin.accent());
         saveBtn.setForeground(Color.WHITE);
+        reclaimBtn.setBackground(Christmas.CRIMSON);
+        reclaimBtn.setForeground(Color.WHITE);
         installUpdateBtn.setBackground(Cabin.accent());
         installUpdateBtn.setForeground(Color.WHITE);
     }
@@ -293,6 +306,7 @@ final class CloudSettingsDialog extends JDialog {
         });
         statePill.setForeground(Color.WHITE);
         stateDetail.setText(cloud.statusDetail());
+        reclaimBtn.setVisible(cloud.enabled() && cloud.sessionReplaced());
 
         CloudClient.UpdateNotice notice = cloud.pendingUpdate();
         if (notice != null) {

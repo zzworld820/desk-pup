@@ -160,6 +160,7 @@ final class PetMenu extends JPopupMenu {
         if(AutoStart.supported())settings.add(autoStartItem(pet));
         settings.add(item("导出小狗迁移包",()->{pet.save();PetMigration.choose(pet.frame,false);}));
         if(hasHome)settings.add(item("修复小狗家的桌面快捷方式",pet::createHome));
+        settings.add(item("吐槽与问题反馈…",()->FeedbackDialog.open(pet)));
         settings.add(divider());
         JMenuItem currentVersion=new JMenuItem("当前版本  "+Pup.VERSION);
         currentVersion.setEnabled(false);

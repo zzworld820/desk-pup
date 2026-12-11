@@ -18,6 +18,11 @@ import java.util.*;
  * - Update pushes carry metadata only; the client verifies Ed25519 signatures on downloaded .pup bundles and only upgrades on user confirmation.
  */
 interface CloudClient {
+    /** Thrown when another device has taken over this account's active cloud session (HTTP 409 SESSION_REPLACED). */
+    final class SessionReplacedException extends IOException {
+        SessionReplacedException(String message) { super(message); }
+    }
+
     enum ConnectionState {
         DISABLED("已关闭"),
         CONNECTING("连接中"),
@@ -92,6 +97,10 @@ interface CloudClient {
 
     void heartbeat(AccountCard self) throws IOException;
 
+    default void heartbeat(AccountCard self, boolean takeover) throws IOException {
+        heartbeat(self);
+    }
+
     AccountCard lookupAccount(UUID accountId) throws IOException;
 
     List<AccountCard> listDirectory(String query) throws IOException;
@@ -108,16 +117,84 @@ interface CloudClient {
 
     byte[] downloadUpdate(UpdateNotice notice) throws IOException;
 
+    /** Submits user feedback/吐槽 to POST /api/v1/feedback (works even when cloud sync is disabled). */
+    static String submitFeedback(
+            String rawBaseUrl,
+            String accountId,
+            String petName,
+            String appVersion,
+            String osName,
+            String category,
+            String content,
+            String contact
+    ) throws IOException {
+        String trimmed = rawBaseUrl == null ? "" : rawBaseUrl.strip();
+        while (trimmed.endsWith("/")) trimmed = trimmed.substring(0, trimmed.length() - 1);
+        if (trimmed.isEmpty()) throw new IOException("请先填写反馈服务器地址");
+        URI uri;
+        try {
+            uri = URI.create(trimmed + "/api/v1/feedback");
+        } catch (IllegalArgumentException invalid) {
+            throw new IOException("服务器地址格式无效：" + trimmed, invalid);
+        }
+        Map<String, String> payload = new LinkedHashMap<>();
+        payload.put("accountId", accountId == null ? "" : accountId);
+        payload.put("petName", petName == null ? "小狗" : petName);
+        payload.put("appVersion", appVersion == null ? "" : appVersion);
+        payload.put("osName", osName == null ? "" : osName);
+        payload.put("category", category == null ? "体验吐槽" : category);
+        payload.put("content", content == null ? "" : content.strip());
+        payload.put("contact", contact == null ? "" : contact.strip());
+
+        HttpClient client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(4))
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .build();
+        HttpRequest req = HttpRequest.newBuilder(uri)
+                .timeout(Duration.ofSeconds(8))
+                .header("Accept", "application/json")
+                .header("Content-Type", "application/json; charset=utf-8")
+                .POST(HttpRequest.BodyPublishers.ofString(new Gson().toJson(payload), StandardCharsets.UTF_8))
+                .build();
+        try {
+            HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if (res.statusCode() < 200 || res.statusCode() >= 300) {
+                String msg = "提交失败（HTTP " + res.statusCode() + "）";
+                try {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> err = new Gson().fromJson(res.body(), Map.class);
+                    if (err != null && err.get("error") != null) msg = String.valueOf(err.get("error"));
+                } catch (RuntimeException ignored) {}
+                throw new IOException(msg);
+            }
+            try {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> ok = new Gson().fromJson(res.body(), Map.class);
+                if (ok != null && ok.get("message") != null) return String.valueOf(ok.get("message"));
+            } catch (RuntimeException ignored) {}
+            return "收到你的吐槽啦，管理员已经放进小本本！";
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IOException("发送被中断", interrupted);
+        }
+    }
+
     /** Standard HTTP/JSON implementation speaking /api/v1/* to the central relay server. */
     final class HttpCloudClient implements CloudClient {
         private final String baseUrl;
+        private final String deviceId;
         private final HttpClient http;
         private final Gson json = new Gson();
 
         HttpCloudClient(String rawBaseUrl) {
+            this(rawBaseUrl, UUID.randomUUID().toString());
+        }
+
+        HttpCloudClient(String rawBaseUrl, String deviceId) {
             String trimmed = rawBaseUrl == null ? "" : rawBaseUrl.strip();
             while (trimmed.endsWith("/")) trimmed = trimmed.substring(0, trimmed.length() - 1);
             this.baseUrl = trimmed;
+            this.deviceId = (deviceId == null || deviceId.isBlank()) ? UUID.randomUUID().toString() : deviceId.strip();
             this.http = HttpClient.newBuilder()
                     .connectTimeout(Duration.ofSeconds(4))
                     .followRedirects(HttpClient.Redirect.NORMAL)
@@ -134,10 +211,18 @@ interface CloudClient {
         }
 
         private HttpResponse<String> sendJson(String method, String path, Object body) throws IOException {
+            return sendJson(method, path, body, Map.of());
+        }
+
+        private HttpResponse<String> sendJson(String method, String path, Object body, Map<String, String> extraHeaders) throws IOException {
             try {
                 var builder = HttpRequest.newBuilder(endpoint(path))
                         .timeout(Duration.ofSeconds(6))
-                        .header("Accept", "application/json");
+                        .header("Accept", "application/json")
+                        .header("X-Device-Id", deviceId);
+                for (var entry : extraHeaders.entrySet()) {
+                    builder.header(entry.getKey(), entry.getValue());
+                }
                 if (body != null) {
                     builder.header("Content-Type", "application/json; charset=utf-8");
                     builder.method(method, HttpRequest.BodyPublishers.ofString(json.toJson(body), StandardCharsets.UTF_8));
@@ -151,13 +236,25 @@ interface CloudClient {
             }
         }
 
+        private static void checkSessionReplaced(HttpResponse<String> res) throws SessionReplacedException {
+            if (res.statusCode() == 409 && res.body() != null && res.body().contains("SESSION_REPLACED")) {
+                throw new SessionReplacedException("该账号已在另一台设备接管云端联机，本机云端已自动暂停");
+            }
+        }
+
         @Override public boolean ping() throws IOException {
             var res = sendJson("GET", "/api/v1/health", null);
             return res.statusCode() >= 200 && res.statusCode() < 300;
         }
 
         @Override public void heartbeat(AccountCard self) throws IOException {
-            var res = sendJson("POST", "/api/v1/accounts/heartbeat", self);
+            heartbeat(self, false);
+        }
+
+        @Override public void heartbeat(AccountCard self, boolean takeover) throws IOException {
+            Map<String, String> headers = takeover ? Map.of("X-Session-Takeover", "true") : Map.of();
+            var res = sendJson("POST", "/api/v1/accounts/heartbeat", self, headers);
+            checkSessionReplaced(res);
             if (res.statusCode() < 200 || res.statusCode() >= 300) {
                 throw new IOException("心跳上报失败（HTTP " + res.statusCode() + "）");
             }
@@ -185,6 +282,7 @@ interface CloudClient {
         @Override public void sendFriendAction(UUID fromId, UUID targetId, String action) throws IOException {
             var payload = Map.of("fromId", fromId.toString(), "targetId", targetId.toString(), "action", action);
             var res = sendJson("POST", "/api/v1/friends/action", payload);
+            checkSessionReplaced(res);
             if (res.statusCode() < 200 || res.statusCode() >= 300) {
                 throw new IOException("好友操作失败（HTTP " + res.statusCode() + "）");
             }
@@ -199,6 +297,7 @@ interface CloudClient {
                     "encryptedEnvelope", encryptedEnvelope
             );
             var res = sendJson("POST", "/api/v1/mail/relay", payload);
+            checkSessionReplaced(res);
             if (res.statusCode() < 200 || res.statusCode() >= 300) {
                 return new RelayResult(RelayStatus.UNAVAILABLE, null, "HTTP " + res.statusCode());
             }
@@ -208,12 +307,14 @@ interface CloudClient {
 
         @Override public boolean cancelRelayedLetter(UUID letterId, UUID senderId) throws IOException {
             var res = sendJson("DELETE", "/api/v1/mail/" + letterId + "?sender=" + senderId, null);
+            checkSessionReplaced(res);
             return res.statusCode() >= 200 && res.statusCode() < 300;
         }
 
         @Override public void ackDelivered(UUID letterId, UUID recipientId, String encryptedReceipt) throws IOException {
             var payload = Map.of("recipientId", recipientId.toString(), "encryptedReceipt", encryptedReceipt);
             var res = sendJson("POST", "/api/v1/mail/" + letterId + "/ack", payload);
+            checkSessionReplaced(res);
             if (res.statusCode() < 200 || res.statusCode() >= 300) {
                 throw new IOException("投递签收失败（HTTP " + res.statusCode() + "）");
             }
@@ -221,6 +322,7 @@ interface CloudClient {
 
         @Override public SyncPayload sync(UUID selfId, int activeAppVersion) throws IOException {
             var res = sendJson("GET", "/api/v1/sync?account=" + selfId + "&appVersion=" + activeAppVersion, null);
+            checkSessionReplaced(res);
             if (res.statusCode() < 200 || res.statusCode() >= 300) {
                 throw new IOException("云端同步失败（HTTP " + res.statusCode() + "）");
             }
