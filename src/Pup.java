@@ -78,8 +78,7 @@ public class Pup {
     }
     static List<Properties> builtInDogs()throws IOException{
         Properties original=loadDog("/dog.properties",new Properties());
-        return List.of(original,loadDog("/dog-chestnut.properties",original),
-                loadDog("/dog-sesame.properties",original));
+        return List.of(original);
     }
     private static Properties loadDog(String resource,Properties base)throws IOException{
         var dog=new Properties();

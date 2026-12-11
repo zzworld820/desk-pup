@@ -30,17 +30,17 @@ final class CloudSettingsDialog extends JDialog {
         }
     };
     private final JLabel statePill = new JLabel();
-    private final JLabel stateDetail = new JLabel();
+    private final JTextArea stateDetail = new JTextArea();
     private final JButton toggleBtn = new JButton();
     private final JButton reclaimBtn = new JButton(I18n.t("重新接管云端联机"));
-    private final JPanel updateCard = new JPanel(new BorderLayout(10, 8));
+    private final JPanel updateCard = new JPanel(new BorderLayout(10, 10));
     private final JLabel updateTitle = new JLabel();
-    private final JLabel updateBody = new JLabel();
+    private final JTextArea updateBody = new JTextArea();
     private final JButton installUpdateBtn = new JButton(I18n.t("同意并升级"));
     private final JButton dismissUpdateBtn = new JButton(I18n.t("暂不升级"));
     private final JLabel footerStatus = new JLabel();
     private final javax.swing.Timer pollTimer;
-    private boolean lastUpdateVisible;
+    private String lastLayoutSignature = "";
 
     CloudSettingsDialog(Pup pet) {
         super(pet.frame, I18n.t("云端联机"), false);
@@ -76,11 +76,12 @@ final class CloudSettingsDialog extends JDialog {
         getRootPane().registerKeyboardAction(e -> dispose(), KeyStroke.getKeyStroke("ESCAPE"),
                 JComponent.WHEN_IN_FOCUSED_WINDOW);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setSize(460, 270);
-        setMinimumSize(new Dimension(420, 240));
-        setLocationRelativeTo(pet.frame);
+        setResizable(true);
+        setMinimumSize(new Dimension(480, 260));
 
         refreshState();
+        fitWindowSize();
+        setLocationRelativeTo(pet.frame);
 
         pollTimer = new javax.swing.Timer(1000, e -> refreshState());
         addWindowListener(new java.awt.event.WindowAdapter() {
@@ -118,17 +119,13 @@ final class CloudSettingsDialog extends JDialog {
         topRow.add(title);
         topRow.add(statePill);
 
-        stateDetail.setFont(Cabin.font(Font.PLAIN, 12.5f));
-        stateDetail.setForeground(Cabin.MUTED);
-        stateDetail.setBorder(new EmptyBorder(4, 2, 0, 2));
+        configureWrappedText(stateDetail, 12.5f, Cabin.MUTED);
+        stateDetail.setBorder(new EmptyBorder(6, 2, 2, 2));
 
-        JPanel info = new JPanel();
+        JPanel info = new JPanel(new BorderLayout(0, 4));
         info.setOpaque(false);
-        info.setLayout(new BoxLayout(info, BoxLayout.Y_AXIS));
-        topRow.setAlignmentX(LEFT_ALIGNMENT);
-        stateDetail.setAlignmentX(LEFT_ALIGNMENT);
-        info.add(topRow);
-        info.add(stateDetail);
+        info.add(topRow, BorderLayout.NORTH);
+        info.add(stateDetail, BorderLayout.CENTER);
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         actions.setOpaque(false);
@@ -159,13 +156,19 @@ final class CloudSettingsDialog extends JDialog {
                 BorderFactory.createLineBorder(Cabin.rule(), 1, true),
                 new EmptyBorder(12, 14, 12, 14)));
 
-        JPanel text = new JPanel(new GridLayout(0, 1, 0, 4));
+        JPanel text = new JPanel(new BorderLayout(0, 6));
         text.setOpaque(false);
-        updateTitle.setFont(Cabin.font(Font.BOLD, 13.5f));
-        updateBody.setFont(Cabin.font(Font.PLAIN, 12f));
-        updateBody.setForeground(Cabin.MUTED);
-        text.add(updateTitle);
-        text.add(updateBody);
+        updateTitle.setFont(Cabin.font(Font.BOLD, 14f));
+        configureWrappedText(updateBody, 12.5f, Cabin.MUTED);
+        JScrollPane bodyScroll = new JScrollPane(updateBody,
+                ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        bodyScroll.setBorder(null);
+        bodyScroll.setOpaque(false);
+        bodyScroll.getViewport().setOpaque(false);
+        bodyScroll.setPreferredSize(new Dimension(430, 84));
+        text.add(updateTitle, BorderLayout.NORTH);
+        text.add(bodyScroll, BorderLayout.CENTER);
 
         JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         btns.setOpaque(false);
@@ -218,6 +221,25 @@ final class CloudSettingsDialog extends JDialog {
         });
     }
 
+    private static void configureWrappedText(JTextArea area, float fontSize, Color color) {
+        area.setEditable(false);
+        area.setFocusable(false);
+        area.setOpaque(false);
+        area.setLineWrap(true);
+        area.setWrapStyleWord(true);
+        area.setFont(Cabin.font(Font.PLAIN, fontSize));
+        area.setForeground(color);
+        area.setColumns(34);
+    }
+
+    private void fitWindowSize() {
+        pack();
+        int targetW = Math.max(520, getWidth() + 12);
+        int targetH = Math.max(updateCard.isVisible() ? 420 : 280, getHeight() + 18);
+        setSize(targetW, Math.min(targetH, 620));
+        revalidate();
+    }
+
     private void styleButtonsAfterCabin() {
         statePill.setForeground(Color.WHITE);
         reclaimBtn.setBackground(Christmas.CRIMSON);
@@ -238,7 +260,10 @@ final class CloudSettingsDialog extends JDialog {
         statePill.setText(st.label);
         statePill.setBackground(dotColor);
         statePill.setForeground(Color.WHITE);
-        stateDetail.setText(cloud.statusDetail());
+        String detailText = cloud.statusDetail();
+        if (!detailText.equals(stateDetail.getText())) {
+            stateDetail.setText(detailText);
+        }
 
         if (cloud.enabled()) {
             toggleBtn.setText(I18n.t("关闭云端联机"));
@@ -249,23 +274,28 @@ final class CloudSettingsDialog extends JDialog {
             toggleBtn.setBackground(DOT_ONLINE);
             toggleBtn.setForeground(Color.WHITE);
         }
-        reclaimBtn.setVisible(cloud.enabled() && cloud.sessionReplaced());
+        boolean showReclaim = cloud.enabled() && cloud.sessionReplaced();
+        reclaimBtn.setVisible(showReclaim);
 
         CloudClient.UpdateNotice notice = cloud.pendingUpdate();
         boolean hasUpdate = notice != null;
+        String updateLog = "";
         if (hasUpdate) {
             updateTitle.setText(I18n.t("发现新版本：") + notice.label());
-            String log = notice.changelog() == null || notice.changelog().isBlank()
+            updateLog = notice.changelog() == null || notice.changelog().isBlank()
                     ? I18n.t("包含最新陪伴玩法与体验优化，点击即可升级。")
                     : notice.changelog();
-            updateBody.setText("<html><body style='width:340px'>" + log + "</body></html>");
+            if (!updateLog.equals(updateBody.getText())) {
+                updateBody.setText(updateLog);
+                updateBody.setCaretPosition(0);
+            }
             installUpdateBtn.setEnabled(true);
         }
         updateCard.setVisible(hasUpdate);
-        if (hasUpdate != lastUpdateVisible) {
-            lastUpdateVisible = hasUpdate;
-            setSize(460, hasUpdate ? 390 : 270);
-            revalidate();
+        String sig = hasUpdate + "|" + showReclaim + "|" + detailText.length() + "|" + updateLog.length();
+        if (!sig.equals(lastLayoutSignature)) {
+            lastLayoutSignature = sig;
+            fitWindowSize();
         }
     }
 }

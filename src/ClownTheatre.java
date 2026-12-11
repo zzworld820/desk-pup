@@ -65,13 +65,16 @@ final class ClownTheatre extends JPanel {
             I18n.t("求饶了！『再改一版』四个字我删了！"),
             I18n.t("你当老板行了吧，我真画不动饼了！")
     };
-    private static final String[] PUP_REACT_BEGS = {
-            I18n.t("管管你的狗！它撕我需求书！"),
-            I18n.t("救命啊！这狗专挑我西裤咬！"),
-            I18n.t("哎呀！狗爪子挠花我皮鞋了！")
-    };
+    private String pupReactBeg(int idx) {
+        return switch (idx) {
+            case 0 -> I18n.t("管管你的") + petName + I18n.t("！它撕我需求书！");
+            case 1 -> I18n.t("救命啊！") + petName + I18n.t("专挑我西裤咬！");
+            default -> I18n.t("哎呀！") + petName + I18n.t("挠花我皮鞋了！");
+        };
+    }
 
     private final Dog dog;
+    private final String petName;
     private final Random rng = new Random();
     private final long started = System.nanoTime();
     private final List<Particle> particles = new ArrayList<>();
@@ -101,6 +104,10 @@ final class ClownTheatre extends JPanel {
 
     ClownTheatre(Pup p) {
         dog = new Dog(p.pack);
+        String resolvedName = (p.title != null && !p.title.isBlank())
+                ? p.title.strip()
+                : (p.pack != null ? p.pack.getProperty("name", I18n.t("小伙伴")) : I18n.t("小伙伴"));
+        this.petName = resolvedName;
         name = p.data.getProperty("clownName", I18n.t("加班张总"));
         setPreferredSize(new Dimension(580, 330));
         var mouse = new MouseAdapter() {
@@ -212,9 +219,12 @@ final class ClownTheatre extends JPanel {
         pupMove = move;
         pupSince = now;
         pupCarryPaper = false;
+        boolean customPet = dog.isPetdex();
         pupLine = switch (move) {
-            case BITE_PANTS -> comboAssist ? I18n.t("汪！我来帮你撕需求！") : I18n.t("汪呜！咬住裤脚不松口！");
-            case PAW_FLURRY -> I18n.t("看我的无影狗爪！");
+            case BITE_PANTS -> customPet
+                    ? (comboAssist ? I18n.t("冲呀！我来帮你撕需求！") : I18n.t("抱住裤脚不松口！"))
+                    : (comboAssist ? I18n.t("汪！我来帮你撕需求！") : I18n.t("汪呜！咬住裤脚不松口！"));
+            case PAW_FLURRY -> customPet ? I18n.t("看我的无影连击！") : I18n.t("看我的无影狗爪！");
             case MARK_SHOE -> I18n.t("嘿嘿，皮鞋归我做记号啦！");
             case IDLE -> "";
         };
@@ -268,7 +278,7 @@ final class ClownTheatre extends JPanel {
                 legHits++;
                 spawnBurst(bossX() - 20, getHeight() - 75, 5, ParticleKind.PAPER);
                 floaters.add(new FloatingText(I18n.t("嘶啦！"), bossX() - 25, getHeight() - 105, now, Cabin.MOSS));
-                bossLine = PUP_REACT_BEGS[0];
+                bossLine = pupReactBeg(0);
                 bossLineUntil = now + 2.4;
             } else if (pupMove == PupMove.PAW_FLURRY && Math.abs(age - 0.7) < 0.03) {
                 morale = Math.max(0, morale - 10);
@@ -279,7 +289,7 @@ final class ClownTheatre extends JPanel {
                 bellyHits++;
                 spawnBurst(bossX() - 10, getHeight() - 120, 4, ParticleKind.BUTTON);
                 floaters.add(new FloatingText(I18n.t("刷刷刷！"), bossX() - 20, getHeight() - 140, now, Cabin.MOSS));
-                bossLine = PUP_REACT_BEGS[1];
+                bossLine = pupReactBeg(1);
                 bossLineUntil = now + 2.4;
             } else if (pupMove == PupMove.MARK_SHOE && Math.abs(age - 0.85) < 0.03) {
                 morale = Math.max(0, morale - 6);
@@ -289,7 +299,7 @@ final class ClownTheatre extends JPanel {
                 lastZone = Zone.LEGS;
                 legHits++;
                 floaters.add(new FloatingText(I18n.t("滴答~"), bossX() - 40, getHeight() - 55, now, new Color(186, 134, 34)));
-                bossLine = PUP_REACT_BEGS[2];
+                bossLine = pupReactBeg(2);
                 bossLineUntil = now + 2.4;
             }
             if (age >= 2.2) {
@@ -330,7 +340,7 @@ final class ClownTheatre extends JPanel {
         }
 
         var actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 2));
-        JButton sic = new JButton(I18n.t("小狗上！"));
+        JButton sic = new JButton(stage.petName + I18n.t("上！"));
         sic.addActionListener(e -> {
             if (stage.pupMove == PupMove.IDLE) {
                 stage.triggerPupAttack(PupMove.values()[1 + stage.rng.nextInt(3)], stage.seconds(), false);
