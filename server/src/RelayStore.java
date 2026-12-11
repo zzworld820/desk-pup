@@ -695,19 +695,16 @@ final class RelayStore implements AutoCloseable {
             }
         }
 
-        // 2. Contacts: friends + recently active discoverable peers (excluding self)
+        // 2. Contacts: ONLY friends / pending-friend relationships (never auto-dump random cloud strangers into nearby!)
         List<Models.AccountCard> contacts = new ArrayList<>();
         try (PreparedStatement ps = conn.prepareStatement("""
             SELECT a.account_id, a.public_key, a.pet_name, a.art, a.coat, a.cream, a.signature, a.app_version, a.last_seen
               FROM accounts a
              WHERE a.account_id <> ?
-               AND (
-                   a.discoverable = 1
-                   OR EXISTS (
-                       SELECT 1 FROM friendships f
-                        WHERE (f.account_a = ? AND f.account_b = a.account_id)
-                           OR (f.account_b = ? AND f.account_a = a.account_id)
-                   )
+               AND EXISTS (
+                   SELECT 1 FROM friendships f
+                    WHERE (f.account_a = ? AND f.account_b = a.account_id)
+                       OR (f.account_b = ? AND f.account_a = a.account_id)
                )
              ORDER BY a.last_seen DESC
              LIMIT 100

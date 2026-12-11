@@ -203,10 +203,13 @@ final class NearbyPets {
                 }
                 return;
             }
-            String input=Cabin.prompt(view,I18n.t("云端加好友"),I18n.t("输入对方的完整账号 ID，通过中央服务器发送好友申请："),"");
+            String input=Cabin.prompt(view,I18n.t("云端加好友"),I18n.t("输入对方的完整账号 ID 或宠物名字检索，通过云端发送好友申请："),"");
             if(input==null||input.isBlank())return;
-            try{
-                UUID target=UUID.fromString(input.strip());
+            String clean=input.strip();
+            UUID directUuid=null;
+            try{directUuid=UUID.fromString(clean);}catch(IllegalArgumentException ignored){}
+            if(directUuid!=null){
+                UUID target=directUuid;
                 PetNetwork.background("pet-cloud-add-friend",()->{
                     try{
                         var card=cloud.addFriendByCloud(target);
@@ -215,8 +218,53 @@ final class NearbyPets {
                         SwingUtilities.invokeLater(()->status.setText(I18n.t("云端加好友失败：")+err.getMessage()));
                     }
                 });
-            }catch(IllegalArgumentException invalid){
-                status.setText(I18n.t("账号 ID 格式无效，请输入完整 UUID"));
+            }else{
+                status.setText(I18n.t("正在云端搜索「")+clean+"」…");
+                PetNetwork.background("pet-cloud-search-friend",()->{
+                    try{
+                        var matches=cloud.searchCloud(clean);
+                        SwingUtilities.invokeLater(()->{
+                            if(matches.isEmpty()){
+                                status.setText(I18n.t("云端未找到名字包含「")+clean+I18n.t("」的宠物"));
+                                return;
+                            }
+                            CloudClient.AccountCard picked;
+                            if(matches.size()==1){
+                                var only=matches.get(0);
+                                String shortId=only.accountId().toString().substring(0,8);
+                                boolean ok=Cabin.confirm(view,I18n.t("找到云端伙伴"),
+                                        only.petName()+"（ID: "+shortId+"）"+(only.online()?I18n.t(" · 在线"):I18n.t(" · 离线"))
+                                        +"\n"+I18n.t("确定向它发送好友申请吗？"));
+                                if(!ok)return;
+                                picked=only;
+                            }else{
+                                String[] options=new String[matches.size()];
+                                for(int i=0;i<matches.size();i++){
+                                    var m=matches.get(i);
+                                    String sid=m.accountId().toString().substring(0,8);
+                                    String sig=(m.signature()==null||m.signature().isBlank())?"":" · "+m.signature();
+                                    options[i]=m.petName()+" (ID:"+sid+") "+(m.online()?I18n.t("[在线]"):I18n.t("[离线]"))+sig;
+                                }
+                                Object choice=JOptionPane.showInputDialog(view,I18n.t("选择要添加的云端伙伴："),
+                                        I18n.t("云端搜索结果"),JOptionPane.PLAIN_MESSAGE,null,options,options[0]);
+                                if(choice==null)return;
+                                int idx=Arrays.asList(options).indexOf(choice);
+                                if(idx<0)return;
+                                picked=matches.get(idx);
+                            }
+                            PetNetwork.background("pet-cloud-add-picked",()->{
+                                try{
+                                    var card=cloud.addFriendByCloud(picked.accountId());
+                                    SwingUtilities.invokeLater(()->status.setText(I18n.t("已通过云端向「")+card.petName()+I18n.t("」发送好友申请")));
+                                }catch(Exception err){
+                                    SwingUtilities.invokeLater(()->status.setText(I18n.t("云端加好友失败：")+err.getMessage()));
+                                }
+                            });
+                        });
+                    }catch(Exception err){
+                        SwingUtilities.invokeLater(()->status.setText(I18n.t("云端搜索失败：")+err.getMessage()));
+                    }
+                });
             }
         });
 
@@ -277,13 +325,8 @@ final class NearbyPets {
             var selected=list.getSelectedValue();
             Collection<PetNetwork.Profile> source;
             if(tab.getSelectedIndex()==0){
-                Map<UUID,PetNetwork.Profile> merged=new LinkedHashMap<>(net.nearby);
-                if(cloud!=null&&cloud.enabled()){
-                    for(var cc:cloud.directoryCards()){
-                        if(!social.blocked(cc.accountId()))merged.putIfAbsent(cc.accountId(),cc.toProfile());
-                    }
-                }
-                source=merged.values();
+                // Nearby tab strictly shows true LAN-discovered nearby pets (cloud strangers are added via UUID or name search).
+                source=net.nearby.values();
             }else if(tab.getSelectedIndex()==1){
                 source=social.contacts().values();
             }else{

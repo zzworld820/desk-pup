@@ -82,7 +82,9 @@ public final class ServerEndToEndTest {
             List<CloudClient.AccountCard> found = client.listDirectory("竹子");
             check(found.size() == 1 && bobId.equals(found.get(0).accountId()), "directory search failed");
 
-            // 5. Friend request & accept flow
+            // 5. Strangers must NOT appear in sync.contacts before friending; appear after friend request/accept
+            check(client.sync(aliceId, 34).contacts().isEmpty(),
+                    "stranger Bob must NOT auto-appear in Alice's sync contacts before friending");
             client.sendFriendAction(aliceId, bobId, "request");
             CloudClient.SyncPayload bobSync1 = client.sync(bobId, 34);
             check(bobSync1.friendEvents().size() == 1
@@ -91,7 +93,9 @@ public final class ServerEndToEndTest {
             client.sendFriendAction(bobId, aliceId, "accepted");
             CloudClient.SyncPayload aliceSync1 = client.sync(aliceId, 34);
             check(aliceSync1.friendEvents().size() == 1
-                    && "accepted".equals(aliceSync1.friendEvents().get(0).action()), "Alice should receive accepted event");
+                    && "accepted".equals(aliceSync1.friendEvents().get(0).action())
+                    && aliceSync1.contacts().size() == 1 && bobId.equals(aliceSync1.contacts().get(0).accountId()),
+                    "Alice should receive accepted event and now see Bob in sync contacts");
 
             // 6. E2E Encrypted Mail Relay -> Decrypt -> Burn-After-ACK -> Encrypted Receipt
             UUID letterId = UUID.randomUUID();

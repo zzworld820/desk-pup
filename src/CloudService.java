@@ -167,6 +167,21 @@ final class CloudService {
         return enabled ? List.copyOf(directory.values()) : List.of();
     }
 
+    /** Searches discoverable cloud accounts by pet name, signature, or UUID fragment (excluding self). */
+    List<CloudClient.AccountCard> searchCloud(String query) throws IOException {
+        if (!enabled || client == null) throw new IOException(I18n.t("请先开启云端联机"));
+        String clean = query == null ? "" : query.strip();
+        if (clean.isEmpty()) return List.of();
+        List<CloudClient.AccountCard> found = client.listDirectory(clean);
+        List<CloudClient.AccountCard> out = new ArrayList<>();
+        for (CloudClient.AccountCard card : found) {
+            if (card != null && card.accountId() != null && !card.accountId().toString().equals(pet.uid)) {
+                out.add(card);
+            }
+        }
+        return out;
+    }
+
     /** Looks up a remote account via cloud, caches its card/key, and sends a cloud friend request. */
     CloudClient.AccountCard addFriendByCloud(UUID targetId) throws IOException {
         if (!enabled || client == null) throw new IOException(I18n.t("请先在「云端联机设置」中开启云端联机"));
