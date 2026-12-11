@@ -436,7 +436,7 @@ final class PetRosterDialog extends JDialog {
         durationLabel.setBorder(new EmptyBorder(1, 2, 4, 2));
         durationLabel.setAlignmentX(LEFT_ALIGNMENT);
 
-        JLabel statsLabel = new JLabel(I18n.t("饱食 ") + rec.food + I18n.t("  ·  心情 ") + rec.mood + I18n.t("  ·  精力 ") + rec.energy);
+        JLabel statsLabel = new JLabel(I18n.t("饱食 ") + rec.food + I18n.t("  ·  心情 ") + rec.mood);
         statsLabel.setFont(Cabin.font(Font.PLAIN, 11.5f));
         statsLabel.setForeground(Cabin.MUTED);
         statsLabel.setBorder(new EmptyBorder(1, 2, 2, 2));

@@ -184,16 +184,6 @@ final class NearbyPets {
             }catch(Exception err){status.setText(I18n.t("地址无效"));}
         });
 
-        java.util.List<String> localIps=localLanAddresses();
-        JButton copyIp=new JButton(localIps.isEmpty()?I18n.t("本机 IP 不可用"):I18n.t("复制本机 IP (")+localIps.get(0)+")");
-        copyIp.setEnabled(!localIps.isEmpty());
-        copyIp.addActionListener(e->{
-            String value=String.join(", ",localIps);
-            java.awt.Toolkit.getDefaultToolkit().getSystemClipboard()
-                    .setContents(new java.awt.datatransfer.StringSelection(localIps.get(0)),null);
-            status.setText(I18n.t("已复制本机 IP：")+value+I18n.t("（发给同事用「IP 敲门」连接）"));
-        });
-
         JButton cloudAddBtn=new JButton(I18n.t("云端加好友"));
         cloudAddBtn.addActionListener(e->{
             CloudService cloud=pet.services.cloud;
@@ -274,18 +264,63 @@ final class NearbyPets {
         JPanel actions=new JPanel(new FlowLayout(FlowLayout.LEFT,6,0));
         actions.add(knockBtn);
         actions.add(cloudAddBtn);
-        actions.add(copyIp);
         actions.add(cloudBtn);
-        JButton connection=new JButton(I18n.t("本机连接状态"));actions.add(connection);
+        JButton connection=new JButton(I18n.t("本机状态"));actions.add(connection);
         connection.addActionListener(e->{
+            java.util.List<String> currentIps=localLanAddresses();
             long seen=net.lastPeerSeen;
             String last=seen==0?I18n.t("本次启动尚未发现"):new java.text.SimpleDateFormat("HH:mm:ss").format(new Date(seen));
-            String ipText=localIps.isEmpty()?I18n.t("未检测到可用局域网 IPv4"):String.join(" / ",localIps);
-            var info=new JTextArea(I18n.t("本机局域网 IP：")+ipText+I18n.t("\n发现服务：")+net.status+I18n.t("\n公开串门：")+(net.visible?I18n.t("开启"):I18n.t("关闭"))+I18n.t("\n最近发现伙伴：")+last+
-                I18n.t("\n附近小狗：")+net.nearby.size()+I18n.t("\n待投递信件：")+(pet.services.mailbox==null?I18n.t("不可用"):pet.services.mailbox.pending().size())+
-                I18n.t("\n\n提示：部分公司 Wi-Fi 会屏蔽组播发现，此时可复制本机 IP 发给同事，对方点「IP 敲门」即可直连。"));
+
+            JPanel panel=new JPanel(new BorderLayout(0,10));
+            panel.setOpaque(false);
+
+            JPanel ipSection=new JPanel(new BorderLayout(0,6));
+            ipSection.setOpaque(false);
+            JLabel ipTitle=new JLabel(I18n.t("可用局域网 IP（点击即复制）"));
+            ipTitle.setFont(Cabin.font(Font.BOLD,13f));
+            ipTitle.setForeground(Cabin.INK);
+            ipSection.add(ipTitle,BorderLayout.NORTH);
+
+            JLabel copyFeedback=new JLabel(" ");
+            copyFeedback.setFont(Cabin.font(Font.PLAIN,12f));
+            copyFeedback.setForeground(Cabin.MOSS);
+
+            JPanel ipChips=new JPanel(new FlowLayout(FlowLayout.LEFT,6,4));
+            ipChips.setOpaque(false);
+            if(currentIps.isEmpty()){
+                JLabel none=new JLabel(I18n.t("未检测到可用局域网 IPv4"));
+                none.setFont(Cabin.font(Font.PLAIN,12.5f));
+                none.setForeground(Cabin.MUTED);
+                ipChips.add(none);
+            }else{
+                for(String ip:currentIps){
+                    JButton chip=new JButton(ip+"  📋");
+                    Cabin.styleButton(chip);
+                    chip.setFont(Cabin.font(Font.BOLD,12.5f));
+                    chip.setToolTipText(I18n.t("点击复制 ")+ip);
+                    chip.addActionListener(ev->{
+                        java.awt.Toolkit.getDefaultToolkit().getSystemClipboard()
+                                .setContents(new java.awt.datatransfer.StringSelection(ip),null);
+                        copyFeedback.setText(I18n.t("已复制 ")+ip+I18n.t(" ✓（发给同事用「IP 敲门」直连）"));
+                        status.setText(I18n.t("已复制本机 IP：")+ip);
+                    });
+                    ipChips.add(chip);
+                }
+            }
+            ipSection.add(ipChips,BorderLayout.CENTER);
+            ipSection.add(copyFeedback,BorderLayout.SOUTH);
+            panel.add(ipSection,BorderLayout.NORTH);
+
+            var info=new JTextArea(I18n.t("发现服务：")+net.status+I18n.t("\n公开串门：")+(net.visible?I18n.t("开启"):I18n.t("关闭"))+I18n.t("\n最近发现伙伴：")+last+
+                I18n.t("\n附近伙伴：")+net.nearby.size()+I18n.t("\n待投递信件：")+(pet.services.mailbox==null?I18n.t("不可用"):pet.services.mailbox.pending().size())+
+                I18n.t("\n\n提示：部分公司 Wi-Fi 会屏蔽组播发现，点上方任意 IP 复制发给同事，对方点「IP 敲门」即可直连。"));
             info.setLineWrap(true);info.setWrapStyleWord(true);
-            info.setEditable(false);Cabin.showInfo(view,I18n.t("本机连接状态"),info,410,270);
+            info.setEditable(false);info.setOpaque(false);
+            info.setFont(Cabin.font(Font.PLAIN,12.5f));
+            info.setForeground(Cabin.INK);
+            panel.add(info,BorderLayout.CENTER);
+
+            Cabin.showInfo(view,I18n.t("本机状态"),panel,460,340);
         });
         JPanel lower=new JPanel(new BorderLayout(0,8));
         lower.add(top,BorderLayout.NORTH);
@@ -297,16 +332,21 @@ final class NearbyPets {
 
         record DisplayState(String name,Look look,String signature,CloudClient.Channel channel,boolean open,String action){}
         Map<UUID,DisplayState> previous=new HashMap<>();
-        Look[] lastSelfLook={null};
+        String[] lastSelfKey={null};
         Runnable refreshSelf=()->{
+            String packId=pet.pack.getProperty("id","");
             String art=pet.pack.getProperty("art","classic"),coat=pet.pack.getProperty("coat","#E6A154"),cream=pet.pack.getProperty("cream","#FFF1D5");
-            Look cur=new Look(art,coat,cream);
-            if(!cur.equals(lastSelfLook[0])){
-                lastSelfLook[0]=cur;
-                var style=new Properties();
-                style.setProperty("coat",cur.coat());style.setProperty("cream",cur.cream());style.setProperty("art",cur.art());
+            String curKey=packId+"|"+art+"|"+coat+"|"+cream;
+            if(!curKey.equals(lastSelfKey[0])){
+                lastSelfKey[0]=curKey;
                 var img=new BufferedImage(46,42,BufferedImage.TYPE_INT_ARGB);
-                Graphics2D g=img.createGraphics();g.scale(.28,.28);new Dog(style).draw(g,Action.GUARD,0,0,null,null,Cabin.theme());g.dispose();
+                Graphics2D g=img.createGraphics();
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                g.setRenderingHint(RenderingHints.KEY_RENDERING,RenderingHints.VALUE_RENDER_QUALITY);
+                g.scale(.28,.28);
+                new Dog(pet.pack).draw(g,Action.GUARD,0,0,null,null,Cabin.theme());
+                g.dispose();
                 selfThumb.setIcon(new ImageIcon(img));
             }
             me.setText(pet.title+I18n.t("（当前值班）"));

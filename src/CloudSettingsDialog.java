@@ -36,7 +36,7 @@ final class CloudSettingsDialog extends JDialog {
     private final JPanel updateCard = new JPanel(new BorderLayout(10, 10));
     private final JLabel updateTitle = new JLabel();
     private final JTextArea updateBody = new JTextArea();
-    private final JButton installUpdateBtn = new JButton(I18n.t("同意并升级"));
+    private final JButton installUpdateBtn = new JButton(I18n.t("立即升级"));
     private final JButton dismissUpdateBtn = new JButton(I18n.t("暂不升级"));
     private final JLabel footerStatus = new JLabel();
     private final javax.swing.Timer pollTimer;
@@ -200,7 +200,7 @@ final class CloudSettingsDialog extends JDialog {
         CloudClient.UpdateNotice notice = cloud.pendingUpdate();
         if (notice == null) return;
         installUpdateBtn.setEnabled(false);
-        footerStatus.setText(I18n.t("正在下载新版本 ") + notice.label() + " …");
+        footerStatus.setText(I18n.t("正在应用已缓存的新版本 ") + notice.label() + " …");
         PetNetwork.background("pet-cloud-update-download", () -> {
             try {
                 cloud.installPushedUpdate(notice);
@@ -277,7 +277,7 @@ final class CloudSettingsDialog extends JDialog {
         boolean hasUpdate = notice != null;
         String updateLog = "";
         if (hasUpdate) {
-            updateTitle.setText(I18n.t("发现新版本：") + notice.label());
+            updateTitle.setText(I18n.t("新版本已就绪：") + notice.label());
             updateLog = notice.changelog() == null || notice.changelog().isBlank()
                     ? I18n.t("包含最新陪伴玩法与体验优化，点击即可升级。")
                     : notice.changelog();

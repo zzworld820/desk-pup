@@ -90,7 +90,6 @@ final class PetMenu extends JPopupMenu {
         meters.setOpaque(false);
         meters.add(meter(Metric.FOOD,pet.food));
         meters.add(meter(Metric.MOOD,pet.mood));
-        meters.add(meter(Metric.ENERGY,pet.energy));
         status.add(meters,BorderLayout.CENTER);
         boolean hasHome=Pup.HOME_ENABLED && pet.hasHome();
         if(Pup.HOME_ENABLED){

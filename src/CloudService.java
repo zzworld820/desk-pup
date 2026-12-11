@@ -24,6 +24,8 @@ final class CloudService {
     private final String deviceId = UUID.randomUUID().toString();
     private final Map<UUID, CloudClient.AccountCard> directory = new ConcurrentHashMap<>();
     private final Set<Integer> dismissedUpdates = ConcurrentHashMap.newKeySet();
+    private final Map<Integer, Path> cachedUpdates = new ConcurrentHashMap<>();
+    private final Set<Integer> cachingVersions = ConcurrentHashMap.newKeySet();
 
     private volatile boolean enabled;
     private volatile String serverUrl;
@@ -306,10 +308,15 @@ final class CloudService {
             if (pushUpdatesEnabled && payload.update() != null) {
                 CloudClient.UpdateNotice notice = payload.update();
                 if (notice.version() > activeAppVersion() && !dismissedUpdates.contains(notice.version())) {
-                    boolean isNew = pendingUpdate == null || pendingUpdate.version() != notice.version();
-                    pendingUpdate = notice;
-                    if (isNew) {
-                        SwingUtilities.invokeLater(() -> pet.say(I18n.t("服务器推送了新版本 ") + notice.label() + I18n.t("，要不要升级由你决定~")));
+                    if (activeClient instanceof CloudClient.HttpCloudClient) {
+                        // Silently pre-cache and verify the .pup package in background before notifying the user
+                        precacheUpdateAsync(activeClient, notice);
+                    } else {
+                        boolean isNew = pendingUpdate == null || pendingUpdate.version() != notice.version();
+                        pendingUpdate = notice;
+                        if (isNew) {
+                            SwingUtilities.invokeLater(() -> pet.say(I18n.t("服务器推送了新版本 ") + notice.label() + I18n.t("，要不要升级由你决定~")));
+                        }
                     }
                 }
             }
@@ -420,19 +427,86 @@ final class CloudService {
         }
     }
 
-    /** Downloads a server-pushed .pup update, verifies its Ed25519 signature, and triggers Pup's normal upgrade flow. */
+    private Path updateCacheFile(int version) {
+        return pet.home.resolve("updates").resolve("cached-v" + version + ".pup");
+    }
+
+    private void precacheUpdateAsync(CloudClient activeClient, CloudClient.UpdateNotice notice) {
+        if (pendingUpdate != null && pendingUpdate.version() == notice.version()) return;
+        int ver = notice.version();
+        if (!cachingVersions.add(ver)) return;
+        PetNetwork.background("pet-cloud-precache-v" + ver, () -> {
+            try {
+                Path target = updateCacheFile(ver);
+                Files.createDirectories(target.getParent());
+                boolean valid = false;
+                if (Files.isRegularFile(target)) {
+                    try {
+                        PetUpdates.Bundle existing = PetUpdates.readDropped(target);
+                        valid = existing.kind() == PetUpdates.Kind.APP && existing.version() == ver;
+                    } catch (Exception ignored) {
+                        Files.deleteIfExists(target);
+                    }
+                }
+                if (!valid) {
+                    byte[] bytes = activeClient.downloadUpdate(notice);
+                    Path part = target.resolveSibling("cached-v" + ver + ".pup.part");
+                    try {
+                        Files.write(part, bytes);
+                        PetUpdates.Bundle bundle = PetUpdates.readDropped(part);
+                        if (bundle.kind() != PetUpdates.Kind.APP || bundle.version() != ver) {
+                            throw new IOException("Invalid precached bundle version");
+                        }
+                        Files.move(part, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                    } catch (AtomicMoveNotSupportedException e) {
+                        Files.move(part, target, StandardCopyOption.REPLACE_EXISTING);
+                    } catch (Exception err) {
+                        Files.deleteIfExists(part);
+                        throw err;
+                    }
+                }
+                cachedUpdates.put(ver, target);
+                if (!enabled || !pushUpdatesEnabled || dismissedUpdates.contains(ver) || ver <= activeAppVersion()) return;
+                boolean isNew = pendingUpdate == null || pendingUpdate.version() != ver;
+                pendingUpdate = notice;
+                if (isNew) {
+                    SwingUtilities.invokeLater(() -> pet.say(I18n.t("新版本 ") + notice.label() + I18n.t(" 已下载就绪，点「云端联机」即可立即升级~")));
+                }
+            } catch (Exception ignored) {
+                // Silent failure on flaky network: will retry cleanly on next sync without bothering the user
+            } finally {
+                cachingVersions.remove(ver);
+            }
+        });
+    }
+
+    /** Installs a server-pushed .pup update (using local pre-cached file when ready for instant upgrade). */
     void installPushedUpdate(CloudClient.UpdateNotice notice) throws IOException {
         if (client == null || notice == null) throw new IOException(I18n.t("没有可安装的云端更新"));
-        byte[] bytes = client.downloadUpdate(notice);
-        Path tmp = Files.createTempFile("desk-pup-cloud-", ".pup");
+        Path cached = cachedUpdates.get(notice.version());
+        if (cached == null) {
+            Path diskCache = updateCacheFile(notice.version());
+            if (Files.isRegularFile(diskCache)) cached = diskCache;
+        }
+        Path tmp = null;
+        Path source = cached;
         try {
-            Files.write(tmp, bytes);
+            if (source == null || !Files.isRegularFile(source)) {
+                byte[] bytes = client.downloadUpdate(notice);
+                tmp = Files.createTempFile("desk-pup-cloud-", ".pup");
+                Files.write(tmp, bytes);
+                source = tmp;
+            }
             PetUpdates.Bundle bundle;
             try {
-                bundle = PetUpdates.readDropped(tmp);
+                bundle = PetUpdates.readDropped(source);
             } catch (GeneralSecurityException invalid) {
+                if (cached != null) Files.deleteIfExists(cached);
+                cachedUpdates.remove(notice.version());
                 throw new IOException(I18n.t("更新包签名校验失败"), invalid);
             } catch (Exception invalid) {
+                if (cached != null) Files.deleteIfExists(cached);
+                cachedUpdates.remove(notice.version());
                 throw new IOException(I18n.t("无法读取更新包：") + invalid.getMessage(), invalid);
             }
             if (bundle.kind() != PetUpdates.Kind.APP) throw new IOException(I18n.t("更新包类型无效"));
@@ -440,10 +514,12 @@ final class CloudService {
             if (net == null || !net.updates.accept(bundle)) {
                 throw new IOException(I18n.t("该更新包版本不高于当前版本"));
             }
+            if (cached != null) Files.deleteIfExists(cached);
+            cachedUpdates.remove(notice.version());
             pendingUpdate = null;
             SwingUtilities.invokeLater(pet::applyUpdate);
         } finally {
-            Files.deleteIfExists(tmp);
+            if (tmp != null) Files.deleteIfExists(tmp);
         }
     }
 
