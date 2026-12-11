@@ -20,7 +20,7 @@ import java.util.concurrent.*;
  * authentication + /admin embedded web console.
  */
 public final class RelayServer implements AutoCloseable {
-    static final String SERVER_VERSION = "0.1.28-relay.5";
+    static final String SERVER_VERSION = "0.1.31-relay.6";
     private static final int MAX_JSON_BYTES = 128 * 1024;
     private static final int MAX_INSTALLER_BYTES = 160 * 1024 * 1024;
 
@@ -197,6 +197,10 @@ public final class RelayServer implements AutoCloseable {
             }
             if ("GET".equals(method) && "/api/v1/public/site".equals(path)) {
                 sendJson(ex, 200, store.publicSiteSnapshot());
+                return;
+            }
+            if ("GET".equals(method) && "/api/v1/petdex/png".equals(path)) {
+                handlePetdexPngProxy(ex);
                 return;
             }
             if ("POST".equals(method) && "/api/v1/feedback".equals(path)) {
@@ -569,6 +573,56 @@ public final class RelayServer implements AutoCloseable {
         try (OutputStream out = ex.getResponseBody()) {
             out.write(bytes);
         }
+    }
+
+    private void handlePetdexPngProxy(HttpExchange ex) throws IOException {
+        Map<String, String> q = parseQuery(ex.getRequestURI().getRawQuery());
+        String url = q.getOrDefault("url", "").trim();
+        boolean thumb = "1".equals(q.get("thumb"));
+        // Strict allowlist: ONLY proxy official Petdex sprite assets (zero SSRF risk)
+        if (!url.startsWith("https://assets.petdex.dev/") || url.length() > 300 || url.contains("..")) {
+            sendError(ex, 400, "仅允许转换 https://assets.petdex.dev/ 下的宠物图片");
+            return;
+        }
+        Path cacheDir = Files.createDirectories(config.dataDir.resolve("petdex-proxy-cache"));
+        String key = Integer.toHexString(url.hashCode()) + (thumb ? "-th.png" : "-full.png");
+        Path cached = cacheDir.resolve(key);
+        if (!Files.isRegularFile(cached) || Files.size(cached) == 0) {
+            Path tmpIn = Files.createTempFile(cacheDir, "in-", ".webp");
+            Path tmpOut = Files.createTempFile(cacheDir, "out-", ".png");
+            try {
+                var client = java.net.http.HttpClient.newBuilder()
+                        .connectTimeout(java.time.Duration.ofSeconds(6))
+                        .followRedirects(java.net.http.HttpClient.Redirect.NORMAL).build();
+                var req = java.net.http.HttpRequest.newBuilder(java.net.URI.create(url))
+                        .timeout(java.time.Duration.ofSeconds(20)).GET().build();
+                var res = client.send(req, java.net.http.HttpResponse.BodyHandlers.ofByteArray());
+                if (res.statusCode() < 200 || res.statusCode() >= 300 || res.body().length == 0 || res.body().length > 10 * 1024 * 1024) {
+                    sendError(ex, 502, "拉取 Petdex 图片失败");
+                    return;
+                }
+                Files.write(tmpIn, res.body());
+                String py = thumb
+                        ? "import sys; from PIL import Image; im=Image.open(sys.argv[1]).convert('RGBA'); w,h=im.size; c=max(1,round(w/192)); r=max(1,round(h/208)); cell=im.crop((0,0,w//c,h//r)); cell.thumbnail((124,124), Image.LANCZOS); cell.save(sys.argv[2],'PNG')"
+                        : "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGBA').save(sys.argv[2],'PNG')";
+                Process proc = new ProcessBuilder("python3", "-c", py, tmpIn.toString(), tmpOut.toString())
+                        .redirectErrorStream(true).start();
+                if (proc.waitFor() != 0 || Files.size(tmpOut) == 0) {
+                    sendError(ex, 500, "图片格式转换失败");
+                    return;
+                }
+                Files.move(tmpOut, cached, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                sendError(ex, 500, "转换被中断");
+                return;
+            } finally {
+                Files.deleteIfExists(tmpIn);
+                Files.deleteIfExists(tmpOut);
+            }
+        }
+        ex.getResponseHeaders().set("Cache-Control", "public, max-age=604800");
+        sendBytes(ex, 200, "image/png", Files.readAllBytes(cached));
     }
 
     private void handlePublicDownload(HttpExchange ex, String rawPlatform) throws IOException, SQLException {

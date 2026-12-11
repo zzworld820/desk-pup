@@ -40,11 +40,18 @@ final class PetRosterDialog extends JDialog {
         footer.setOpaque(false);
         statusLabel.setForeground(Cabin.MUTED);
         statusLabel.setFont(Cabin.font(Font.PLAIN, 12f));
+        JPanel footerBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        footerBtns.setOpaque(false);
+        JButton importPetdexBtn = new JButton(I18n.t("导入 Petdex 宠物…"));
+        Cabin.styleButton(importPetdexBtn);
+        importPetdexBtn.addActionListener(e -> openPetdexImporter());
         JButton closeBtn = new JButton(I18n.t("关闭"));
         Cabin.styleButton(closeBtn);
         closeBtn.addActionListener(e -> dispose());
+        footerBtns.add(importPetdexBtn);
+        footerBtns.add(closeBtn);
         footer.add(statusLabel, BorderLayout.CENTER);
-        footer.add(closeBtn, BorderLayout.EAST);
+        footer.add(footerBtns, BorderLayout.EAST);
         root.add(footer, BorderLayout.SOUTH);
 
         setContentPane(Cabin.frame(I18n.t("宠物小窝 · 换班值守"), root));
@@ -182,6 +189,11 @@ final class PetRosterDialog extends JDialog {
         animTimer.stop();
         disposeRoofWindow();
         super.dispose();
+    }
+
+    private void openPetdexImporter() {
+        PetdexBrowserDialog browser = new PetdexBrowserDialog(this, pet, this::refreshView);
+        browser.setVisible(true);
     }
 
     private void disposeRoofWindow() {
@@ -476,8 +488,45 @@ final class PetRosterDialog extends JDialog {
             }
         });
 
+        JButton deleteBtn = new JButton(I18n.t("弃养"));
+        Cabin.styleButton(deleteBtn);
+        deleteBtn.setForeground(Christmas.CRIMSON);
+        deleteBtn.addActionListener(e -> {
+            List<PetRoster.PetRecord> ownedNow = pet.ownedPets();
+            if (ownedNow.size() <= 1) {
+                Cabin.notice(this, I18n.t("无法弃养最后一只宠物"),
+                        I18n.t("小窝里至少要保留 1 只小伙伴陪你哦～可以先领养一只新的再弃养这只。"));
+                return;
+            }
+            boolean confirmed = Cabin.confirm(this, I18n.t("确认弃养宠物"),
+                    I18n.t("确定要弃养「") + rec.name + I18n.t("」吗？\n它的独立陪伴记录将被移除，不会影响其他宠物和你的好友信件。"));
+            if (!confirmed) return;
+            try {
+                if (active) {
+                    PetRoster.PetRecord fallback = ownedNow.stream()
+                            .filter(r -> !r.petId.equals(rec.petId)).findFirst().orElse(null);
+                    if (fallback != null) {
+                        pet.switchToPet(fallback.petId, false);
+                    }
+                }
+                synchronized (pet.data) {
+                    PetRoster.remove(pet.data, rec.petId);
+                }
+                pet.save();
+                statusLabel.setText(I18n.t("已弃养「") + rec.name + I18n.t("」，现在有空位可以领养新伙伴了。"));
+                refreshView();
+            } catch (IOException err) {
+                Cabin.notice(this, I18n.t("弃养失败"), err.getMessage());
+            }
+        });
+
+        JPanel rightBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+        rightBtns.setOpaque(false);
+        rightBtns.add(renameBtn);
+        rightBtns.add(deleteBtn);
+
         buttons.add(switchBtn, BorderLayout.CENTER);
-        buttons.add(renameBtn, BorderLayout.EAST);
+        buttons.add(rightBtns, BorderLayout.EAST);
         card.add(buttons, BorderLayout.SOUTH);
         return card;
     }

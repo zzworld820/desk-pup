@@ -117,6 +117,11 @@ final class PetRoster {
         data.setProperty(PET_PREFIX + record.petId, JSON.toJson(record));
     }
 
+    static boolean remove(Properties data, String petId) {
+        if (petId == null || petId.isBlank()) return false;
+        return data.remove(PET_PREFIX + petId) != null;
+    }
+
     static String activeId(Properties data) {
         String id = data.getProperty(ACTIVE_KEY);
         if (id != null && find(data, id) != null) return id;

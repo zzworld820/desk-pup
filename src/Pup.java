@@ -98,6 +98,9 @@ public class Pup {
             Properties p=new Properties();p.putAll(builtin);p.remove("art");
             try(var r=Files.newBufferedReader(f)){p.load(r);new Dog(p);if(packs.stream().noneMatch(k->k.getProperty("id").equals(p.getProperty("id"))))packs.add(p);}catch(Exception ignored){}
         }}
+        for(Properties pp:PetdexArt.discoverPacks(builtin)){
+            if(packs.stream().noneMatch(k->k.getProperty("id").equals(pp.getProperty("id"))))packs.add(pp);
+        }
         Path save=home.resolve("life.properties");
         if(Files.exists(save)){LifeStore.read(save,data);
             I18n.init(home,data);
@@ -471,7 +474,10 @@ public class Pup {
         drag.cancel();
         setPose(pose,line,seconds);
     }
-    void setPose(Action pose,String line,int seconds){nextMealPose=null;action=pose;last=pose.label;until=System.currentTimeMillis()+seconds*1000L;if(line!=null)say(line);}
+    void setPose(Action pose,String line,int seconds){
+        if(dog!=null && dog.isPetdex()) pose=PetdexArt.adaptAction(pose);
+        nextMealPose=null;action=pose;last=pose.label;until=System.currentTimeMillis()+seconds*1000L;if(line!=null)say(line);
+    }
     boolean continueMeal(long now){
         if(nextMealPose==null || now<until)return false;
         setPose(nextMealPose,null,5);
@@ -927,7 +933,12 @@ public class Pup {
             if(food<30 && meals()==0)act(Action.BEG,ambientLine("hungry"),12);
             else if(energy<35)act(Action.NAP,ambientLine("tired"),18);
             else if(weather.current()&&ticks%5==0&&(weather.temperature<=8||weather.temperature>=28||weather.raining())){boolean cold=weather.temperature<=8;act(cold?Action.SHIVER:weather.temperature>=28?Action.PANT:Action.TILT,ambientLine(cold?"cold":weather.temperature>=28?"hot":"rain"),8);}
-            else if(!moments.maybeStart(System.nanoTime()) && !roaming.start() && ticks%3==0){Action[] poses=roaming.owner.idle?new Action[]{Action.SWIM,Action.PUSHUP,Action.CHASE_BALL,Action.DEBUG,Action.STRETCH}:new Action[]{Action.GUARD,Action.STRETCH,Action.NAP,Action.TILT};Action pose=poses[rng.nextInt(poses.length)];if(pose==Action.CHASE_BALL){if(!startFetch())act(Action.GUARD,null,5);}else act(pose,rng.nextInt(3)==0?ambientLine("idle"):null,10);}
+            else if(!moments.maybeStart(System.nanoTime()) && !roaming.start() && ticks%3==0){
+                Action[] poses=(dog!=null && dog.isPetdex())
+                        ? new Action[]{Action.GUARD,Action.NAP,Action.CHASE_BALL,Action.DEBUG,Action.GREET}
+                        : (roaming.owner.idle?new Action[]{Action.SWIM,Action.PUSHUP,Action.CHASE_BALL,Action.DEBUG,Action.STRETCH}:new Action[]{Action.GUARD,Action.STRETCH,Action.NAP,Action.TILT});
+                Action pose=poses[rng.nextInt(poses.length)];if(pose==Action.CHASE_BALL){if(!startFetch())act(Action.GUARD,null,5);}else act(pose,rng.nextInt(3)==0?ambientLine("idle"):null,10);
+            }
         }
         if(ticks%90==0&&!resting)services.think();
     }

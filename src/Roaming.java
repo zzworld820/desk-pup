@@ -194,7 +194,7 @@ class Roaming {
         int toward=visitingIcon.x<p.frame.getBounds().getCenterX()?-1:1;
         if(p.rng.nextInt(8)==0){
             p.look=-toward;
-            p.act(Action.MARK_ICON,null,3);
+            if(p.dog==null || !p.dog.isPetdex()) p.act(Action.MARK_ICON,null,3);
             return;
         }
         p.look=toward;

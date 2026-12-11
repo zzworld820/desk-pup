@@ -228,6 +228,7 @@ final class PlayMoments {
             if(menu!=null)break;
         }
         if(menu==null)return false;
+        if(pet.dog!=null && pet.dog.isPetdex()) return false;
         pet.act(Action.HANG,null,8);
         pet.look=-1;
         pet.roaming.target=null;

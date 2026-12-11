@@ -15,6 +15,7 @@ class Dog {
     private enum Ears { STANDARD, FLOPPY, POINTED }
     private final boolean terrier, calico;
     private final RescueArt rescue;
+    private final PetdexArt petdex;
     private final Ears ears;
     private final BufferedImage pixelFrame;
     private BufferedImage litFrame;
@@ -27,6 +28,7 @@ class Dog {
         String art=p.getProperty("art","classic");
         terrier=art.equals("terrier");
         rescue=RescueArt.forStyle(art);
+        petdex=art.startsWith("petdex:")?PetdexArt.load(p.getProperty("petdexSheet")):null;
         calico=art.equals("chestnut");
         ears=switch(p.getProperty("ears","")){
             case "floppy" -> Ears.FLOPPY;
@@ -162,6 +164,20 @@ class Dog {
         return false;
     }
     boolean hitsNose(int x,int y){return nose!=null&&nose.distance(x,y)<=9;}
+    boolean isPetdex(){return petdex!=null;}
+
+    void setPetdexHitboxes(int dx,int dy,int dw,int dh){
+        headHit=new Ellipse2D.Double(dx+dw*0.20,dy+dh*0.10,dw*0.60,dh*0.42);
+        bodyHit=new Ellipse2D.Double(dx+dw*0.18,dy+dh*0.46,dw*0.64,dh*0.42);
+        tailHit=new Ellipse2D.Double(dx+dw*0.72,dy+dh*0.52,dw*0.20,dh*0.24);
+        hatHit=null;scarfHit=null;
+        nose=new Point2D.Double(dx+dw*0.50,dy+dh*0.36);
+        paws[0]=new Point2D.Double(dx+dw*0.34,dy+dh*0.86);
+        paws[1]=new Point2D.Double(dx+dw*0.66,dy+dh*0.86);
+        paws[2]=new Point2D.Double(dx+dw*0.42,dy+dh*0.88);
+        paws[3]=new Point2D.Double(dx+dw*0.58,dy+dh*0.88);
+    }
+
     Point nose(){return nose==null?new Point(40,65):new Point(round(nose.getX()),round(nose.getY()));}
 
 
@@ -494,6 +510,11 @@ class Dog {
         Pose target=pose(act,time,-look*facing,time-changedAt,focus);
         blended=from==null||progress==1?target:mix(from,target,eased);
         current=carry==null?blended:dragged(blended,carry,time);
+
+        if(petdex!=null){
+            petdex.draw(base,m.name(),time,facing,carry,this);
+            return;
+        }
 
         if(pixelFrame==null&&air!=null&&litFrame==null)litFrame=new BufferedImage(DISPLAY_WIDTH,DISPLAY_HEIGHT,BufferedImage.TYPE_INT_ARGB);
         BufferedImage layer=pixelFrame!=null?pixelFrame:(air==null?null:litFrame);
