@@ -150,16 +150,29 @@ final class ZenToys {
             fish.fillOval(-16, -6, 16, 16);
             fish.dispose();
 
-            // Mallet swing
+            // Mallet swing: pivot at the handle end on the right, round padded head at the left strikes the top of the fish
+            double swing = 0.0;
+            if (age >= 0 && age < 0.24) {
+                swing = age < 0.08 ? (age / 0.08) : Math.max(0.0, 1.0 - (age - 0.08) / 0.16);
+            }
             Graphics2D mallet = (Graphics2D) g.create();
-            mallet.translate(cx + 68, cy - 52);
-            mallet.rotate(age >= 0 && age < 0.22 ? -0.55 + (age / 0.22) * 0.65 : -0.55);
+            mallet.translate(cx + 86, cy - 20);
+            // Positive angle raises the left head up; swinging toward -0.22 brings the round head down onto the fish top
+            mallet.rotate(0.42 - swing * 0.64);
+            // Wooden handle extending from pivot (0,0) toward left head (-70,0)
             mallet.setColor(new Color(116, 74, 42));
-            mallet.fillRoundRect(-4, 0, 8, 56, 6, 6);
-            mallet.setColor(new Color(224, 198, 148));
-            mallet.fillOval(-14, -14, 28, 22);
+            mallet.fillRoundRect(-70, -4, 72, 8, 6, 6);
+            mallet.setColor(new Color(88, 54, 30));
+            mallet.setStroke(new BasicStroke(1.3f));
+            mallet.drawRoundRect(-70, -4, 72, 8, 6, 6);
+            // Round padded striker head at the left tip (-73, 0)
+            mallet.setColor(new Color(230, 206, 158));
+            mallet.fillOval(-86, -13, 26, 26);
+            mallet.setColor(new Color(246, 232, 200));
+            mallet.fillOval(-82, -10, 10, 8);
             mallet.setColor(Cabin.INK);
-            mallet.drawOval(-14, -14, 28, 22);
+            mallet.setStroke(new BasicStroke(1.6f));
+            mallet.drawOval(-86, -13, 26, 26);
             mallet.dispose();
 
             // Floating merit labels
