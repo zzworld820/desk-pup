@@ -40,24 +40,19 @@ final class CloudSettingsDialog extends JDialog {
     private final JButton dismissUpdateBtn = new JButton(I18n.t("暂不升级"));
     private final JLabel footerStatus = new JLabel();
     private final javax.swing.Timer pollTimer;
-    private String lastLayoutSignature = "";
+    private Boolean lastHasUpdate = null;
 
     CloudSettingsDialog(Pup pet) {
         super(pet.frame, I18n.t("云端联机"), false);
         this.pet = pet;
         this.cloud = pet.services.cloud;
 
-        JPanel root = new JPanel(new BorderLayout(0, 14));
+        JPanel root = new JPanel(new BorderLayout(0, 12));
         root.setBackground(Cabin.paper());
-        root.setBorder(new EmptyBorder(16, 18, 14, 18));
+        root.setBorder(new EmptyBorder(14, 18, 14, 18));
 
-        JPanel stack = new JPanel();
-        stack.setOpaque(false);
-        stack.setLayout(new BoxLayout(stack, BoxLayout.Y_AXIS));
-        stack.add(buildMainCard());
-        stack.add(Box.createVerticalStrut(12));
-        stack.add(buildUpdateCard());
-        root.add(stack, BorderLayout.CENTER);
+        root.add(buildMainCard(), BorderLayout.NORTH);
+        root.add(buildUpdateCard(), BorderLayout.CENTER);
 
         JPanel footer = new JPanel(new BorderLayout(8, 0));
         footer.setOpaque(false);
@@ -77,10 +72,8 @@ final class CloudSettingsDialog extends JDialog {
                 JComponent.WHEN_IN_FOCUSED_WINDOW);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setResizable(true);
-        setMinimumSize(new Dimension(480, 260));
 
         refreshState();
-        fitWindowSize();
         setLocationRelativeTo(pet.frame);
 
         pollTimer = new javax.swing.Timer(1000, e -> refreshState());
@@ -232,12 +225,15 @@ final class CloudSettingsDialog extends JDialog {
         area.setColumns(34);
     }
 
-    private void fitWindowSize() {
-        pack();
-        int targetW = Math.max(520, getWidth() + 12);
-        int targetH = Math.max(updateCard.isVisible() ? 420 : 280, getHeight() + 18);
-        setSize(targetW, Math.min(targetH, 620));
+    private void applyDialogBounds(boolean hasUpdate) {
+        int minH = hasUpdate ? 540 : 365;
+        int prefH = hasUpdate ? 570 : 385;
+        setMinimumSize(new Dimension(540, minH));
+        int w = Math.max(580, getWidth());
+        int h = hasUpdate ? Math.max(prefH, getHeight()) : prefH;
+        setSize(w, h);
         revalidate();
+        repaint();
     }
 
     private void styleButtonsAfterCabin() {
@@ -292,10 +288,9 @@ final class CloudSettingsDialog extends JDialog {
             installUpdateBtn.setEnabled(true);
         }
         updateCard.setVisible(hasUpdate);
-        String sig = hasUpdate + "|" + showReclaim + "|" + detailText.length() + "|" + updateLog.length();
-        if (!sig.equals(lastLayoutSignature)) {
-            lastLayoutSignature = sig;
-            fitWindowSize();
+        if (lastHasUpdate == null || lastHasUpdate != hasUpdate) {
+            lastHasUpdate = hasUpdate;
+            applyDialogBounds(hasUpdate);
         }
     }
 }

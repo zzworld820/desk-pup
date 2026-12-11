@@ -122,14 +122,16 @@ final class PetdexBrowserDialog extends JDialog {
         top.add(chips);
         root.add(top, BorderLayout.NORTH);
 
-        // Center: 4-col grid inside infinite-scroll viewport
-        JPanel gridHolder = new JPanel(new BorderLayout());
+        // Center: 4-col grid inside Scrollable viewport (strictly tracks viewport width so it is always exactly 4 clean columns!)
+        JPanel gridHolder = new ScrollablePanel(new BorderLayout());
         gridHolder.setBackground(Cabin.paper());
         gridPanel.setOpaque(false);
-        gridPanel.setBorder(new EmptyBorder(8, 6, 12, 6));
+        gridPanel.setBorder(new EmptyBorder(10, 10, 14, 10));
         gridHolder.add(gridPanel, BorderLayout.NORTH);
 
-        scroll = new JScrollPane(gridHolder);
+        scroll = new JScrollPane(gridHolder,
+                ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setBorder(BorderFactory.createLineBorder(Cabin.rule(), 1, true));
         scroll.getViewport().setBackground(Cabin.paper());
         scroll.getVerticalScrollBar().setUnitIncrement(22);
@@ -300,6 +302,9 @@ final class PetdexBrowserDialog extends JDialog {
     }
 
     private void appendCards(List<PetdexArt.CatalogEntry> items, int seq) {
+        if (!(gridPanel.getLayout() instanceof GridLayout gl) || gl.getColumns() != 4) {
+            gridPanel.setLayout(new GridLayout(0, 4, 12, 12));
+        }
         for (PetdexArt.CatalogEntry entry : items) {
             gridPanel.add(buildEntryCard(entry, seq));
         }
@@ -310,6 +315,8 @@ final class PetdexBrowserDialog extends JDialog {
     private JPanel buildEntryCard(PetdexArt.CatalogEntry entry, int seq) {
         JPanel card = new JPanel(new BorderLayout(0, 6));
         card.setBackground(Cabin.card());
+        card.setPreferredSize(new Dimension(180, 232));
+        card.setMinimumSize(new Dimension(0, 224));
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(Cabin.rule(), 1, true),
                 new EmptyBorder(10, 10, 10, 10)));
@@ -342,10 +349,15 @@ final class PetdexBrowserDialog extends JDialog {
         JPanel info = new JPanel(new GridLayout(0, 1, 0, 2));
         info.setOpaque(false);
         JLabel nameLbl = new JLabel(name, SwingConstants.CENTER);
+        nameLbl.setToolTipText(name);
+        nameLbl.setPreferredSize(new Dimension(140, 20));
+        nameLbl.setMinimumSize(new Dimension(0, 20));
         nameLbl.setFont(Cabin.font(Font.BOLD, 13.5f));
         nameLbl.setForeground(Cabin.INK);
         JLabel subLbl = new JLabel("ID: " + entry.slug() + author, SwingConstants.CENTER);
-        subLbl.setToolTipText("唯一 ID：" + entry.slug());
+        subLbl.setToolTipText("唯一 ID：" + entry.slug() + author);
+        subLbl.setPreferredSize(new Dimension(140, 16));
+        subLbl.setMinimumSize(new Dimension(0, 16));
         subLbl.setFont(Cabin.font(Font.PLAIN, 11f));
         subLbl.setForeground(Cabin.MUTED);
         info.add(nameLbl);
@@ -394,6 +406,7 @@ final class PetdexBrowserDialog extends JDialog {
 
     private void showOfflineBanner(String reason, Runnable retryAction) {
         gridPanel.removeAll();
+        gridPanel.setLayout(new GridLayout(1, 1));
         JPanel box = new JPanel();
         box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
         box.setBackground(Cabin.card());
@@ -441,5 +454,15 @@ final class PetdexBrowserDialog extends JDialog {
             Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.StringSelection(url), null);
             statusLabel.setText("已复制官网地址到剪贴板：" + url);
         }
+    }
+
+    /** Ensures the 4-column grid always matches the JScrollPane viewport width exactly (no horizontal clipping). */
+    private static final class ScrollablePanel extends JPanel implements Scrollable {
+        ScrollablePanel(LayoutManager layout) { super(layout); }
+        @Override public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
+        @Override public int getScrollableUnitIncrement(Rectangle r, int o, int d) { return 24; }
+        @Override public int getScrollableBlockIncrement(Rectangle r, int o, int d) { return 120; }
+        @Override public boolean getScrollableTracksViewportWidth() { return true; }
+        @Override public boolean getScrollableTracksViewportHeight() { return false; }
     }
 }
