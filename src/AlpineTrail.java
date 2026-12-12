@@ -6,6 +6,7 @@ import java.util.Random;
 final class AlpineTrail {
     static final int W = 420, H = 186;
     private final BufferedImage frame = new BufferedImage(W,H,BufferedImage.TYPE_INT_RGB);
+    private final JourneyScenery journey=new JourneyScenery();
     private BufferedImage relief;
     private int reliefStart, reliefLight = -1;
 
@@ -57,6 +58,15 @@ final class AlpineTrail {
     BufferedImage render(double distance,double seconds,int hour,boolean overcast,LongActivities.HikeScene scene,int car,CarFinish finish,boolean facingRight,Vehicle kind){
         int light=hour>=19||hour<5?2:hour>=17||hour<8?1:0;
         Graphics2D g=frame.createGraphics();
+        if(scene.number>0){
+            journey.paint(g,scene.number,distance,seconds,overcast);
+            if(scene.traffic()){
+                g.translate(0,7);
+                vehicle(g,car,finish,facingRight,kind,light);
+            }
+            g.dispose();
+            return frame;
+        }
         if(scene==LongActivities.HikeScene.VILLAGE){
             VillageTrail.paint(g,distance,seconds,light,overcast);
             vehicle(g,car,finish,facingRight,kind,light);

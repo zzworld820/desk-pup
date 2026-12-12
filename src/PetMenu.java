@@ -135,11 +135,6 @@ final class PetMenu extends JPopupMenu {
         if(DesktopRace.ENABLED)games.add(item(I18n.t("桌面飙车 · 漂移越野"),()->DesktopRace.start(pet)));
         games.add(item(I18n.t("暴打老板 · 解压剧场"),()->ClownTheatre.open(pet)));
         games.add(item(I18n.t("电子木鱼 · 赛博积德"),()->ZenToys.openWoodFish(pet)));
-        JMenu walks=new JMenu(I18n.t("散步过场"));
-        styleSubmenu(walks);
-        walks.add(item(I18n.t("森林徒步"),()->pet.longActivity.startHiking(pet,LongActivities.HikeScene.SNOW_PEAK,java.time.LocalTime.now(),pet.weather)));
-        walks.add(item(I18n.t("春日晚归 · 乡村"),()->pet.longActivity.startHiking(pet,LongActivities.HikeScene.VILLAGE,java.time.LocalTime.now(),pet.weather)));
-        add(walks);
         add(games);
         JMenu social=new JMenu(I18n.t("串门与信件"));
         styleSubmenu(social);

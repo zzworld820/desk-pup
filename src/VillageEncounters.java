@@ -17,7 +17,7 @@ final class VillageEncounters {
     private String homeArt;
     private double gait;
     private int greeted = -1;
-    private double waveUntil;
+    private double waveUntil,cheerUntil;
 
     VillageEncounters(Random random){ this.random=random; }
     void reset(String art){
@@ -48,6 +48,7 @@ final class VillageEncounters {
         kind=next;
         age=progress=gait=0;
         greeted=-1;
+        cheerUntil=0;
         count=3+random.nextInt(3);
         for(int i=0;i<count;i++){
             spacing[i]=i==0?0:spacing[i-1]+20+random.nextInt(8);
@@ -73,6 +74,19 @@ final class VillageEncounters {
         return -1;
     }
     void greet(int i){if(kind==Kind.WALKERS && i>=0){greeted=i;waveUntil=age+2;}}
+    private double companionX(){return age<3?-20+age*41:103+Math.sin(gait*2)*2+Math.max(0,age-13)*85;}
+    private int hop(){return (int)(12*Math.sin(Math.PI*Math.max(0,cheerUntil-age)));}
+    private int birdX(int i){return (int)(age*58-18-i*15);}
+    private int birdY(int i){return 24+(i%3)*5+(int)(3*Math.sin(age*2+i))-hop();}
+    boolean companionAt(double x,double y){
+        return kind==Kind.COMPANION && Math.abs(x-companionX())<20 && y>=125-hop() && y<=161-hop();
+    }
+    boolean birdsAt(double x,double y){
+        if(kind==Kind.BIRDS)for(int i=0;i<count;i++)
+            if(Math.abs(x-birdX(i))<8 && Math.abs(y-birdY(i))<8)return true;
+        return false;
+    }
+    void cheer(){cheerUntil=age+1;}
     void paint(Graphics2D base,int width,int height,int hour){
         if(kind==null)return;
         Graphics2D g=(Graphics2D)base.create();
@@ -80,10 +94,9 @@ final class VillageEncounters {
         int light=hour>=19||hour<5?2:hour>=17||hour<8?1:0;
         switch(kind){
             case COMPANION -> {
-                double x=age<3?-20+age*41:103+Math.sin(gait*2)*2;
-                if(age>13)x+=(age-13)*85;
+                double x=companionX();
                 double scale=.25;
-                g.translate(x-Dog.DISPLAY_WIDTH*.5*scale,158-Dog.DISPLAY_HEIGHT*.84*scale);
+                g.translate(x-Dog.DISPLAY_WIDTH*.5*scale,158-hop()-Dog.DISPLAY_HEIGHT*.84*scale);
                 g.scale(scale,scale);
                 companion.draw(g,age<3||age>13?Action.RUN:Action.WALK,gait+age*.22,1);
             }
@@ -104,8 +117,8 @@ final class VillageEncounters {
             case BIRDS -> {
                 g.setColor(light==2?new Color(149,151,165):new Color(68,62,79));
                 for(int i=0;i<count;i++){
-                    int x=(int)(age*58-18-i*15);
-                    int y=24+(i%3)*5+(int)(3*Math.sin(age*2+i));
+                    int x=birdX(i);
+                    int y=birdY(i);
                     int wing=(int)Math.round(3*Math.sin(age*9+i));
                     g.fillRect(x,y,4,2);g.drawLine(x+1,y,x-3,y+wing);g.drawLine(x+2,y,x+5,y+wing-1);
                 }

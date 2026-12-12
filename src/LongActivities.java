@@ -19,9 +19,25 @@ final class LongActivities {
         SNOW_PEAK("云端雪山"),
         MEADOW("微风草原"),
         CAMP_HIKE("湖畔露营"),
-        VILLAGE("春日晚归");
+        VILLAGE("春日晚归"),
+        GUILIN(1,"桂林·漓江晨雾"),
+        HUASHAN(2,"华山·云海日出"),
+        GLACIER(3,"雪山·日照金山"),
+        DUNHUANG(4,"敦煌·大漠落日"),
+        JUNGLE(5,"西双版纳·雨林"),
+        PRAIRIE(6,"草原·风吹草低"),
+        GUANGZHOU(7,"广州·珠江晚霞"),
+        SHENZHEN(8,"深圳·海湾晨光"),
+        SHANGHAI(9,"上海·外滩夜色"),
+        XIAN(10,"西安·长安灯火"),
+        BEIJING(11,"北京·天坛初雪"),
+        CHENGDU(12,"成都·竹影茶香");
         final String label;
-        HikeScene(String label) { this.label = label; }
+        final int number;
+        HikeScene(String label){this(0,label);}
+        HikeScene(int number,String label){this.number=number;this.label=label;}
+        boolean city(){return number>=7;}
+        boolean traffic(){return number==0 || this==GUANGZHOU || this==SHENZHEN || this==SHANGHAI || this==XIAN;}
     }
 
     private enum SkyMood { CLEAR, CLOUDY, RAIN, SNOW }
@@ -50,8 +66,16 @@ final class LongActivities {
 
     private final Random rng = new Random();
     private Mode mode = Mode.NONE;
+    private final TrailGuests guests=new TrailGuests(rng);
     private final VillageEncounters encounters=new VillageEncounters(rng);
-    private int clickedWalker;
+    private long hopStartNs, lastScenePressNs;
+    void scenePressed(){ lastScenePressNs=System.nanoTime(); }
+
+    double trailHop(long now){
+        if(!isHiking() || exitingHike || hopStartNs==0)return 0;
+        double t=(now-hopStartNs)/520_000_000.0;
+        return t<=0 || t>=1 ? 0 : 36*4*t*(1-t);
+    }
     private HikeScene hikeScene = HikeScene.SNOW_PEAK;
     private SkyMood hikeSky = SkyMood.CLEAR;
     private boolean exitingHike;
@@ -64,7 +88,7 @@ final class LongActivities {
     void jumpAndExit(Pup pet) {
         if (!isHiking() || exitingHike) return;
         jumpExit = true;
-        requestSmoothExit(pet, null);
+        requestSmoothExit();
     }
 
     double pathHeight(){return 160/(double)AlpineTrail.H;}
@@ -104,7 +128,6 @@ final class LongActivities {
     private long nextHikerNs;
     private double hikerX, hikerSpeed;
     private AlpineTrail.Outfit outfit=AlpineTrail.Outfit.DENIM;
-    private boolean hikerGreeted;
     private AlpineTrail.Pose scenicPose = AlpineTrail.Pose.WALK;
     private double stopAtX;
     private boolean stoppedOnce;
@@ -118,45 +141,53 @@ final class LongActivities {
         if(now<poseUntil)return scenicPose;
         return AlpineTrail.Pose.WALK;
     }
-    enum TrailTarget { PATH, DOG, HIKER, CAR, GROUP }
+    enum TrailTarget { PATH, DOG, HIKER, CAR, GROUP, GUEST, FRIEND, FLOCK, INSECT }
 
-    TrailTarget targetAt(int x,int y,int w,int h){
+    record TrailHit(TrailTarget target,int walker){
+        TrailHit(TrailTarget target){this(target,-1);}
+    }
+
+    TrailHit targetAt(int x,int y,int w,int h){
         var bounds=hikeFrameRect(w,h);
         double px=(x-bounds.getX())*AlpineTrail.W/bounds.getWidth();
         double py=(y-bounds.getY())*AlpineTrail.H/bounds.getHeight();
-        if(Math.abs(px-AlpineTrail.W*.33)<18 && py>=132 && py<=162)return TrailTarget.DOG;
-        if(hikeScene==HikeScene.VILLAGE && (clickedWalker=encounters.walkerAt(px,py))>=0)return TrailTarget.GROUP;
+        if(critter!=CritterKind.NONE && Math.abs(x-critterX)<13 && Math.abs(y-critterScreenY())<12)
+            return new TrailHit(TrailTarget.INSECT);
+        double dogY=py+trailHop(System.nanoTime())*AlpineTrail.H/bounds.getHeight();
+        if(Math.abs(px-AlpineTrail.W*.33)<21 && dogY>=127 && dogY<=163)return new TrailHit(TrailTarget.DOG);
+        if(hikeScene==HikeScene.VILLAGE){
+            if(encounters.companionAt(px,py))return new TrailHit(TrailTarget.FRIEND);
+            if(encounters.birdsAt(px,py))return new TrailHit(TrailTarget.FLOCK);
+            int walker=encounters.walkerAt(px,py);
+            if(walker>=0)return new TrailHit(TrailTarget.GROUP,walker);
+        }
+        if(guests.contains(px,py))return new TrailHit(TrailTarget.GUEST);
         int height=poseAt(System.nanoTime())==AlpineTrail.Pose.FLOWERS?38:47;
-        if(hikerSpeed>0 && Math.abs(px-hikerX)<=14 && py>=158-height && py<=159)return TrailTarget.HIKER;
-        if(carSpeed!=0 && px>=carX && px<carX+AlpineTrail.CAR_WIDTH && py>=(vehicle==AlpineTrail.Vehicle.WAGON?112:108) && py<=148)return TrailTarget.CAR;
-        return TrailTarget.PATH;
+        if(hikerSpeed>0 && Math.abs(px-hikerX)<=14 && py>=158-height && py<=159)return new TrailHit(TrailTarget.HIKER);
+        if(hikeScene.number>0)py-=7;
+        if(carSpeed!=0 && px>=carX && px<carX+AlpineTrail.CAR_WIDTH && py>=(vehicle==AlpineTrail.Vehicle.WAGON?112:108) && py<=148)return new TrailHit(TrailTarget.CAR);
+        return new TrailHit(TrailTarget.PATH);
     }
 
-    void clickTarget(Pup pet,TrailTarget target,int x,int y){
+    void clickTarget(Pup pet,TrailHit hit,int x,int y){
         if(!isHiking()||exitingHike)return;
-        switch(target){
+        switch(hit.target()){
             case DOG -> {
-                petUntil=System.nanoTime()+1_700_000_000L;
-                sprintUntilMs=0;
-                pet.enjoyPat();
+                petUntil=0;
+                hopStartNs=System.nanoTime();
             }
-            case GROUP -> {encounters.greet(clickedWalker);pet.say(I18n.t("旅友们朝你挥挥手。"));}
-            case HIKER -> {
-                waveUntil=System.nanoTime()+2_200_000_000L;
-                hikerGreeted=true;
-                pet.say(I18n.t("旅人朝你挥挥手：你好呀！"));
-            }
-            case CAR -> {
-                SoundEffects.play(SoundEffects.Clip.HORN);
-                pet.say(I18n.t("嘀嘀！"));
-            }
-            case PATH -> {onHikeSingleClick(pet);greetCritter(pet,x,y);}
+            case GROUP -> encounters.greet(hit.walker());
+            case HIKER -> waveUntil=System.nanoTime()+2_200_000_000L;
+            case CAR -> SoundEffects.play(SoundEffects.Clip.HORN);
+            case GUEST -> guests.react();
+            case FRIEND,FLOCK -> encounters.cheer();
+            case INSECT -> critterPhase+=Math.PI/2;
+            case PATH -> onHikeSingleClick(pet);
         }
     }
 
     private void scheduleHiker(long nowNs) {
         hikerSpeed = 0;
-        hikerGreeted = false;
         nextHikerNs = nowNs + (14 + rng.nextInt(24)) * 1_000_000_000L;
     }
 
@@ -174,7 +205,6 @@ final class LongActivities {
             traveler=styles[rng.nextInt(styles.length)];
             var outfits=AlpineTrail.Outfit.values();
             outfit=outfits[rng.nextInt(outfits.length)];
-            hikerGreeted = false;
         }
         if(!stoppedOnce && hikerX<=stopAtX){
             stoppedOnce=true;
@@ -241,11 +271,13 @@ final class LongActivities {
             boolean quiet=false;
             if(hikeScene==HikeScene.VILLAGE){
                 boolean previous=encounters.active();
-                encounters.advance(dt,speedMul,carSpeed==0 && hikerSpeed==0 && critter==CritterKind.NONE && !exitingHike);
+                encounters.advance(dt,speedMul,guests.active()==null && carSpeed==0 && hikerSpeed==0 && critter==CritterKind.NONE && !exitingHike);
                 if(previous && !encounters.active()){scheduleHiker(nowNs);scheduleCar(nowNs);}
                 quiet=encounters.active()||encounters.due();
             }
-            if(!quiet || carSpeed!=0)advanceCar(nowNs,dt,speedMul);
+            guests.advance(dt,speedMul,!quiet && !exitingHike && hikerSpeed==0 && carSpeed==0);
+            quiet |= guests.active()!=null;
+            if(hikeScene.traffic() && (!quiet || carSpeed!=0))advanceCar(nowNs,dt,speedMul);
             if(!quiet || hikerSpeed!=0)advanceHiker(nowNs,dt,speedMul);
             travelDist += dt * 34.0 * speedMul;
 
@@ -274,26 +306,18 @@ final class LongActivities {
         if (mode != Mode.HIKING_TRIP || exitingHike) return;
         sprintUntilMs = System.currentTimeMillis() + 6_000L;
         pet.action = Action.RUN;
-        String[] sprintLines = {
-                I18n.t("冲呀！迎着风跑起来真爽！"),
-                I18n.t("加速小跑！前面肯定更好看～"),
-                I18n.t("哒哒哒！追风小能手上线！")
+    }
+
+    private double critterScreenY(){
+        return critterY+switch(critter){
+            case BUTTERFLY -> Math.sin(critterPhase*1.1)*14;
+            case BEE -> Math.sin(critterPhase*1.8)*10;
+            case CRICKET -> -Math.abs(Math.sin(critterPhase*1.4))*16;
+            case NONE -> 0;
         };
-        pet.say(sprintLines[rng.nextInt(sprintLines.length)]);
     }
-
-    void greetCritter(Pup pet, int x, int y) {
-        if (critter == CritterKind.NONE || Math.abs(x-critterX)>30 || Math.abs(y-critterY)>32) return;
-        pet.say(switch(critter) {
-            case BUTTERFLY -> I18n.t("你看，它又扇了扇翅膀！");
-            case BEE -> I18n.t("小蜜蜂带我们去找花吧！");
-            default -> I18n.t("听到了，小蟋蟀在回应我们！");
-        });
-        critterPhase += Math.PI/2;
-    }
-
     /** Double-click during hiking smoothly zooms back to the normal desk corner. */
-    void requestSmoothExit(Pup pet, String farewell) {
+    void requestSmoothExit() {
         if (mode != Mode.HIKING_TRIP || exitingHike) return;
         long nowNs = System.nanoTime();
         transitionFrom = hikeTransition(nowNs);
@@ -301,9 +325,6 @@ final class LongActivities {
         exitingHike = true;
         sprintUntilMs = 0L;
         cooldownUntil = System.currentTimeMillis() + 120_000L;
-        if (farewell != null && !farewell.isBlank()) {
-            pet.say(farewell);
-        }
     }
 
     /** Called every second from Pup.tick() to manage random starts, chatter, critters, cars, and graceful finish. */
@@ -341,49 +362,23 @@ final class LongActivities {
                 }
             } else if (mode == Mode.HIKING_TRIP) {
                 // If auto-triggered while user was idle and the user starts working again, retreat politely!
-                if (!manualHike && owner != null && owner.busy) {
-                    requestSmoothExit(pet, I18n.t("回来忙啦？我收起风景陪你工作～"));
+                // The global mouse hook also reports clicks inside our own window.
+                if (!manualHike && owner != null && owner.busy &&
+                        (owner.lastPress > lastScenePressNs+250_000_000L || owner.lastKeyPress > lastScenePressNs)) {
+                    requestSmoothExit();
                     return true;
                 }
                 // Keep walking or sprinting action alive
                 pet.action = enjoyingPat(nowNs) ? Action.NUZZLE : isSprinting() ? Action.RUN : Action.HIKING_TRIP;
                 pet.until = nowMs + 5_000;
 
-                // Greet passing backpacker when they walk near the pet!
-                if (hikerSpeed > 0 && !hikerGreeted && hikerX <= 195 && hikerX >= 100) {
-                    hikerGreeted = true;
-                    String[] hikerLines = {
-                            I18n.t("嗨！遇到一位徒步旅友啦～"),
-                            I18n.t("前面的雪山风景超棒的！加油呀～"),
-                            I18n.t("路人跟我们招手啦，挥挥爪！")
-                    };
-                    pet.say(hikerLines[rng.nextInt(hikerLines.length)]);
-                    nextLineAt = nowMs + 18_000;
-                }
-
-                // Spawn occasional interactive critter (butterfly / bee / cricket) + pet chat!
-                if (critter == CritterKind.NONE && (hikeScene!=HikeScene.VILLAGE || (!encounters.active() && !encounters.due())) && rng.nextInt(12) == 0) {
+                if (hikeScene!=HikeScene.BEIJING && hikeScene!=HikeScene.GLACIER && critter == CritterKind.NONE && (hikeScene!=HikeScene.VILLAGE || (!encounters.active() && !encounters.due())) && rng.nextInt(12) == 0) {
                     CritterKind[] pool = { CritterKind.BUTTERFLY, CritterKind.BEE, CritterKind.CRICKET };
                     critter = pool[rng.nextInt(pool.length)];
                     critterX = HIKE_W - 24;
                     critterY = critter == CritterKind.CRICKET ? HIKE_H-44 : (HIKE_H*.53 + rng.nextDouble()*55);
                     critterPhase = rng.nextDouble() * 6.0;
                     critterEndMs = nowMs + 35_000L;
-                    String chat = switch (critter) {
-                        case BUTTERFLY -> I18n.t("小蝴蝶你好呀！要去哪儿玩？");
-                        case BEE -> I18n.t("小蜜蜂嗡嗡采蜜辛苦啦～");
-                        case CRICKET -> I18n.t("草丛里有小蟋蟀在唱歌耶！");
-                        case NONE -> null;
-                    };
-                    if (chat != null) {
-                        pet.say(chat);
-                        nextLineAt = nowMs + 18_000;
-                    }
-                }
-
-                if (nowMs >= nextLineAt) {
-                    pet.say(pickHikeLine(hikeScene, time));
-                    nextLineAt = nowMs + 22_000 + rng.nextInt(14_000);
                 }
             }
             return true;
@@ -400,7 +395,7 @@ final class LongActivities {
         // 2. Only auto-trigger the large widescreen hike when the user is truly idle (not using the computer),
         //    so it never gets in the way of active work!
         if (owner != null && owner.idle && rng.nextInt(45) == 0) {
-            startHiking(pet, chooseSceneForContext(time, weather), time, weather, false);
+            startHiking(pet, chooseSceneForContext(weather), time, weather, false);
             return true;
         }
 
@@ -429,11 +424,18 @@ final class LongActivities {
         mode = Mode.HIKING_TRIP;
         exitingHike = false;
         manualHike = manual;
+        lastScenePressNs=hopStartNs=0;
         transitionFrom = 0.0;
         transitionStartNs = nowNs;
         lastFrameNs = nowNs;
         hikeScene = scene == null ? HikeScene.SNOW_PEAK : scene;
-        hikeSky = chooseSkyMood(weather);
+        guests.reset(hikeScene);
+        hikeSky = switch(hikeScene){
+            case BEIJING -> SkyMood.SNOW;
+            case DUNHUANG -> SkyMood.CLEAR;
+            default -> chooseSkyMood(weather);
+        };
+        if(hikeScene.number>0 && hikeScene!=HikeScene.GLACIER && hikeScene!=HikeScene.BEIJING && hikeSky==SkyMood.SNOW)hikeSky=SkyMood.CLEAR;
         if(hikeScene==HikeScene.VILLAGE)encounters.reset(pet.pack==null?"terrier":pet.pack.getProperty("art"));
         critter = CritterKind.NONE;
         jumpExit = false;
@@ -443,16 +445,15 @@ final class LongActivities {
         scheduleHiker(nowNs);
         sprintUntilMs = 0L;
         endsAt = nowMs + 120_000L;
-        nextLineAt = nowMs + 16_000 + rng.nextInt(10_000);
-        pet.roaming.target = null;
-        pet.act(Action.HIKING_TRIP, pickHikeIntro(hikeScene, time), 15);
+        if(pet.roaming!=null)pet.roaming.target=null;
+        pet.act(Action.HIKING_TRIP,null,15);
     }
 
     /** Immediately interrupts office mode, or triggers smooth zoom-back for hiking. */
     void interrupt(Pup pet, boolean speak) {
         if (mode == Mode.NONE) return;
         if (mode == Mode.HIKING_TRIP) {
-            requestSmoothExit(pet, speak ? I18n.t("徒步回来啦！陪你聊会儿～") : null);
+            requestSmoothExit();
             return;
         }
         mode = Mode.NONE;
@@ -462,7 +463,7 @@ final class LongActivities {
 
     private void finishNaturally(Pup pet) {
         if (mode == Mode.HIKING_TRIP) {
-            requestSmoothExit(pet, I18n.t("徒步回来啦，风景超美的！"));
+            requestSmoothExit();
             return;
         }
         mode = Mode.NONE;
@@ -486,45 +487,9 @@ final class LongActivities {
         return pick == 8 ? SkyMood.RAIN : SkyMood.SNOW;
     }
 
-    private HikeScene chooseSceneForContext(LocalTime time, Weather weather) {
-        int hour = time.getHour();
-        if (weather != null && weather.current() && (weather.snowing() || weather.temperature <= 6)) {
-            return HikeScene.SNOW_PEAK;
-        }
-        if (hour >= 19 || hour < 5) return rng.nextBoolean() ? HikeScene.CAMP_HIKE : HikeScene.SNOW_PEAK;
-        HikeScene[] all = HikeScene.values();
-        return all[rng.nextInt(all.length)];
-    }
-
-    private String pickHikeIntro(HikeScene scene, LocalTime time) {
-        int h = time.getHour();
-        boolean night = h >= 19 || h < 5;
-        return switch (scene) {
-            case SNOW_PEAK -> I18n.t("背上小包去雪山徒步啦！单击加速、双击回来");
-            case RIVER_STREAM -> I18n.t("去溪水山谷散步啦！单击小跑、双击回来");
-            case MEADOW -> I18n.t("去风吹草低的草原撒欢！单击小跑、双击回来");
-            case CAMP_HIKE -> night ? I18n.t("夜游雪山湖畔露营去！双击可以随时回来") : I18n.t("去林间小屋湖畔徒步！单击小跑、双击回来");
-            case VILLAGE -> I18n.t("去村口散散步吧，花都开了！");
-            case FOREST -> I18n.t("森林漫游出发！单击让我跑起来、双击回来");
-        };
-    }
-
-    private String pickHikeLine(HikeScene scene, LocalTime time) {
-        int h = time.getHour();
-        boolean night = h >= 19 || h < 5;
-        boolean sunset = (h >= 17 && h < 19) || (h >= 5 && h < 7);
-        if (scene != HikeScene.VILLAGE && sunset && rng.nextBoolean()) return I18n.t("快看！夕阳把雪山顶染成粉红色啦～");
-        if (scene != HikeScene.VILLAGE && night && rng.nextBoolean()) return I18n.t("夜晚深蓝色的雪山和星空真美呀！");
-        if (hikeSky == SkyMood.RAIN && rng.nextBoolean()) return I18n.t("细雨蒙蒙的森林，空气好清新呀～");
-        if (hikeSky == SkyMood.SNOW && rng.nextBoolean()) return I18n.t("飘雪花啦，踩在软绵绵的草地上真好玩！");
-        return switch (scene) {
-            case SNOW_PEAK -> I18n.t("远处的雪山顶白茫茫的，真壮观！");
-            case RIVER_STREAM -> I18n.t("溪水叮咚响，路边还有小木屋呢～");
-            case MEADOW -> I18n.t("风吹得小碎草沙沙响，好舒服呀！");
-            case CAMP_HIKE -> I18n.t("小木屋亮起暖灯啦，真像童话世界～");
-            case VILLAGE -> I18n.t("快看，花瓣落进村边的小水渠啦！");
-            case FOREST -> I18n.t("森林里的大树和小花都在跟我们招手！");
-        };
+    private HikeScene chooseSceneForContext(Weather weather) {
+        return TravelRoutes.choose(rng,weather!=null && weather.current()
+                ? TravelRoutes.area(weather.city) : TravelRoutes.Area.UNKNOWN);
     }
 
     /** Returns where the pet should gaze when a critter is nearby during hiking. */
@@ -650,6 +615,34 @@ final class LongActivities {
 
     // ==================== Pixel-art hiking cutscene ====================
 
+    static Rectangle closeBounds(int w){
+        return new Rectangle(w-48,50,30,30);
+    }
+
+    void paintControls(Graphics2D raw,int w,int h,Point hover){
+        if(!isHiking() || exitingHike)return;
+        Graphics2D g=(Graphics2D)raw.create();
+        Rectangle close=closeBounds(w);
+        boolean hot=hover!=null && close.contains(hover);
+        Color pine=new Color(19,45,43,207);
+        g.setColor(hot?new Color(184,65,57):pine);
+        g.fillOval(close.x,close.y,30,30);
+        g.setColor(Color.WHITE);
+        g.setStroke(new BasicStroke(2.3f,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
+        g.drawLine(close.x+10,60,close.x+20,70);
+        g.drawLine(close.x+20,60,close.x+10,70);
+        if(!hot && hover!=null && hikeFrameRect(w,h).contains(hover)){
+            String hint=I18n.t("点击路人，和他们互动");
+            g.setFont(g.getFont().deriveFont(Font.BOLD,13f));
+            int width=g.getFontMetrics().stringWidth(hint)+24;
+            g.setColor(pine);
+            g.fillRoundRect(18,51,width,28,22,22);
+            g.setColor(Color.WHITE);
+            g.drawString(hint,30,70);
+        }
+        g.dispose();
+    }
+
     private RoundRectangle2D hikeFrameRect(int w, int h) {
         return new RoundRectangle2D.Double(10, 42, Math.max(120, w - 20), Math.max(120, h - 50), 24, 24);
     }
@@ -709,6 +702,7 @@ final class LongActivities {
             AlpineTrail.hiker(hg, (int) Math.round(hikerX), hy, elapsed, light, outfit, pose, shutter, traveler);
             hg.dispose();
         }
+        guests.paint(bg,fw,fh);
         if(hikeScene==HikeScene.VILLAGE)encounters.paint(bg,fw,fh,time.getHour());
         // Feather the sky and sides; keep the lower edge solid.
         bg.setComposite(AlphaComposite.DstIn);
@@ -738,7 +732,7 @@ final class LongActivities {
         grass.scale(fw/(double)AlpineTrail.W,fh/(double)AlpineTrail.H);
         grass.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         int hour=time.getHour();
-        if(hikeScene!=HikeScene.VILLAGE) AlpineTrail.grass(grass,travelDist,elapsed,hour>=19||hour<5?2:hour>=17||hour<8?1:0,true);
+        if(hikeScene.number==0 && hikeScene!=HikeScene.VILLAGE) AlpineTrail.grass(grass,travelDist,elapsed,hour>=19||hour<5?2:hour>=17||hour<8?1:0,true);
         grass.dispose();
 
         // Encountered interactive critters (butterfly / bee / cricket)
@@ -773,12 +767,11 @@ final class LongActivities {
     private void paintCritter(Graphics2D g, double elapsed) {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         double cx = critterX;
-        double cy = critterY;
+        double cy = critterScreenY();
         switch (critter) {
             case BUTTERFLY -> {
-                double wy = Math.sin(critterPhase * 1.1) * 14.0;
                 double flap = Math.abs(Math.sin(elapsed * 18.0));
-                int bx = (int) Math.round(cx), by = (int) Math.round(cy + wy);
+                int bx = (int) Math.round(cx), by = (int) Math.round(cy);
                 g.setColor(new Color(248, 168, 84));
                 g.fill(new Ellipse2D.Double(bx - 7, by - 5 * flap, 7, Math.max(2, 9 * flap)));
                 g.setColor(new Color(252, 206, 118));
@@ -787,8 +780,7 @@ final class LongActivities {
                 g.fillOval(bx - 1, by - 3, 2, 7);
             }
             case BEE -> {
-                double wy = Math.sin(critterPhase * 1.8) * 10.0;
-                int bx = (int) Math.round(cx), by = (int) Math.round(cy + wy);
+                int bx = (int) Math.round(cx), by = (int) Math.round(cy);
                 g.setColor(new Color(255, 255, 255, 190));
                 g.fillOval(bx + 1, by - 5, 5, 5);
                 g.setColor(new Color(250, 208, 62));
@@ -798,8 +790,7 @@ final class LongActivities {
                 g.drawLine(bx + 2, by - 3, bx + 2, by + 3);
             }
             case CRICKET -> {
-                double hop = Math.abs(Math.sin(critterPhase * 1.4)) * 16.0;
-                int bx = (int) Math.round(cx), by = (int) Math.round(cy - hop);
+                int bx = (int) Math.round(cx), by = (int) Math.round(cy);
                 g.setColor(new Color(98, 152, 72));
                 g.fillOval(bx - 5, by - 3, 11, 5);
                 g.setStroke(new BasicStroke(1.2f));

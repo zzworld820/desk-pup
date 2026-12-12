@@ -57,7 +57,8 @@ public class Pup {
     private Boolean windowHasSpeech;
     private DesktopEdges.Side windowBarSide;
     private int shapedWidth, shapedHeight;
-    private Rectangle hikeAnchorBounds;
+    private Rectangle hikeAnchorBounds, hikeScreen;
+    private Point hikeCorner, hikeHover;
     private boolean opaqueDesktop;
     private boolean directDesktopPaint;
     int food=75,energy=MAX_ENERGY,mood=75,affection=0,minutes=0,ticks=0,look=0;
@@ -605,6 +606,7 @@ public class Pup {
         canvas.setTransferHandler(new FileMeal(this));canvas.setBackground(background);canvas.setOpaque(opaqueDesktop);frame.setContentPane(canvas);frame.setSize(244,193);
         Rectangle screen=GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();frame.setLocation(screen.x+screen.width-270,screen.y+screen.height-215);
         MouseAdapter mouse=new MouseAdapter(){
+            boolean hikePress;
             Point press,origin;DogDrag.Grip grip;BallGame.Accessory accessory;boolean dragging;long stroked;double travel;int prevX;
             int rubStart,rubTurn,rubDirection;long rubTime;
             javax.swing.Timer pendingGesture;
@@ -619,24 +621,38 @@ public class Pup {
                     cancelGesture();
                     if(ballGame.active()||moments.active()||drag.active())act(Action.GUARD,null,5);
                     press=null;
-                    if(longActivity.isHiking()){longActivity.requestSmoothExit(Pup.this,null);return;}
+                    if(longActivity.isHiking()){longActivity.requestSmoothExit();return;}
                     menu(e);
                     return;
                 }
                 if(longActivity.mode()==LongActivities.Mode.OFFICE_WORK){longActivity.interrupt(Pup.this,true);act(Action.GUARD,null,4);}
                 if(!SwingUtilities.isLeftMouseButton(e)||upgrading)return;
-                if(longActivity.isHiking())return;
+                hikePress=longActivity.isHiking();
+                dragging=false;
                 press=e.getLocationOnScreen();
                 origin=frame.getLocation();
+                if(hikePress){
+                    longActivity.scenePressed();
+                    return;
+                }
                 int x=e.getX()-DOG_X,y=e.getY()-DOG_Y;
                 accessory=ballGame.active()||moments.active()?null:dog.accessoryAt(x,y);
                 grip=dog.gripAt(x,y);
-                dragging=false;
             }
 
             public void mouseDragged(MouseEvent e){
                 if(press==null||upgrading)return;
                 Point pointer=e.getLocationOnScreen();
+                if(hikePress){
+                    if(!longActivity.isHiking() || hikeCorner==null || (!dragging && pointer.distance(press)<=5))return;
+                    dragging=true;
+                    cancelGesture();
+                    hikeHover=null;
+                    hikeCorner.setLocation(origin.x+pointer.x-press.x+frame.getWidth(),
+                            origin.y+pointer.y-press.y+frame.getHeight());
+                    canvas.repaint();
+                    return;
+                }
                 long now=System.nanoTime();
                 if(dragging){
                     if(ballGame.holding())ballGame.moveHeld(pointer);
@@ -657,6 +673,10 @@ public class Pup {
             public void mouseReleased(MouseEvent e){
                 if(!SwingUtilities.isLeftMouseButton(e))return;
                 press=null;
+                if(hikePress){
+                    if(longActivity.isHiking())hikeHover=e.getPoint();
+                    return;
+                }
                 if(ballGame.holding()){
                     ballGame.throwHeld(e.getLocationOnScreen(),System.nanoTime());
                     return;
@@ -669,13 +689,22 @@ public class Pup {
             }
             @Override public void mouseClicked(MouseEvent e){
                 if(!SwingUtilities.isLeftMouseButton(e)||dragging||upgrading)return;
-                if(longActivity.isHiking()){
-                    if(e.getClickCount()>=2){
+                if(hikePress!=longActivity.isHiking())return;
+                if(hikePress){
+                    if(LongActivities.closeBounds(canvas.getWidth()).contains(e.getPoint())){
+                        cancelGesture();
+                        longActivity.requestSmoothExit();
+                    }else if(e.getClickCount()>=2){
                         cancelGesture();
                         longActivity.jumpAndExit(Pup.this);
                     }else if(e.getClickCount()==1){
                         cancelGesture();
                         var target=longActivity.targetAt(e.getX(),e.getY(),canvas.getWidth(),canvas.getHeight());
+                        // Moving sprites may leave the scene before the system double-click delay.
+                        if(target.target()!=LongActivities.TrailTarget.PATH){
+                            longActivity.clickTarget(Pup.this,target,e.getX(),e.getY());
+                            return;
+                        }
                         pendingGesture=new javax.swing.Timer(Toolkit.getDefaultToolkit().getDesktopProperty("awt.multiClickInterval") instanceof Integer ms ? ms+20 : 520,ev->{
                             if(longActivity.isHiking()){
                                 longActivity.clickTarget(Pup.this,target,e.getX(),e.getY());
@@ -708,8 +737,9 @@ public class Pup {
                 pendingGesture.setRepeats(false);
                 pendingGesture.start();
             }
+            @Override public void mouseExited(MouseEvent e){hikeHover=null;}
             @Override public void mouseMoved(MouseEvent e){
-                if(longActivity.isHiking())return;
+                if(longActivity.isHiking()){hikeHover=e.getPoint();return;}
                 if(ballGame.active()||moments.active()||drag.active())return;
                 int bx=e.getX()-DOG_X,by=e.getY()-DOG_Y;
                 long now=System.currentTimeMillis();
@@ -739,7 +769,7 @@ public class Pup {
                     pet();stroked=System.currentTimeMillis();travel=0;
                 }
             }
-            public void mouseEntered(MouseEvent e){long now=System.currentTimeMillis();boolean greet=now-touched>15000;touched=now;if(longActivity.mode()==LongActivities.Mode.OFFICE_WORK){longActivity.interrupt(Pup.this,true);act(Action.TILT,null,4);return;}if(longActivity.isHiking())return;if(greet&&!ballGame.active()&&!moments.active()&&!drag.active()&&!upgrading){roaming.target=null;act(Action.TILT,line(roaming.owner.busy?"greetBusy":affection>=16?"greetClose":"greet"),4);}}
+            public void mouseEntered(MouseEvent e){long now=System.currentTimeMillis();boolean greet=now-touched>15000;touched=now;if(longActivity.mode()==LongActivities.Mode.OFFICE_WORK){longActivity.interrupt(Pup.this,true);act(Action.TILT,null,4);return;}if(longActivity.isHiking()){hikeHover=e.getPoint();return;}if(greet&&!ballGame.active()&&!moments.active()&&!drag.active()&&!upgrading){roaming.target=null;act(Action.TILT,line(roaming.owner.busy?"greetBusy":affection>=16?"greetClose":"greet"),4);}}
             public void mouseWheelMoved(MouseWheelEvent e){if(longActivity.isHiking())return;cancelGesture();if(longActivity.active())longActivity.interrupt(Pup.this,false);act(Action.HOP,line("wheel"),3);}
         };
         canvas.addMouseListener(mouse);canvas.addMouseMotionListener(mouse);canvas.addMouseWheelListener(mouse);
@@ -866,27 +896,43 @@ public class Pup {
         return true;
     }
 
+    static Rectangle hikeBounds(Rectangle screen,Point corner,int width,int height){
+        width=Math.min(width,screen.width-8);
+        height=Math.min(height,screen.height-8);
+        int x=Math.max(screen.x+4,Math.min(screen.x+screen.width-4,corner.x)-width);
+        int y=Math.max(screen.y+4,Math.min(screen.y+screen.height-4,corner.y)-height);
+        return new Rectangle(x,y,width,height);
+    }
+
     private void syncHikeWindowBounds(long now){
         boolean exited=longActivity.stepFrame(now);
         if(longActivity.isHiking()){
             if(hikeAnchorBounds==null){
-                hikeAnchorBounds=new Rectangle(frame.getX(),frame.getY(),LongActivities.NORMAL_W,LongActivities.NORMAL_H);
+                hikeAnchorBounds=frame.getBounds();
+                GraphicsConfiguration config=frame.getGraphicsConfiguration();
+                hikeScreen=config.getBounds();
+                Insets insets=Toolkit.getDefaultToolkit().getScreenInsets(config);
+                hikeScreen.x+=insets.left;
+                hikeScreen.y+=insets.top;
+                hikeScreen.width-=insets.left+insets.right;
+                hikeScreen.height-=insets.top+insets.bottom;
+                hikeCorner=new Point(hikeScreen.x+hikeScreen.width-4,hikeScreen.y+hikeScreen.height-4);
             }
             double prog=longActivity.hikeTransition(now);
             int targetW=(int)Math.round(LongActivities.NORMAL_W+(LongActivities.HIKE_W-LongActivities.NORMAL_W)*prog);
             int targetH=(int)Math.round(LongActivities.NORMAL_H+(LongActivities.HIKE_H-LongActivities.NORMAL_H)*prog);
-            Rectangle screen=GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
-            int right=hikeAnchorBounds.x+hikeAnchorBounds.width;
-            int bottom=hikeAnchorBounds.y+hikeAnchorBounds.height;
-            int tx=Math.max(screen.x+4,Math.min(screen.x+screen.width-targetW-4,right-targetW));
-            int ty=Math.max(screen.y+4,Math.min(screen.y+screen.height-targetH-4,bottom-targetH));
+            Rectangle bounds=hikeBounds(hikeScreen,hikeCorner,targetW,targetH);
+            int tx=bounds.x,ty=bounds.y;
+            targetW=bounds.width;
+            targetH=bounds.height;
             if(frame.getWidth()!=targetW||frame.getHeight()!=targetH||frame.getX()!=tx||frame.getY()!=ty){
                 frame.setBounds(tx,ty,targetW,targetH);
                 shape();
             }
         }else if(hikeAnchorBounds!=null||exited){
             Rectangle restore=hikeAnchorBounds!=null?hikeAnchorBounds:new Rectangle(frame.getX(),frame.getY(),LongActivities.NORMAL_W,LongActivities.NORMAL_H);
-            hikeAnchorBounds=null;
+            hikeAnchorBounds=hikeScreen=null;
+            hikeCorner=hikeHover=null;
             frame.setBounds(restore);
             windowHasSpeech=null;
             shape();
@@ -899,7 +945,7 @@ public class Pup {
         int cw=canvas.getWidth(), ch=canvas.getHeight();
         Graphics2D g=(Graphics2D)raw.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
-        if(showSpeech()){
+        if(!longActivity.isHiking() && showSpeech()){
             boolean christmas=festival==FestivalTheme.CHRISTMAS;
             int bw=Math.max(238,cw-6);
             g.setColor(christmas?new Color(252,246,234,252):new Color(246,252,244,250));
@@ -939,7 +985,7 @@ public class Pup {
             double targetFootX=10+(cw-20)*0.33;
             double targetFootY=42+(ch-50)*longActivity.pathHeight();
             double fx=normalFootX+(targetFootX-normalFootX)*hikeProg;
-            double fy=normalFootY+(targetFootY-normalFootY)*hikeProg-longActivity.exitHop(now);
+            double fy=normalFootY+(targetFootY-normalFootY)*hikeProg-longActivity.exitHop(now)-longActivity.trailHop(now);
             body.translate(fx-Dog.DISPLAY_WIDTH*0.5*scale,fy-Dog.DISPLAY_HEIGHT*0.84*scale);
             body.scale(scale,scale);
             if(longActivity.facingHiker(now)){body.translate(Dog.DISPLAY_WIDTH,0);body.scale(-1,1);}
@@ -968,6 +1014,7 @@ public class Pup {
         WeatherProps.paintFront(g,action,elapsed);
         longActivity.paintFront(g,cw,ch,elapsed,now,LocalTime.now(),roaming==null?null:roaming.owner);
         moments.paint(g,now);
+        longActivity.paintControls(g,cw,ch,hikeHover);
         g.dispose();
     }
     boolean showSpeech(){return System.currentTimeMillis()<speechUntil;}
@@ -985,7 +1032,6 @@ public class Pup {
             region=new Area(new RoundRectangle2D.Double(0,0,fw,fh,24,24));
         }else if(hiking){
             region=new Area(new RoundRectangle2D.Double(8,40,Math.max(120,fw-16),Math.max(120,fh-46),24,24));
-            if(hasSpeech)region.add(new Area(new RoundRectangle2D.Double(3,3,Math.max(238,fw-6),35,20,20)));
         }else{
             region=new Area(new RoundRectangle2D.Double(34,38,172,149,18,18));
             if(barSide!=null){

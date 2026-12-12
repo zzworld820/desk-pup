@@ -7,6 +7,14 @@ public class DesktopScenesTest {
     public static void main(String[] args){
         var bounds=new Rectangle(0,0,1440,900);
         var work=new Rectangle(0,24,1440,799);
+        var walk=Pup.hikeBounds(work,new Point(1436,819),720,366);
+        check(walk.equals(new Rectangle(716,453,720,366)),"walk starts above the taskbar");
+        var moved=Pup.hikeBounds(work,new Point(930,580),720,366);
+        check(moved.getLocation().equals(new Point(210,214)),"drag moves the whole view");
+        var clamped=Pup.hikeBounds(work,new Point(3000,-1000),720,366);
+        var close=LongActivities.closeBounds(clamped.width);
+        close.translate(clamped.x,clamped.y);
+        check(work.contains(clamped) && work.contains(close),"drag keeps close control reachable");
         var display=new DesktopEdges.Display(bounds,work);
         var size=new Dimension(244,193);
         var edge=display.dockRail(new Rectangle(310,830,720,70),size);
