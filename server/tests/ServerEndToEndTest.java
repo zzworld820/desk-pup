@@ -133,6 +133,13 @@ public final class ServerEndToEndTest {
             check(!queueRes.body().contains(secretBody) && !queueRes.body().contains(wire),
                     "admin mail-queue must NEVER expose plaintext or ciphertext");
 
+            // Verify admin accounts endpoint exposes device OS, CPU arch, and client language telemetry
+            HttpResponse<String> adminAccountsRes = adminGet(baseUrl + "/api/admin/accounts");
+            check(adminAccountsRes.statusCode() == 200
+                    && adminAccountsRes.body().contains("\"deviceOs\":\"")
+                    && adminAccountsRes.body().contains("\"deviceArch\":\""),
+                    "admin accounts must expose deviceOs and deviceArch telemetry");
+
             // Bob syncs, decrypts, and sends encrypted ACK receipt
             CloudClient.SyncPayload bobSync2 = client.sync(bobId, 34);
             check(bobSync2.letters().size() == 1 && letterId.equals(bobSync2.letters().get(0).letterId()),

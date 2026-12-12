@@ -271,16 +271,19 @@
     <section id="tab-pets" class="card">
       <div class="space-between" style="margin-bottom:12px">
         <div>
-          <strong>注册账号与值班宠物</strong>
-          <div class="muted">仅展示公开名片、在线状态与客户端版本；公钥已通过 TOFU 首次绑定锁定。</div>
+          <strong>注册账号、值班宠物与设备环境</strong>
+          <div class="muted">展示公开名片、操作系统（Windows / macOS / Ubuntu 等）、CPU 架构、语言、版本与注册时间；公钥通过 TOFU 锁定。</div>
         </div>
-        <input id="petFilter" type="text" placeholder="按名字 / 签名 / ID 过滤…" style="max-width:260px" oninput="renderPets()">
+        <div class="row">
+          <div id="osFilterPills" class="row" style="gap:6px"></div>
+          <input id="petFilter" type="text" placeholder="按名字 / 系统 / IP / 语言 / ID 过滤…" style="max-width:260px" oninput="renderPets()">
+        </div>
       </div>
       <div class="scroll-x">
         <table>
           <thead>
             <tr>
-              <th>状态</th><th>当前值班宠物</th><th>账号 ID</th><th>活跃设备 / IP</th><th>品种与配色</th><th>签名</th><th>版本</th><th>好友 / 待收信</th><th>隐私</th><th>最近心跳</th><th>操作</th>
+              <th>状态</th><th>当前值班宠物</th><th>操作系统 / 架构 / 语言</th><th>活跃设备 / IP</th><th>账号 ID</th><th>品种与配色</th><th>签名</th><th>客户端版本</th><th>好友 / 待收信</th><th>隐私</th><th>最近心跳 / 注册时间</th><th>操作</th>
             </tr>
           </thead>
           <tbody id="petsBody"></tbody>
@@ -442,7 +445,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const state = { overview: null, accounts: [], mailBuckets: [], mailPairs: [], releases: [], downloads: [], feedbacks: [], fbFilter: 'ALL', audit: [], tab: 'pets' };
+const state = { overview: null, accounts: [], osFilter: 'ALL', mailBuckets: [], mailPairs: [], releases: [], downloads: [], feedbacks: [], fbFilter: 'ALL', audit: [], tab: 'pets' };
 let timer = null;
 
 function esc(s) {
@@ -567,8 +570,10 @@ function renderAll() {
   document.getElementById('hdrSub').textContent =
     `版本 ${o.serverVersion} · 鉴权模式 ${o.authMode.toUpperCase()} · 已持续运行 ${fmtUptime(o.uptimeSec)}`;
 
+  const osCounts = countByOs(state.accounts);
   document.getElementById('statsGrid').innerHTML = [
-    statCard('在线宠物', `${o.onlineAccounts} / ${o.totalAccounts}`, '45 秒心跳判定在线'),
+    statCard('在线宠物', `${o.onlineAccounts} / ${o.totalAccounts}`,
+      `Win ${osCounts.win} · Mac ${osCounts.mac} · Ubuntu/Linux ${osCounts.linux}`),
     statCard('待签收加密信', o.queuedLetters, `待发回执 ${o.pendingReceipts} 份`),
     statCard('待处理吐槽', o.openFeedbacks || 0, `共收到 ${state.feedbacks.length} 条用户反馈`),
     statCard('最新推送版本', o.latestAppVersion ? `APP v${o.latestAppVersion}` : '暂无', o.latestAppLabel || '尚未确认推送'),
@@ -635,31 +640,105 @@ function statCard(label, val, note) {
   return `<div class="stat"><div class="stat-label">${esc(label)}</div><div class="stat-val">${esc(val)}</div><div class="stat-note">${esc(note)}</div></div>`;
 }
 
+function classifyOs(osRaw) {
+  const s = (osRaw || '').toLowerCase();
+  if (!s) return 'unknown';
+  if (s.includes('win')) return 'win';
+  if (s.includes('mac') || s.includes('darwin')) return 'mac';
+  if (s.includes('ubuntu') || s.includes('linux') || s.includes('debian') || s.includes('arch') || s.includes('fedora')) return 'linux';
+  return 'other';
+}
+
+function countByOs(accounts) {
+  const c = { win: 0, mac: 0, linux: 0, unknown: 0 };
+  (accounts || []).forEach(a => {
+    const k = classifyOs(a.deviceOs);
+    if (k === 'win') c.win++;
+    else if (k === 'mac') c.mac++;
+    else if (k === 'linux') c.linux++;
+    else c.unknown++;
+  });
+  return c;
+}
+
+function setOsFilter(f) {
+  state.osFilter = f;
+  renderPets();
+}
+
+function renderOsBadge(a) {
+  const os = (a.deviceOs || '').trim();
+  const arch = (a.deviceArch || '').trim();
+  const lang = (a.clientLang || '').trim();
+  const reg = (a.regionCode || '').trim();
+  if (!os) {
+    return `<span class="pill off" title="旧版本客户端尚未上报系统信息，升级到 v0.1.48+ 后自动显示">待上报</span>`
+      + (reg ? `<div style="font-size:11px;margin-top:3px" class="muted">地区 ${esc(reg)}</div>` : '');
+  }
+  const kind = classifyOs(os);
+  let bg = '#eef2f6', fg = '#2b4c7e';
+  if (kind === 'mac') { bg = '#e7f0ec'; fg = '#23533d'; }
+  else if (kind === 'linux') { bg = '#f9eee4'; fg = '#9b5221'; }
+  const archSuffix = arch ? ` · ${arch}` : '';
+  const metaParts = [];
+  if (lang) metaParts.push(`语言 ${lang}`);
+  if (reg) metaParts.push(reg === 'LAN' ? '内网直连' : `地区 ${reg}`);
+  return `<span class="pill" style="background:${bg};color:${fg}">${esc(os + archSuffix)}</span>`
+    + (metaParts.length ? `<div style="font-size:11px;margin-top:3px" class="muted">${esc(metaParts.join(' · '))}</div>` : '');
+}
+
 function renderPets() {
+  const counts = countByOs(state.accounts);
+  const pillsEl = document.getElementById('osFilterPills');
+  if (pillsEl) {
+    const opts = [
+      ['ALL', `全部 (${state.accounts.length})`],
+      ['win', `Windows (${counts.win})`],
+      ['mac', `macOS (${counts.mac})`],
+      ['linux', `Ubuntu/Linux (${counts.linux})`]
+    ];
+    pillsEl.innerHTML = opts.map(([k, label]) =>
+      `<button class="sm${state.osFilter === k ? ' primary' : ''}" onclick="setOsFilter('${k}')">${esc(label)}</button>`
+    ).join('');
+  }
+
   const q = (document.getElementById('petFilter').value || '').trim().toLowerCase();
-  const rows = state.accounts.filter(a =>
-    !q || a.petName.toLowerCase().includes(q) || a.signature.toLowerCase().includes(q) || a.accountId.toLowerCase().includes(q)
-  );
+  const rows = state.accounts.filter(a => {
+    if (state.osFilter !== 'ALL' && classifyOs(a.deviceOs) !== state.osFilter) return false;
+    if (!q) return true;
+    const hay = [
+      a.petName, a.signature, a.accountId, a.activeIp,
+      a.deviceOs, a.deviceArch, a.clientLang, a.productVersion, a.regionCode
+    ].map(x => (x || '').toLowerCase()).join(' ');
+    return hay.includes(q);
+  });
   const body = document.getElementById('petsBody');
   if (!rows.length) {
-    body.innerHTML = '<tr><td colspan="11" class="muted">暂无匹配的宠物账号</td></tr>';
+    body.innerHTML = '<tr><td colspan="12" class="muted">暂无匹配的宠物账号或设备</td></tr>';
     return;
   }
   body.innerHTML = rows.map(a => `
     <tr>
       <td><span class="pill ${a.online ? 'on' : 'off'}"><span class="dot ${a.online ? 'on' : 'off'}"></span>${a.online ? '在线' : '离线'}</span></td>
       <td><strong>${esc(a.petName)}</strong>${a.multiDeviceWarning ? ' <span class="pill err" title="近期检测到异地顶号或多 IP 并发">多端冲突</span>' : ''}</td>
+      <td>${renderOsBadge(a)}</td>
+      <td class="muted"><code title="设备短指纹">${esc(a.activeDeviceShort || '-')}</code><div style="font-size:11.5px;margin-top:2px">${esc(a.activeIp || '-')}</div></td>
       <td><code title="${esc(a.accountId)}">${esc(a.shortId)}</code></td>
-      <td class="muted"><code>${esc(a.activeDeviceShort || '-')}</code><div style="font-size:11.5px">${esc(a.activeIp || '-')}</div></td>
       <td><span class="swatch" style="background:${esc(a.coat)}"></span><span class="swatch" style="background:${esc(a.cream)}"></span>${esc(a.art)}</td>
       <td class="muted">${esc(a.signature || '-')}</td>
-      <td><code>v${a.appVersion}</code></td>
+      <td>
+        ${a.productVersion ? `<div><strong>v${esc(a.productVersion)}</strong></div>` : ''}
+        <code style="font-size:11px">APP #${a.appVersion}</code>
+      </td>
       <td>${a.friendCount} 好友 / ${a.queuedMailCount} 信</td>
       <td>
         <span class="pill ${a.discoverable ? 'on' : 'off'}">${a.discoverable ? '可搜' : '隐身'}</span>
         ${a.friendsOnlyMail ? '<span class="pill warn">仅好友信</span>' : ''}
       </td>
-      <td class="muted">${fmtTime(a.lastSeen)}</td>
+      <td class="muted">
+        <div>${fmtTime(a.lastSeen)}</div>
+        <div style="font-size:11px;margin-top:2px" title="账号首次注册时间">注册：${fmtTime(a.createdAt)}</div>
+      </td>
       <td class="row">
         <button class="sm" onclick="toggleDiscoverable('${esc(a.accountId)}', ${!a.discoverable})">${a.discoverable ? '设为隐身' : '允许搜索'}</button>
         <button class="sm danger" onclick="removeAccount('${esc(a.accountId)}', '${esc(a.petName)}')">移除</button>

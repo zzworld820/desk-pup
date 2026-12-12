@@ -125,7 +125,12 @@ final class Models {
             int friendCount,
             String activeDeviceShort,
             String activeIp,
-            boolean multiDeviceWarning
+            boolean multiDeviceWarning,
+            String deviceOs,
+            String deviceArch,
+            String clientLang,
+            String productVersion,
+            String regionCode
     ) {}
 
     record MailQueueBucket(

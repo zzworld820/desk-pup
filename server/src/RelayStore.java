@@ -57,6 +57,11 @@ final class RelayStore implements AutoCloseable {
             ensureColumn(st, "accounts", "active_device_id", "TEXT NOT NULL DEFAULT ''");
             ensureColumn(st, "accounts", "active_ip", "TEXT NOT NULL DEFAULT ''");
             ensureColumn(st, "accounts", "device_updated_at", "INTEGER NOT NULL DEFAULT 0");
+            ensureColumn(st, "accounts", "device_os", "TEXT NOT NULL DEFAULT ''");
+            ensureColumn(st, "accounts", "device_arch", "TEXT NOT NULL DEFAULT ''");
+            ensureColumn(st, "accounts", "client_lang", "TEXT NOT NULL DEFAULT ''");
+            ensureColumn(st, "accounts", "product_version", "TEXT NOT NULL DEFAULT ''");
+            ensureColumn(st, "accounts", "region_code", "TEXT NOT NULL DEFAULT ''");
 
             st.execute("""
                 CREATE TABLE IF NOT EXISTS friendships (
@@ -263,6 +268,41 @@ final class RelayStore implements AutoCloseable {
             return SessionOutcome.MULTI_IP_WARN;
         }
         return SessionOutcome.OK;
+    }
+
+    synchronized void updateDeviceTelemetry(
+            String accountId, String deviceOs, String deviceArch, String clientLang, String productVersion, String regionCode)
+            throws SQLException {
+        if (accountId == null || accountId.isBlank()) return;
+        String os = trimMax(deviceOs, 48);
+        String arch = trimMax(deviceArch, 24);
+        String lang = trimMax(clientLang, 16);
+        String prodVer = trimMax(productVersion, 24);
+        String region = trimMax(regionCode, 12);
+        if (os.isEmpty() && arch.isEmpty() && lang.isEmpty() && prodVer.isEmpty() && region.isEmpty()) return;
+        try (PreparedStatement ps = conn.prepareStatement("""
+            UPDATE accounts SET
+                device_os = CASE WHEN ? <> '' THEN ? ELSE device_os END,
+                device_arch = CASE WHEN ? <> '' THEN ? ELSE device_arch END,
+                client_lang = CASE WHEN ? <> '' THEN ? ELSE client_lang END,
+                product_version = CASE WHEN ? <> '' THEN ? ELSE product_version END,
+                region_code = CASE WHEN ? <> '' THEN ? ELSE region_code END
+            WHERE account_id=?
+        """)) {
+            ps.setString(1, os); ps.setString(2, os);
+            ps.setString(3, arch); ps.setString(4, arch);
+            ps.setString(5, lang); ps.setString(6, lang);
+            ps.setString(7, prodVer); ps.setString(8, prodVer);
+            ps.setString(9, region); ps.setString(10, region);
+            ps.setString(11, accountId);
+            ps.executeUpdate();
+        }
+    }
+
+    private static String trimMax(String s, int max) {
+        if (s == null) return "";
+        String t = s.trim();
+        return t.length() <= max ? t : t.substring(0, max);
     }
 
     private void updateActiveDevice(String accountId, String deviceId, String ip, long now) throws SQLException {
@@ -1408,7 +1448,8 @@ final class RelayStore implements AutoCloseable {
                    a.app_version, a.discoverable, a.friends_only_mail, a.last_seen, a.created_at,
                    (SELECT COUNT(*) FROM mail_queue m WHERE m.recipient_id = a.account_id AND m.expires_at > ?) AS q_cnt,
                    (SELECT COUNT(*) FROM friendships f WHERE f.status='accepted' AND (f.account_a = a.account_id OR f.account_b = a.account_id)) AS f_cnt,
-                   a.active_device_id, a.active_ip
+                   a.active_device_id, a.active_ip,
+                   a.device_os, a.device_arch, a.client_lang, a.product_version, a.region_code
               FROM accounts a
              ORDER BY a.last_seen DESC
         """)) {
@@ -1419,6 +1460,11 @@ final class RelayStore implements AutoCloseable {
                     long lastSeen = rs.getLong(10);
                     String dev = rs.getString(14);
                     String ip = rs.getString(15);
+                    String devOs = rs.getString(16);
+                    String devArch = rs.getString(17);
+                    String cLang = rs.getString(18);
+                    String prodVer = rs.getString(19);
+                    String regCode = rs.getString(20);
                     boolean warn = multiDeviceFlagUntil.getOrDefault(id, 0L) > now;
                     out.add(new Models.AdminAccountRow(
                             id,
@@ -1438,7 +1484,12 @@ final class RelayStore implements AutoCloseable {
                             rs.getInt(13),
                             dev == null || dev.isBlank() ? "-" : shortId(dev),
                             ip == null || ip.isBlank() ? "-" : ip,
-                            warn
+                            warn,
+                            devOs == null ? "" : devOs,
+                            devArch == null ? "" : devArch,
+                            cLang == null ? "" : cLang,
+                            prodVer == null ? "" : prodVer,
+                            regCode == null ? "" : regCode
                     ));
                 }
             }

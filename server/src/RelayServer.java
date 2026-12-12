@@ -376,6 +376,7 @@ public final class RelayServer implements AutoCloseable {
         if (!alreadyExists) {
             store.verifyOrClaimSession(accountId, ex.getRequestHeaders().getFirst("X-Device-Id"), clientIp, true);
         }
+        recordRequestTelemetry(ex, accountId, clientIp);
         sendJson(ex, 200, Map.of(
                 "ok", true,
                 "status", outcome.name(),
@@ -1267,7 +1268,21 @@ public final class RelayServer implements AutoCloseable {
             ));
             return false;
         }
+        recordRequestTelemetry(ex, accountId, clientIp);
         return true;
+    }
+
+    private void recordRequestTelemetry(HttpExchange ex, String accountId, String clientIp) throws SQLException {
+        String os = ex.getRequestHeaders().getFirst("X-Device-OS");
+        String arch = ex.getRequestHeaders().getFirst("X-Device-Arch");
+        String lang = ex.getRequestHeaders().getFirst("X-Client-Lang");
+        String ver = ex.getRequestHeaders().getFirst("X-Client-Version");
+        String region = ex.getRequestHeaders().getFirst("CF-IPCountry");
+        if ((region == null || region.isBlank()) && clientIp != null
+                && (clientIp.startsWith("127.") || clientIp.startsWith("192.168.") || clientIp.startsWith("10."))) {
+            region = "LAN";
+        }
+        store.updateDeviceTelemetry(accountId, os, arch, lang, ver, region);
     }
 
     private boolean isAdminAuthenticated(HttpExchange ex) {
@@ -1376,6 +1391,8 @@ public final class RelayServer implements AutoCloseable {
     private static String clientIp(HttpExchange ex) {
         String remote = ex.getRemoteAddress() == null ? "unknown" : ex.getRemoteAddress().getAddress().getHostAddress();
         if ("127.0.0.1".equals(remote) || "::1".equals(remote)) {
+            String cfIp = ex.getRequestHeaders().getFirst("CF-Connecting-IP");
+            if (cfIp != null && !cfIp.isBlank()) return cfIp.trim();
             String realIp = ex.getRequestHeaders().getFirst("X-Real-IP");
             if (realIp != null && !realIp.isBlank()) return realIp.trim();
             String fwd = ex.getRequestHeaders().getFirst("X-Forwarded-For");

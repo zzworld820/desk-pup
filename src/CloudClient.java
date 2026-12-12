@@ -217,6 +217,9 @@ interface CloudClient {
 
     /** Standard HTTP/JSON implementation speaking /api/v1/* to the central relay server. */
     final class HttpCloudClient implements CloudClient {
+        private static final String DEVICE_OS = detectDeviceOs();
+        private static final String DEVICE_ARCH = detectDeviceArch();
+
         private final String baseUrl;
         private final String deviceId;
         private final HttpClient http;
@@ -228,6 +231,11 @@ interface CloudClient {
 
         HttpCloudClient(String rawBaseUrl, String deviceId) {
             String trimmed = rawBaseUrl == null ? "" : rawBaseUrl.strip();
+            if (!trimmed.isEmpty() && !trimmed.contains("://")) {
+                boolean local = trimmed.startsWith("localhost") || trimmed.startsWith("127.")
+                        || trimmed.startsWith("192.168.") || trimmed.startsWith("10.");
+                trimmed = (local ? "http://" : "https://") + trimmed;
+            }
             while (trimmed.endsWith("/")) trimmed = trimmed.substring(0, trimmed.length() - 1);
             this.baseUrl = trimmed;
             this.deviceId = (deviceId == null || deviceId.isBlank()) ? UUID.randomUUID().toString() : deviceId.strip();
@@ -235,6 +243,58 @@ interface CloudClient {
                     .connectTimeout(Duration.ofSeconds(4))
                     .followRedirects(HttpClient.Redirect.NORMAL)
                     .build();
+        }
+
+        private static String detectDeviceOs() {
+            String osName = System.getProperty("os.name", "Unknown").strip();
+            String osVer = System.getProperty("os.version", "").strip();
+            String lower = osName.toLowerCase(Locale.ROOT);
+            if (lower.contains("win")) {
+                return sanitizeAscii(osName);
+            }
+            if (lower.contains("mac") || lower.contains("darwin")) {
+                return sanitizeAscii(osVer.isEmpty() ? "macOS" : "macOS " + osVer);
+            }
+            if (lower.contains("linux")) {
+                try {
+                    java.nio.file.Path osRelease = java.nio.file.Path.of("/etc/os-release");
+                    if (java.nio.file.Files.isReadable(osRelease)) {
+                        String distroName = null;
+                        String distroVer = null;
+                        for (String line : java.nio.file.Files.readAllLines(osRelease, StandardCharsets.UTF_8)) {
+                            if (line.startsWith("NAME=")) {
+                                distroName = line.substring(5).replace("\"", "").strip();
+                            } else if (line.startsWith("VERSION_ID=")) {
+                                distroVer = line.substring(11).replace("\"", "").strip();
+                            }
+                        }
+                        if (distroName != null && !distroName.isBlank()) {
+                            String combined = (distroVer != null && !distroVer.isBlank())
+                                    ? (distroName + " " + distroVer) : distroName;
+                            return sanitizeAscii(combined);
+                        }
+                    }
+                } catch (Exception ignored) {}
+                return "Linux";
+            }
+            return sanitizeAscii(osName);
+        }
+
+        private static String detectDeviceArch() {
+            String arch = System.getProperty("os.arch", "").toLowerCase(Locale.ROOT).strip();
+            if (arch.equals("amd64") || arch.equals("x86_64")) return "x64";
+            if (arch.equals("aarch64") || arch.equals("arm64")) return "arm64";
+            return sanitizeAscii(arch.isEmpty() ? "unknown" : arch);
+        }
+
+        private static String sanitizeAscii(String s) {
+            if (s == null) return "";
+            StringBuilder sb = new StringBuilder(Math.min(48, s.length()));
+            for (int i = 0; i < s.length() && sb.length() < 48; i++) {
+                char c = s.charAt(i);
+                if (c >= 0x20 && c <= 0x7E) sb.append(c);
+            }
+            return sb.toString().strip();
         }
 
         private URI endpoint(String path) throws IOException {
@@ -255,7 +315,11 @@ interface CloudClient {
                 var builder = HttpRequest.newBuilder(endpoint(path))
                         .timeout(Duration.ofSeconds(6))
                         .header("Accept", "application/json")
-                        .header("X-Device-Id", deviceId);
+                        .header("X-Device-Id", deviceId)
+                        .header("X-Device-OS", DEVICE_OS)
+                        .header("X-Device-Arch", DEVICE_ARCH)
+                        .header("X-Client-Lang", I18n.language().code)
+                        .header("X-Client-Version", sanitizeAscii(Pup.VERSION));
                 for (var entry : extraHeaders.entrySet()) {
                     builder.header(entry.getKey(), entry.getValue());
                 }
