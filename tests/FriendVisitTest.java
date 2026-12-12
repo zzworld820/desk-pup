@@ -69,5 +69,22 @@ public class FriendVisitTest {
         check(FriendHub.ACTIONS.size() >= 2, "extensible action registry must expose knock and letter slots");
         check("knock".equals(FriendHub.ACTIONS.get(0).id()), "first slot must be knock");
         check("letter".equals(FriendHub.ACTIONS.get(1).id()), "second slot must be letter");
+
+        // 7. Verify per-friend correspondence filtering (lettersWith) isolates each friend's letters
+        UUID selfId = UUID.fromString(pet.uid);
+        PetMail.Letter toFriend1 = new PetMail.Letter(
+                UUID.randomUUID(), selfId, friendOnlineId, "馒头", "花卷伙伴", "2026-12-12", "你好呀花卷！", now - 2000);
+        PetMail.Letter fromFriend1 = new PetMail.Letter(
+                UUID.randomUUID(), friendOnlineId, selfId, "花卷伙伴", "馒头", "2026-12-12", "收到啦馒头！", now - 1000);
+        PetMail.Letter toFriend2 = new PetMail.Letter(
+                UUID.randomUUID(), selfId, friendOfflineId, "馒头", "离线芝麻", "2026-12-12", "芝麻在不在？", now - 500);
+        pet.services.mailbox.queue(toFriend1);
+        pet.services.mailbox.receive(fromFriend1);
+        pet.services.mailbox.queue(toFriend2);
+
+        List<Mailbox.Entry> f1Letters = FriendHub.lettersWith(pet, friendOnlineId);
+        List<Mailbox.Entry> f2Letters = FriendHub.lettersWith(pet, friendOfflineId);
+        check(f1Letters.size() == 2, "expected 2 letters exchanged with friend 1, got " + f1Letters.size());
+        check(f2Letters.size() == 1, "expected 1 letter exchanged with friend 2, got " + f2Letters.size());
     }
 }

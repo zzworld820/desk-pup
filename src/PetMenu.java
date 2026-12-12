@@ -92,8 +92,6 @@ final class PetMenu extends JPopupMenu {
         meters.add(meter(Metric.MOOD,pet.mood));
         status.add(meters,BorderLayout.CENTER);
         boolean hasHome=Pup.HOME_ENABLED && pet.hasHome();
-        JPanel statusBottom=new JPanel(new BorderLayout(0,6));
-        statusBottom.setOpaque(false);
         if(Pup.HOME_ENABLED){
             JButton home=styledAction(hasHome?I18n.t("打开小狗的家"):I18n.t("给小狗建个家"));
             home.addActionListener(e->{
@@ -112,10 +110,8 @@ final class PetMenu extends JPopupMenu {
                 });
                 homeActions.add(goHome);
             }
-            statusBottom.add(homeActions,BorderLayout.NORTH);
+            status.add(homeActions,BorderLayout.SOUTH);
         }
-        statusBottom.add(FriendHub.buildMenuSection(pet),BorderLayout.CENTER);
-        status.add(statusBottom,BorderLayout.SOUTH);
         add(status);
 
         add(Box.createVerticalStrut(5));
@@ -131,6 +127,8 @@ final class PetMenu extends JPopupMenu {
             var pushed=cloud.pendingUpdate();
             add(item(I18n.tf("云端推送新版本 %s · 查看…",pushed.label()),pet::openCloudSettings));
         }
+        // Cascading 3-level "我的好友 >" menu right above "娱乐 >"
+        add(FriendHub.buildCascadingMenu(pet));
         // Letters, mailbox and neighbours live together so the top level stays short.
         JMenu games=new JMenu(I18n.t("娱乐"));
         styleSubmenu(games);
@@ -141,7 +139,6 @@ final class PetMenu extends JPopupMenu {
         add(games);
         JMenu social=new JMenu(I18n.t("串门与信件"));
         styleSubmenu(social);
-        social.add(item(I18n.t("我的好友 · 串门互动…"),()->FriendHub.open(pet)));
         if(net!=null)social.add(item(I18n.t("附近的宠物"),()->NearbyPets.open(pet)));
         social.add(item(I18n.t("写信"),pet::writeLetter));
         social.add(item(I18n.t("邮件目录"),pet::openMailDirectory));
