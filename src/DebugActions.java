@@ -28,7 +28,8 @@ final class DebugActions {
 
         addPoses(pet,I18n.t("日常"),List.of(Action.GUARD,Action.WALK,Action.RUN,Action.NAP,Action.SUNBATHE,Action.STRETCH,
                 Action.TILT,Action.WATCH_AROUND,Action.PEEK,Action.HOP,Action.SWIM,Action.PUSHUP,Action.DEBUG,
-                Action.GREET,Action.NUZZLE,Action.BELLY,Action.BEG,Action.FORAGE,Action.SHIVER,Action.PANT));
+                Action.GREET,Action.NUZZLE,Action.BELLY,Action.BEG,Action.FORAGE,Action.SHIVER,Action.PANT,
+                Action.BEACH_SHADE,Action.WARM_STOVE));
         addPoses(pet,I18n.t("细分动作"),List.of(Action.WATCH_BALL,Action.CHASE_BALL,Action.PICK_BALL,Action.TRAP_BALL,
                 Action.LEAP_BALL,Action.NUDGE_BALL,Action.VICTORY_BALL,Action.RETURN_BALL,Action.DROP_BALL,
                 Action.MARK_ICON,Action.HIGH_FIVE_LEFT,Action.HIGH_FIVE_RIGHT,Action.HIGH_FIVE_BOTH,

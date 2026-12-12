@@ -110,6 +110,20 @@ public class Pup {
             PetRoster.applyToLiveProperties(data,active);
             activePetId=active.petId;
             pack=findPack(active.packId);
+            weather.setLastCity(data.getProperty("lastWeatherCity",""));
+            weather.setOnCityResolved((newCity,moved)->{
+                data.setProperty("lastWeatherCity",newCity);
+                save();
+                if(moved){
+                    String[] travelLines={
+                        I18n.t("咦？换新地方啦，出来旅游了吗？"),
+                        I18n.t("窗外风景变啦！旅游还是出差呀？"),
+                        I18n.t("换城市打卡啦！不管在哪我都陪你～"),
+                        I18n.t("空气都不一样了！带我出来玩真好～")
+                    };
+                    act(Action.GREET,travelLines[rng.nextInt(travelLines.length)],6);
+                }
+            });
             title=active.name;uid=data.getProperty("uuid",UUID.randomUUID().toString());food=active.food;energy=active.energy;mood=active.mood;affection=active.affection;minutes=active.minutes;data.putIfAbsent("lastMealMinute",""+minutes);if(Boolean.parseBoolean(data.getProperty("weatherEnabled")))weather.toggle();SoundEffects.setEnabled(Boolean.parseBoolean(data.getProperty("soundEnabled")));save();desktop();
         }else{
             I18n.init(home,data);
@@ -855,6 +869,7 @@ public class Pup {
         double elapsed=(now-started)/1e9;
         ChristmasSnow.paint(g,festival,elapsed);
         if(action==Action.SUNBATHE)Sunlight.paint(g,elapsed);
+        WeatherProps.paintBehind(g,action,elapsed);
         Graphics2D body=(Graphics2D)g.create();
         moments.positionBody(body,now);
         if(shiftChange.active(now)){
@@ -866,6 +881,7 @@ public class Pup {
             dayTransition.paint(body,now);
         }
         body.dispose();
+        WeatherProps.paintFront(g,action,elapsed);
         moments.paint(g,now);
         g.dispose();
     }
@@ -938,7 +954,12 @@ public class Pup {
             nextHomeReminder=ticks+15*60;
             ambientSpeechAfter=System.currentTimeMillis()+45_000;
         }
-        if(resting && (roaming.target!=null || System.currentTimeMillis()>=until)){roaming.target=null;int hour=java.time.LocalTime.now().getHour();boolean sun=weather.current() && weather.condition.equals(I18n.t("晴")) && hour>=7 && hour<18;act(sun?Action.SUNBATHE:Action.NAP,null,14);}
+        if(resting && (roaming.target!=null || System.currentTimeMillis()>=until)){
+            roaming.target=null;int hour=java.time.LocalTime.now().getHour();
+            boolean sun=weather.current() && weather.condition.equals(I18n.t("晴")) && hour>=7 && hour<18;
+            String sunTip=sun&&rng.nextInt(4)==0?weatherSpeech("sun"):null;
+            act(sun?Action.SUNBATHE:Action.NAP,sunTip,14);
+        }
         else if(System.currentTimeMillis()>=until){
             if(shouldForage()){
                 if(moments.beginForage(System.nanoTime(),false))return;
@@ -949,7 +970,21 @@ public class Pup {
             }
             if(food<30 && meals()==0)act(Action.BEG,ambientLine("hungry"),12);
             else if(energy<35)act(Action.NAP,ambientLine("tired"),18);
-            else if(weather.current()&&ticks%5==0&&(weather.temperature<=8||weather.temperature>=28||weather.raining())){boolean cold=weather.temperature<=8;act(cold?Action.SHIVER:weather.temperature>=28?Action.PANT:Action.TILT,ambientLine(cold?"cold":weather.temperature>=28?"hot":"rain"),8);}
+            else if(weather.current()&&ticks%5==0&&(weather.temperature<=8||weather.temperature>=28||weather.raining()||weather.snowing())){
+                boolean cold=weather.temperature<=8;
+                boolean hot=weather.temperature>=28;
+                if(hot){
+                    boolean beach=rng.nextBoolean();
+                    act(beach?Action.BEACH_SHADE:Action.PANT,weatherSpeech(beach?"beach":"hot"),beach?14:8);
+                }else if(cold){
+                    boolean stove=rng.nextBoolean();
+                    act(stove?Action.WARM_STOVE:Action.SHIVER,weatherSpeech(stove?"stove":"cold"),stove?14:8);
+                }else if(weather.snowing()){
+                    act(Action.WATCH_SNOW,weatherSpeech("snow"),8);
+                }else{
+                    act(Action.TILT,weatherSpeech("rain"),8);
+                }
+            }
             else if(!moments.maybeStart(System.nanoTime()) && !roaming.start() && ticks%3==0){
                 Action[] poses=(dog!=null && dog.isPetdex())
                         ? new Action[]{Action.GUARD,Action.NAP,Action.CHASE_BALL,Action.DEBUG,Action.GREET}
@@ -959,6 +994,47 @@ public class Pup {
         }
         if(ticks%90==0&&!resting)services.think();
     }
+    /** Dynamic temperature & weather commentary (shares temperature & weather condition, never exposes location address). */
+    private String weatherSpeech(String kind){
+        long now=System.currentTimeMillis();
+        if(now<ambientSpeechAfter)return null;
+        ambientSpeechAfter=now+45_000;
+        int temp=(int)Math.round(weather.temperature);
+        String cond=(weather.condition==null||weather.condition.isBlank())?I18n.t("多云"):weather.condition;
+        String[] pool=switch(kind){
+            case "beach" -> new String[]{
+                I18n.tf("今天 %d°C 啦，撑伞趴沙滩散热～",temp),
+                I18n.tf("%d°C 太晒了，赖在伞下凉快会！",temp),
+                I18n.tf("外面 %d°C %s天，沙滩遮阳最爽！",temp,cond)
+            };
+            case "hot" -> new String[]{
+                I18n.tf("今天都 %d°C 了，热得吐舌头啦！",temp),
+                I18n.tf("外面 %d°C %s天，记得多喝水哦～",temp,cond)
+            };
+            case "stove" -> new String[]{
+                I18n.tf("今天才 %d°C，点个火炉烤烤爪！",temp),
+                I18n.tf("%d°C 好冷呀，快来炉边暖和下～",temp),
+                I18n.tf("外面 %d°C %s天，烤着炭火真暖！",temp,cond)
+            };
+            case "cold" -> new String[]{
+                I18n.tf("降温到 %d°C 啦，记得多穿点哦！",temp),
+                I18n.tf("外面 %d°C %s天，冻得直哆嗦～",temp,cond)
+            };
+            case "snow" -> new String[]{
+                I18n.tf("下雪啦！现在 %d°C，注意保暖呀～",temp),
+                I18n.tf("%d°C 飘雪花啦，窝在屋里真暖！",temp)
+            };
+            case "rain" -> new String[]{
+                I18n.tf("外面 %d°C 下%s啦，出门带伞哦～",temp,cond),
+                I18n.tf("%d°C 的%s天，听雨声好惬意～",temp,cond)
+            };
+            default -> new String[]{
+                I18n.tf("今天 %d°C 大晴天，晒太阳真暖～",temp)
+            };
+        };
+        return pool[rng.nextInt(pool.length)];
+    }
+
     void menu(MouseEvent e){
         new PetMenu(this).show(canvas,e.getX(),e.getY());
     }

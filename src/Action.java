@@ -24,6 +24,8 @@ enum Action {
     FORAGE("翻找"),
     SHIVER("哆嗦"),
     PANT("出汗"),
+    BEACH_SHADE("沙滩乘凉"),
+    WARM_STOVE("烤火炉"),
     WATCH_BALL("盯着球"),
     CHASE_BALL("追球"),
     PICK_BALL("捡球"),

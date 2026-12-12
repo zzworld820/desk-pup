@@ -120,7 +120,7 @@ class Dog {
             case VICTORY_BALL -> Motion.VICTORY;
             case DROP_BALL,WAIT_FOOD -> Motion.RELEASE;
             case HOP,HOP_FOOD,FLIP_RAIL,DROP_RAIL -> Motion.JUMP;
-            case NAP,SUNBATHE,NAP_ICON -> Motion.SLEEP;
+            case NAP,SUNBATHE,NAP_ICON,BEACH_SHADE -> Motion.SLEEP;
             case STRETCH -> Motion.STRETCH;
             case SWIM -> Motion.SWIM;
             case PUSHUP -> Motion.PUSHUP;
@@ -140,7 +140,7 @@ class Dog {
             case REFUSE_FOOD -> Motion.REFUSE;
             case EAT_RICE,EAT_SKEWER,EAT_NOODLE,EAT_WRAP,EAT_SALAD,EAT_TREAT -> Motion.EAT;
             case BELLY -> Motion.BELLY;
-            case GUARD,STAND,HELD -> Motion.REST;
+            case GUARD,STAND,HELD,WARM_STOVE -> Motion.REST;
         };
     }
 

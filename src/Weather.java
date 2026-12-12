@@ -4,12 +4,19 @@ import java.time.Duration;
 import com.google.gson.*;
 import javax.swing.SwingUtilities;
 
+import java.util.function.BiConsumer;
+
 class Weather {
     String city="", condition="";
     double temperature, windSpeed, windGust, windDirection=Double.NaN;
     long expires;
     boolean enabled, busy;
     int generation;
+    private String lastCity="";
+    private BiConsumer<String, Boolean> onCityResolved;
+
+    void setLastCity(String savedCity){ this.lastCity = savedCity == null ? "" : savedCity.strip(); }
+    void setOnCityResolved(BiConsumer<String, Boolean> listener){ this.onCityResolved = listener; }
     void toggle(){enabled=!enabled;generation++;expires=0;if(enabled)refresh();}
     boolean current(){return enabled && System.currentTimeMillis()<expires;}
     boolean raining(){return condition.equals(I18n.t("雨"))||condition.equals(I18n.t("雷雨"));}
@@ -55,6 +62,13 @@ class Weather {
                     city=place;temperature=temp;condition=condition(code);
                     windSpeed=speed;windGust=gust;windDirection=direction;
                     expires=System.currentTimeMillis()+1800000;
+                    String cleanPlace = place == null ? "" : place.strip();
+                    if(!cleanPlace.isEmpty()){
+                        boolean moved = !lastCity.isEmpty() && !lastCity.equalsIgnoreCase(cleanPlace);
+                        boolean changed = !lastCity.equalsIgnoreCase(cleanPlace);
+                        lastCity = cleanPlace;
+                        if(changed && onCityResolved != null) onCityResolved.accept(cleanPlace, moved);
+                    }
                 }
             });
         }catch(Exception ignored){SwingUtilities.invokeLater(()->{if(version==generation)expires=0;});}finally{SwingUtilities.invokeLater(()->{busy=false;if(enabled&&version!=generation)refresh();});}});t.setDaemon(true);t.start();
