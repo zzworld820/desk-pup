@@ -491,6 +491,31 @@ final class RelayStore implements AutoCloseable {
         }
     }
 
+    synchronized boolean recordFriendKnock(UUID fromId, UUID targetId) throws SQLException {
+        String f = fromId.toString();
+        String t = targetId.toString();
+        if (!areFriends(f, t)) return false;
+        long now = System.currentTimeMillis();
+        // Deduplicate rapid knocks within 8 seconds so recipient isn't spammed
+        try (PreparedStatement check = conn.prepareStatement(
+                "SELECT 1 FROM friend_events WHERE from_id=? AND to_id=? AND action='knock' AND created_at>?")) {
+            check.setString(1, f);
+            check.setString(2, t);
+            check.setLong(3, now - 8_000L);
+            try (ResultSet rs = check.executeQuery()) {
+                if (rs.next()) return true;
+            }
+        }
+        try (PreparedStatement ps = conn.prepareStatement(
+                "INSERT INTO friend_events(from_id, to_id, action, created_at) VALUES(?, ?, 'knock', ?)")) {
+            ps.setString(1, f);
+            ps.setString(2, t);
+            ps.setLong(3, now);
+            ps.executeUpdate();
+        }
+        return true;
+    }
+
     private boolean areFriends(String id1, String id2) throws SQLException {
         String a = id1.compareTo(id2) < 0 ? id1 : id2;
         String b = a.equals(id1) ? id2 : id1;
@@ -793,7 +818,8 @@ final class RelayStore implements AutoCloseable {
         List<Long> eventIds = new ArrayList<>();
         try (PreparedStatement ps = conn.prepareStatement("""
             SELECT e.id, e.from_id, e.action,
-                   a.account_id, a.public_key, a.pet_name, a.art, a.coat, a.cream, a.signature, a.app_version, a.last_seen
+                   a.account_id, a.public_key, a.pet_name, a.art, a.coat, a.cream, a.signature, a.app_version, a.last_seen,
+                   e.created_at
               FROM friend_events e
               JOIN accounts a ON a.account_id = e.from_id
              WHERE e.to_id=?
@@ -803,6 +829,11 @@ final class RelayStore implements AutoCloseable {
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     eventIds.add(rs.getLong(1));
+                    String evAction = rs.getString(3);
+                    long evCreatedAt = rs.getLong(13);
+                    if ("knock".equals(evAction) && (now - evCreatedAt) > 180_000L) {
+                        continue; // Expire stale knocks if recipient was offline
+                    }
                     Models.AccountCard card = new Models.AccountCard(
                             UUID.fromString(rs.getString(4)),
                             rs.getString(5),
@@ -817,7 +848,7 @@ final class RelayStore implements AutoCloseable {
                     );
                     friendEvents.add(new Models.FriendEvent(
                             UUID.fromString(rs.getString(2)),
-                            rs.getString(3),
+                            evAction,
                             card
                     ));
                 }

@@ -63,6 +63,15 @@ final class LanDirectory implements SocialDirectory {
         Contact c=book.get(friend);
         if(c!=null&&friend(friend)&&!hidden())send(new Contact(c.id,c.key,address.getHostAddress(),PetNetwork.DISCOVERY_PORT,c.card,c.relation,c.open),"presence",false);
     }
+    boolean knockFriend(UUID friendId){
+        Contact c=book.get(friendId);
+        if(c==null||!friend(friendId)||blocked(friendId))return false;
+        if(c.address!=null&&!c.address.isBlank()&&!"0.0.0.0".equals(c.address)){
+            send(c,"knock",false);
+        }
+        send(c,"knock",true);
+        return true;
+    }
     public void connect(InetAddress ip){probes.put(ip,System.currentTimeMillis());net.direct("PUP3 INTRO "+cipher.publicText()+" "+PetNetwork.DISCOVERY_PORT,ip);}
     void tick(){
         if(net.privateSocket==null||net.lanClonePaused)return;
@@ -136,6 +145,13 @@ final class LanDirectory implements SocialDirectory {
             if(m.action.equals("accepted")){
                 if(!c.relation.equals("outgoing")&&invited.remove(f[2])==null)return;
                 c=change(c,"friend",c.open);
+            }
+            if(m.action.equals("knock")){
+                if(!friend(m.id)||hidden())return;
+                visitors.put(m.id,c);
+                net.signatures.put(m.id,m.signature);
+                javax.swing.SwingUtilities.invokeLater(()->FriendVisit.receiveVisit(net.pet,card));
+                return;
             }
             if(!Set.of("card","presence","accepted").contains(m.action))return;
             if(visitors.size()>=512&&!visitors.containsKey(m.id))visitors.values().removeIf(v->now-v.card.seen()>PetNetwork.EXPIRY);

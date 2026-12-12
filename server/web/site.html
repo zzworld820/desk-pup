@@ -317,6 +317,29 @@
   }
   .footer-links { display: flex; gap: 18px; flex-wrap: wrap; }
   .footer-links a:hover { color: var(--pine); text-decoration: underline; }
+  body {background:#f7f5ed;}
+  .nav {background:rgba(247,245,237,.96);}
+  .hero {padding-block:clamp(32px,6vw,84px);}
+  .hero-grid {grid-template-columns:minmax(0,.83fr) minmax(0,1.17fr);}
+  .eyebrow {padding:0;background:none;color:#566854;letter-spacing:.08em;}
+  .hero h1 {font-size:clamp(34px,4.5vw,62px);line-height:1.16;letter-spacing:-.045em;}
+  .hero-lead {max-width:34em;line-height:1.9;margin-block:20px 24px;}
+  .stage-card {padding:0;background:#213e32;color:#fff;border:0;border-radius:16px;}
+  .stage-wrap {border:0;border-radius:0;}
+  #heroStage {height:auto;aspect-ratio:52/29;}
+  .stage-tip {color:#f1efdd;padding:12px 18px;}
+  #pets {border-top:1px solid var(--line-strong);}
+  .hero-note {color:#576657;}
+  section[id] {scroll-margin-top:86px;}
+  @media(max-width:900px){.hero-grid{grid-template-columns:1fr;}}
+  @media(max-width:560px){
+    .nav-inner{padding:8px 14px;gap:6px;}
+    .brand-sub,.live-pill{display:none;}
+    .nav-right{margin-left:auto;}
+    .container{padding-inline:16px;}
+    .pets-grid{grid-template-columns:minmax(0,1fr);}
+  }
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.pulse-dot{animation:none}}
 </style>
 </head>
 <body>
@@ -355,14 +378,12 @@
     <section class="hero">
       <div class="hero-grid">
         <div>
-          <div class="eyebrow" id="verBadge" data-i18n="eyebrow">免费桌面小宠物 · 陪你开心上班</div>
-          <h1 data-i18n-html="heroTitle">在你的电脑桌角，<br>养一只<em>会撒娇的小家伙</em></h1>
-          <p class="hero-lead" data-i18n="heroLead">
-            它会歪着脑袋看你的鼠标、接住你丢掉的文件当零食吃、跟着你城市的天气一起看雪吹风，还能替你给朋友的小宠物寄一封盖着爪印的手写信。
-          </p>
+          <div class="eyebrow" id="verBadge" data-i18n="eyebrow">免费桌面宠物</div>
+          <h1 data-i18n-html="heroTitle">忙里偷闲，<br><em>去林间找馒头。</em></h1>
+          <p class="hero-lead" data-i18n="heroLead">关掉忙碌的窗口，陪小狗沿山径走一会儿。回到桌边，它还会守在你的鼠标旁，等你摸摸头。</p>
           <div class="cta-row">
             <a class="btn primary" href="#download" data-i18n="ctaDownload">立即免费下载</a>
-            <a class="btn" href="#ecosystem" data-i18n="ctaEco">逛逛 5,400+ 社区图鉴</a>
+            <a class="btn" href="#pets" data-i18n="ctaMeet">认识原创伙伴</a>
           </div>
           <p class="hero-note" id="heroNote" data-i18n="heroNote">
             不弹窗、不打扰工作、不用注册账号，装好就能领养回家。
@@ -374,8 +395,7 @@
             <canvas id="heroStage" width="520" height="290"></canvas>
           </div>
           <div class="stage-tip">
-            <span data-i18n="stageTip">🐾 点一点草地上的小家伙，它们会跳起来跟你打招呼哦！</span>
-            <span class="stage-tag" data-i18n="stageTag">实时像素动画</span>
+            <span data-i18n="stageTip">点点馒头，跟它打个招呼。</span>
           </div>
         </div>
       </div>
@@ -383,8 +403,8 @@
 
     <section id="pets">
       <div class="sec-head">
-        <h2 data-i18n="petsTitle">精雕细琢的原创主角：馒头</h2>
-        <p data-i18n="petsSub">专注打磨每一帧细腻动作与互动细节，更多原创伙伴会陆续精心推出，点卡片逗逗它吧</p>
+        <h2 data-i18n="petsTitle">认识馒头</h2>
+        <p data-i18n="petsSub">点点卡片，逗逗这只系绿领巾的小梗犬。</p>
       </div>
       <div class="pets-grid" style="max-width:460px;margin:0 auto">
         <div class="pet-card" onclick="pokeCard('terrier')">
@@ -574,15 +594,15 @@ const I18N = {
     navPets: '原创伙伴', navEco: '5,400+ 图鉴', navFeatures: '能陪你干嘛', navDownload: '免费下载', navGuide: '怎么玩',
     liveDefault: '小家伙们值班中',
     liveFmt: (on, tot) => on > 0 ? `此刻有 ${on} 只小家伙在线值班` : `已有 ${tot} 位伙伴领养了小家伙`,
-    eyebrow: '免费桌面小宠物 · 原创伙伴 + 5,400+ 社区图鉴',
-    eyebrowVer: v => `最新版 ${v} · 原创 + 5,400+ 社区宠物生态`,
-    heroTitle: '在你的电脑桌角，<br>养一只<em>会撒娇的小家伙</em>',
-    heroLead: '它会歪着脑袋看你的鼠标、接住你丢掉的文件当零食吃、跟着你城市的天气一起看雪吹风，还能替你给朋友寄爪印手写信——更已打通 5,400+ 社区萌宠图鉴，想养谁都能一键请回桌面！',
+    eyebrow: '免费桌面宠物',
+    eyebrowVer: v => `Desk Pup · ${v}`,
+    heroTitle: '忙里偷闲，<br><em>去林间找馒头。</em>',
+    heroLead: '关掉忙碌的窗口，陪小狗沿山径走一会儿。回到桌边，它还会守在你的鼠标旁，等你摸摸头。',
     ctaDownload: '立即免费下载', ctaEco: '逛逛 5,400+ 社区图鉴', ctaMeet: '认识原创伙伴',
     heroNote: '不弹窗、不打扰工作、不用注册账号，装好就能领养回家。',
-    stageTip: '🐾 点一点草地上的小家伙，它们会跳起来跟你打招呼哦！', stageTag: '可互动动画',
-    petsTitle: '精雕细琢的原创主角：馒头',
-    petsSub: '专注打磨每一帧细腻动作与互动细节，更多原创伙伴会陆续精心推出，点卡片逗逗它吧',
+    stageTip: '点点馒头，跟它打个招呼。', stageTag: '可互动动画',
+    petsTitle: '认识馒头',
+    petsSub: '点点卡片，逗逗这只系绿领巾的小梗犬。',
     pet1Name: '馒头', pet1Role: '绿领巾小梗犬',
     pet1Desc: '精力最旺的工位保安！最喜欢你双击抛球让它叼回来，准点惦记饭碗，摸摸头就会眯眼摇尾巴。',
     ecoBadge: '✨ 开放宠物新生态 · 已接通 5,400+ 社区萌宠',
@@ -639,13 +659,13 @@ const I18N = {
     navPets: '原創夥伴', navEco: '5,400+ 圖鑑', navFeatures: '能陪你做什麼', navDownload: '免費下載', navGuide: '怎麼玩',
     liveDefault: '小傢伙們值班中',
     liveFmt: (on, tot) => on > 0 ? `此刻有 ${on} 隻小傢伙在線值班` : `已有 ${tot} 位夥伴領養了小傢伙`,
-    eyebrow: '免費桌面小寵物 · 原創夥伴 + 5,400+ 社區圖鑑',
-    eyebrowVer: v => `最新版 ${v} · 原創 + 5,400+ 社區寵物生態`,
-    heroTitle: '在你的電腦桌角，<br>養一隻<em>會撒嬌的小傢伙</em>',
-    heroLead: '牠會歪著腦袋看你的滑鼠、接住你丟掉的檔案當點心吃、跟著你城市的天氣一起看雪吹風，還能寄爪印手寫信——更已打通 5,400+ 社區萌寵圖鑑，想養誰都能一鍵請回桌面！',
+    eyebrow: '免費桌面寵物',
+    eyebrowVer: v => `Desk Pup · ${v}`,
+    heroTitle: '忙裡偷閒，<br><em>去林間找饅頭。</em>',
+    heroLead: '關掉忙碌的視窗，陪小狗沿山徑走一會兒。回到桌邊，牠還會守在滑鼠旁，等你摸摸頭。',
     ctaDownload: '立即免費下載', ctaEco: '逛逛 5,400+ 社區圖鑑', ctaMeet: '認識原創夥伴',
     heroNote: '不彈窗、不打擾工作、不用註冊帳號，裝好就能領養回家。',
-    stageTip: '🐾 點一點草地上的小傢伙，牠們會跳起來跟你打招呼喔！', stageTag: '可互動動畫',
+    stageTip: '點點饅頭，跟牠打個招呼。', stageTag: '可互動動畫',
     petsTitle: '精雕細琢的原創主角：饅頭',
     petsSub: '專注打磨每一幀細膩動作與互動細節，更多原創夥伴會陸續精心推出，點卡片逗逗牠吧',
     pet1Name: '饅頭', pet1Role: '綠領巾小梗犬',
@@ -704,13 +724,13 @@ const I18N = {
     navPets: 'Originals', navEco: '5,400+ Gallery', navFeatures: 'What They Do', navDownload: 'Download', navGuide: 'Get Started',
     liveDefault: 'Pets on duty',
     liveFmt: (on, tot) => on > 0 ? `${on} little pals online right now` : `${tot} companions adopted so far`,
-    eyebrow: 'Free Desktop Pet · Originals + 5,400+ Community Pals',
-    eyebrowVer: v => `Latest ${v} · Originals + 5,400+ Community Pets`,
-    heroTitle: 'Adopt a <em>playful pixel pal</em><br>right on your desktop',
-    heroLead: 'They tilt their heads at your cursor, munch unwanted files into your trash, watch local rain and snow with you, deliver paw-stamped letters — and now unlock 5,400+ community pets in one click!',
+    eyebrow: 'Free desktop pet',
+    eyebrowVer: v => `Desk Pup · ${v}`,
+    heroTitle: 'Take a breather<br><em>with Mantou.</em>',
+    heroLead: 'Wander a woodland trail with your little terrier. Back at your desk, Mantou follows your cursor and leans into a gentle pat.',
     ctaDownload: 'Download Free', ctaEco: 'Browse 5,400+ Gallery', ctaMeet: 'Meet the Originals',
     heroNote: 'No ads, no sign-up, never gets in the way of your work.',
-    stageTip: '🐾 Click any pet on the grass to pet them and say hi!', stageTag: 'Live Interactive',
+    stageTip: 'Tap Mantou to say hello.', stageTag: 'Live Interactive',
     petsTitle: 'Our Handcrafted Original Star: Mantou',
     petsSub: 'Every animation crafted with care — more lovingly polished originals will arrive over time. Click to say hi!',
     pet1Name: 'Mantou', pet1Role: 'Green-Scarf Terrier',
@@ -769,13 +789,13 @@ const I18N = {
     navPets: 'オリジナル仲間', navEco: '5,400+ 図鑑', navFeatures: 'できること', navDownload: '無料ダウンロード', navGuide: 'はじめ方',
     liveDefault: '見守り当番中',
     liveFmt: (on, tot) => on > 0 ? `ただいま ${on} 匹がお当番中` : `${tot} 人のデスクにお迎え済み`,
-    eyebrow: '無料デスクトップペット · オリジナル + 5,400+ 図鑑',
-    eyebrowVer: v => `最新 ${v} · オリジナル + 5,400+ コミュニティ図鑑`,
-    heroTitle: 'パソコンのすみっこに、<br><em>甘えん坊の相棒</em>をお迎えしよう',
-    heroLead: 'マウスに合わせて首をかしげ、いらないファイルをおいしく食べ、街の天気やお手紙もいっしょ。さらに 5,400 匹以上のコミュニティペット図鑑とも連携し、好きな子をワンクリックでお迎えできます！',
+    eyebrow: '無料のデスクトップペット',
+    eyebrowVer: v => `Desk Pup · ${v}`,
+    heroTitle: 'ひと息ついたら、<br><em>馒頭と森へ。</em>',
+    heroLead: '小さなテリアと森の小道を散歩しよう。机に戻れば、カーソルを見つめて、なでてもらうのを待っています。',
     ctaDownload: '無料でダウンロード', ctaEco: '5,400+ 図鑑をのぞく', ctaMeet: '仲間たちを見る',
     heroNote: '広告なし・登録不要・仕事のじゃまをしない、やさしい相棒です。',
-    stageTip: '🐾 草原の子たちをクリックしてみて！喜んであいさつするよ', stageTag: 'クリックで反応',
+    stageTip: '馒頭をタップして挨拶しよう。', stageTag: 'クリックで反応',
     petsTitle: 'こだわり抜いたオリジナル相棒：マントウ',
     petsSub: 'ひとつひとつの仕草を丁寧に磨き上げています。今後の新作もお楽しみに！クリックして遊んでみてね',
     pet1Name: 'マントウ', pet1Role: '緑スカーフのテリア犬',
@@ -834,13 +854,13 @@ const I18N = {
     navPets: '오리지널 친구', navEco: '5,400+ 도감', navFeatures: '할 수 있는 일', navDownload: '무료 다운로드', navGuide: '시작하기',
     liveDefault: '당번 근무 중',
     liveFmt: (on, tot) => on > 0 ? `지금 ${on}마리가 책상을 지키는 중` : `지금까지 ${tot}명의 책상에 입양됨`,
-    eyebrow: '무료 바탕화면 펫 · 오리지널 + 5,400+ 커뮤니티 도감',
-    eyebrowVer: v => `최신 ${v} · 오리지널 + 5,400+ 커뮤니티 생태계`,
-    heroTitle: '내 컴퓨터 책상 한켠에,<br><em>귀여운 픽셀 친구</em>를 키워보세요',
-    heroLead: '마우스를 따라 고개를 갸웃거리고, 버릴 파일을 먹고, 눈과 비를 함께 구경하며 친구에게 발도장 편지도 보내요. 이제 5,400마리 이상의 커뮤니티 펫 도감까지 한 번에 입양할 수 있어요!',
+    eyebrow: '무료 데스크톱 펫',
+    eyebrowVer: v => `Desk Pup · ${v}`,
+    heroTitle: '잠시 숨을 고르고<br><em>만터우와 숲으로.</em>',
+    heroLead: '작은 테리어와 숲길을 걸어 보세요. 책상으로 돌아오면 커서를 바라보며 쓰다듬어 주기를 기다려요.',
     ctaDownload: '무료 다운로드', ctaEco: '5,400+ 도감 구경하기', ctaMeet: '친구들 만나기',
     heroNote: '광고 없음 · 회원가입 없음 · 업무를 방해하지 않는 조용한 친구입니다.',
-    stageTip: '🐾 풀밭 위의 친구들을 클릭해 보세요! 반갑게 인사해요', stageTag: '클릭해 보세요',
+    stageTip: '만터우를 눌러 인사해 보세요.', stageTag: '클릭해 보세요',
     petsTitle: '정성껏 다듬은 오리지널 주인공: 만두',
     petsSub: '하나하나의 모션을 정교하게 가꾸고 있어요. 더 많은 오리지널 친구도 천천히 완성해 선보일 예정입니다!',
     pet1Name: '만두', pet1Role: '초록 스카프 테리어',
@@ -1140,7 +1160,8 @@ const cardStates = {
   terrier:  { phase: 0.3, hopUntil: 0, lookX: 0 }
 };
 let stageSpeech = { text: '', x: 260, y: 80, until: 0 };
-const clouds = [{ x: 70, y: 42, s: 1 }, { x: 290, y: 32, s: 0.85 }, { x: 450, y: 56, s: 0.72 }];
+const trailImage = new Image();
+trailImage.src = '/assets/forest-trail.png';
 const leaves = Array.from({ length: 6 }, (_, i) => ({ x: i * 95, y: 30 + i * 28, sp: 16 + i * 3 }));
 
 const heroCanvas = document.getElementById('heroStage');
@@ -1181,39 +1202,14 @@ function pokeCard(kind) {
 }
 
 function drawHeroBackdrop(ctx, w, h, time) {
-  const sky = ctx.createLinearGradient(0, 0, 0, h * 0.72);
-  sky.addColorStop(0, '#dff0ea');
-  sky.addColorStop(1, '#faf5e6');
-  ctx.fillStyle = sky;
+  ctx.fillStyle = '#b8c9aa';
   ctx.fillRect(0, 0, w, h);
-
-  ctx.fillStyle = '#fbe19d';
-  ctx.beginPath();
-  ctx.arc(w - 76, 54, 24, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = 'rgba(255,255,255,0.75)';
-  for (const c of clouds) {
-    const cx = ((c.x + time * 8 * c.s) % (w + 100)) - 50;
-    ctx.beginPath();
-    ctx.arc(cx, c.y, 16 * c.s, 0, Math.PI * 2);
-    ctx.arc(cx + 16 * c.s, c.y - 5 * c.s, 20 * c.s, 0, Math.PI * 2);
-    ctx.arc(cx + 34 * c.s, c.y, 15 * c.s, 0, Math.PI * 2);
-    ctx.fill();
+  if (trailImage.naturalWidth) {
+    const scale = Math.max(w / trailImage.width, h / trailImage.height);
+    const width = Math.ceil(trailImage.width * scale);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(trailImage, Math.round((w-width)*.52), 0, width, Math.ceil(trailImage.height*scale));
   }
-
-  ctx.fillStyle = '#c8dece';
-  ctx.beginPath();
-  ctx.moveTo(0, h * 0.68);
-  ctx.quadraticCurveTo(w * 0.25, h * 0.44, w * 0.56, h * 0.64);
-  ctx.quadraticCurveTo(w * 0.82, h * 0.50, w, h * 0.66);
-  ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = '#cfe1c2';
-  ctx.beginPath();
-  ctx.ellipse(w * 0.5, h + 18, w * 0.72, h * 0.44, 0, 0, Math.PI * 2);
-  ctx.fill();
 
   ctx.fillStyle = 'rgba(180, 128, 72, 0.45)';
   for (const lf of leaves) {
@@ -1252,7 +1248,7 @@ function animate(ms) {
   const time = ms / 1000;
   drawHeroBackdrop(heroCtx, heroCanvas.width, heroCanvas.height, time);
   for (const p of heroPets) {
-    drawAnimatedPet(heroCtx, p.kind, p.x, p.y, 1.15, time, p);
+    drawAnimatedPet(heroCtx, p.kind, p.x, p.y, 0.87, time, p);
   }
   if (stageSpeech.until > time && stageSpeech.text) {
     drawSpeechBubble(heroCtx, stageSpeech.text, stageSpeech.x, stageSpeech.y, heroCanvas.width);
@@ -1289,7 +1285,7 @@ function platformMeta(p) {
 
 function renderDynamicSite() {
   if (!siteData) return;
-  const ver = siteData.latestLabel || 'v0.1.28';
+  const ver = siteData.latestLabel || 'v0.1.46';
   document.getElementById('verBadge').textContent = I18N[currentLang].eyebrowVer(ver);
   document.getElementById('liveStat').textContent = I18N[currentLang].liveFmt(siteData.onlinePets || 0, siteData.totalAccounts || 0);
 

@@ -127,7 +127,7 @@ final class CloudService {
                     if (enabled && client != null && !sessionReplaced) {
                         syncOnce();
                     }
-                    Thread.sleep(12_000);
+                    Thread.sleep(6_000);
                 } catch (InterruptedException done) {
                     return;
                 } catch (RuntimeException ignored) {}
@@ -315,6 +315,11 @@ final class CloudService {
                         SwingUtilities.invokeLater(() -> pet.say(I18n.t("收到云端好友申请，去附近小狗看看。")));
                     } else if ("accepted".equals(event.action())) {
                         cachePeerInDirectory(event.card(), "friend");
+                    } else if ("knock".equals(event.action())) {
+                        if (net.social.friend(event.accountId()) && !net.social.hidden()) {
+                            PetNetwork.Profile visitorCard = event.card().toProfile();
+                            SwingUtilities.invokeLater(() -> FriendVisit.receiveVisit(pet, visitorCard));
+                        }
                     }
                 }
             }

@@ -29,6 +29,7 @@ public class Pup {
     private final DogDrag drag=new DogDrag();
     private final DayTransition dayTransition=new DayTransition();
     final ShiftChange shiftChange=new ShiftChange();
+    final FriendVisit friendVisit=new FriendVisit();
     private SantaSleigh sleigh;
     private FestivalTheme festival=FestivalTheme.NONE;
     private final PetHome petHome=new PetHome(home);
@@ -674,10 +675,10 @@ public class Pup {
                         longActivity.jumpAndExit(Pup.this);
                     }else if(e.getClickCount()==1){
                         cancelGesture();
+                        var target=longActivity.targetAt(e.getX(),e.getY(),canvas.getWidth(),canvas.getHeight());
                         pendingGesture=new javax.swing.Timer(Toolkit.getDefaultToolkit().getDesktopProperty("awt.multiClickInterval") instanceof Integer ms ? ms+20 : 520,ev->{
                             if(longActivity.isHiking()){
-                                longActivity.onHikeSingleClick(Pup.this);
-                                longActivity.greetCritter(Pup.this,e.getX(),e.getY());
+                                longActivity.clickTarget(Pup.this,target,e.getX(),e.getY());
                             }
                         });
                         pendingGesture.setRepeats(false);
@@ -760,6 +761,8 @@ public class Pup {
             }
             if(shiftChange.active(now)){
                 shiftChange.step(this,now);
+            }else if(friendVisit.outboundActive(now)){
+                friendVisit.stepOutbound(this,now);
             }else if(drag.active()){
                 Point destination=roaming.clamp(drag.destination());
                 frame.setLocation(roaming.clamp(drag.step(now,destination)));
@@ -939,11 +942,14 @@ public class Pup {
             double fy=normalFootY+(targetFootY-normalFootY)*hikeProg-longActivity.exitHop(now);
             body.translate(fx-Dog.DISPLAY_WIDTH*0.5*scale,fy-Dog.DISPLAY_HEIGHT*0.84*scale);
             body.scale(scale,scale);
+            if(longActivity.facingHiker(now)){body.translate(Dog.DISPLAY_WIDTH,0);body.scale(-1,1);}
         }else{
             moments.positionBody(body,now);
         }
         if(shiftChange.active(now)){
             shiftChange.paint(body,now,elapsed,festival);
+        }else if(friendVisit.outboundActive(now)){
+            friendVisit.paintOutbound(body,dog,now,elapsed,festival);
         }else{
             dog.bellyRemaining=(until-System.currentTimeMillis())/1000.0;
             int drawLook=look;
@@ -954,7 +960,7 @@ public class Pup {
             }
             Point focus=longActivity.critterFocusPoint()!=null?longActivity.critterFocusPoint()
                     :(ballGame!=null&&ballGame.active()?ballGame.gazeTarget():moments.focus());
-            dog.draw(body,action,elapsed,drawLook,focus,
+            dog.draw(body,longActivity.enjoyingPat(now)?Action.NUZZLE:action,elapsed,drawLook,focus,
                     Ambience.forWeather(weather),festival,drag.pose(now),ballGame==null?null:ballGame.accessory());
             if(hikeProg<=0.01)dayTransition.paint(body,now);
         }
@@ -999,7 +1005,8 @@ public class Pup {
         shapedWidth=fw;
         shapedHeight=fh;
     }
-    void pet(){if(longActivity.active())longActivity.interrupt(this,false);touched=System.currentTimeMillis();affection=Math.min(100,affection+1);mood=Math.min(100,mood+2);act(Action.NUZZLE,line(affection>15?"petClose":"pet"),4);}
+    void pet(){if(longActivity.active())longActivity.interrupt(this,false);enjoyPat();}
+    void enjoyPat(){touched=System.currentTimeMillis();affection=Math.min(100,affection+1);mood=Math.min(100,mood+2);act(Action.NUZZLE,line(affection>15?"petClose":"pet"),4);}
     void play(){
         touched=System.currentTimeMillis();
         if(!startFetch()&&!ballGame.active())say(I18n.t("这儿有点挤，找块空地再扔吧。"));

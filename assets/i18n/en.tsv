@@ -1090,3 +1090,52 @@ XWayland 窗口	XWayland Window
 一粒一条记录！	One grain per record!
 字模曲奇	Glyph Cookies
 这块饼有笔画！	This cookie has crisp strokes!
+局域网 · 云端在线	LAN & Cloud Online
+局域网在线	LAN Online
+云端在线	Cloud Online
+敲门 (%ds)	Knock (%ds)
+敲门打招呼	Knock & Say Hi
+好友当前离线，上线后即可派宠物上门敲门打招呼	Friend is offline. Once online, send your pet over to knock and say hi!
+派你的宠物跑去好友桌面上敲门打招呼	Send your pet over to your friend's desktop to knock and say hi
+给这位好友写一封端到端加密信件（离线也可送达）	Write an end-to-end encrypted letter to this friend (delivers offline too)
+我的好友 · 在线 %d/%d	My Friends · %d/%d Online
++%d 申请	+%d req
+去加好友	Add Friends
+互动面板 ▸	Friends Hub ▸
+收到新的好友申请，点右侧查看并同意	New friend request received — click the button on the right to review
+加好友后即可随时看在线状态、派宠物上门敲门打招呼	Add friends to see live status and send your pet over to knock & say hi
+敲门	Knock
+好友当前离线	Friend is currently offline
+派你的宠物跑去对方桌面敲门打招呼	Send your pet over to their desktop to knock and say hi
+信	Mail
+给好友写信	Write a letter to friend
+还有 %d 位好友，点右上角「互动面板」查看全部	+%d more friends — open Friends Hub at top-right to view all
+我的好友 · 串门与互动	My Friends · Visits & Actions
+添加 / 管理好友…	Add / Manage Friends…
+开启云端跨网串门…	Enable Cloud Relay…
+共 %d 位好友 · 当前在线 %d 位	%d Friends · %d Online Now
+收到 %d 条好友申请（点击右上角处理）	%d pending friend request(s) (click top-right to review)
+还没有已确认的好友哦～	No confirmed friends yet~
+点击右上角「添加 / 管理好友…」，在局域网或云端添加好友后，就能派宠物上门敲门打招呼啦！	Click 'Add / Manage Friends…' above to connect over LAN or Cloud, then send your pet over to knock and say hi!
+我的好友 · 邻里串门	My Friends · Cabin Neighbors
+＋ 更多互动即将上线	+ More Actions Coming Soon
+预留互动槽位：后续将支持投喂零食、丢球互动、结伴徒步等更多好友玩法	Reserved slot: upcoming friend interactions like sharing treats, playing fetch, and co-op forest hikes
+只有成为好友后才能上门敲门打招呼哦。	Only confirmed friends can knock and visit each other's desktop.
+%s 当前不在工位，先写封信留给它吧～	%s is away right now — leave them a letter instead~
+刚去敲过门啦，歇 %d 秒再去串门吧～	Just knocked! Let's rest %ds before visiting again~
+正在路上呢，等我回来再去下一家！	Already on a visit — wait till I trot back!
+当前没有可用的局域网或云端通道。	No LAN or Cloud connection is currently available.
+好友	Friend
+我去敲敲 %s 的门，打个招呼就回来～	Trotting over to knock on %s's door — be right back~
+出门串门	Visiting a friend
+咚咚！跟 %s 打过招呼回来啦！	Knock-knock! Said hi to %s and trotted back!
+串门归来	Back from visit
+去 %s 家敲门中…	Visiting %s…
+好友小狗	Friend's Pup
+哇，%s 来敲门串门啦！	Yay, %s came over to knock and say hi!
+咚咚！%s 来打招呼啦～	Knock-knock! %s stopped by to say hi~
+点击回应 %s 的打招呼	Click to wave back at %s
+%s 开心摇了摇尾巴！	%s wagged their tail happily!
+下次也去 %s 家串门玩！	Let's visit %s next time too!
+森林徒步 · 宽屏漫游	Forest Hike · Widescreen Roam
+我的好友 · 串门互动…	My Friends · Knock & Visit…

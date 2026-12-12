@@ -35,6 +35,7 @@ public final class RelayServer implements AutoCloseable {
     private final RateLimiter letterDupLimiter;
     private final RateLimiter feedbackLimiter = new RateLimiter(10 * 60_000L, 10);
     private final RateLimiter adminLoginLimiter = new RateLimiter(60_000L, 15);
+    private final byte[] forestTrail;
     private final byte[] siteHtml;
     private final byte[] adminHtml;
     private final byte[] appIconPng;
@@ -57,6 +58,7 @@ public final class RelayServer implements AutoCloseable {
         this.mailLimiter = new RateLimiter(60_000L, config.maxMailPerMinute);
         this.pairMailLimiter = new RateLimiter(60_000L, config.maxPairMailPerMinute);
         this.letterDupLimiter = new RateLimiter(60_000L, config.maxSameLetterPerMinute);
+        this.forestTrail = loadResource("/forest-trail.png", List.of("web/forest-trail.png", "server/web/forest-trail.png"), new byte[0]);
         this.siteHtml = loadResource("/site.html", List.of("web/site.html", "server/web/site.html"),
                 "<h1>Desk Pup Official Site</h1>".getBytes(StandardCharsets.UTF_8));
         this.adminHtml = loadResource("/admin.html", List.of("web/admin.html", "server/web/admin.html"),
@@ -158,6 +160,11 @@ public final class RelayServer implements AutoCloseable {
             if ("GET".equals(method) && "/assets/desk-pup-icon.png".equals(path) && appIconPng.length > 0) {
                 ex.getResponseHeaders().set("Cache-Control", "public, max-age=86400");
                 sendBytes(ex, 200, "image/png", appIconPng);
+                return;
+            }
+            if ("GET".equals(method) && "/assets/forest-trail.png".equals(path) && forestTrail.length > 0) {
+                ex.getResponseHeaders().set("Cache-Control", "public, max-age=86400");
+                sendBytes(ex, 200, "image/png", forestTrail);
                 return;
             }
             if ("GET".equals(method) && "/assets/terrier-anim.png".equals(path) && terrierPng.length > 0) {
@@ -428,12 +435,20 @@ public final class RelayServer implements AutoCloseable {
         UUID targetId = parseUuid(req.targetId(), "targetId");
         if (fromId.equals(targetId)) { sendError(ex, 400, "不能向自己发送好友操作"); return; }
         String action = req.action() == null ? "" : req.action().trim();
-        if (!"request".equals(action) && !"accepted".equals(action)) {
+        if (!"request".equals(action) && !"accepted".equals(action) && !"knock".equals(action)) {
             sendError(ex, 400, "不支持的好友动作：" + action);
             return;
         }
         if (!enforceAccountAuth(ex, fromId.toString())) return;
         if (!enforceDeviceSession(ex, fromId.toString(), clientIp, false)) return;
+        if ("knock".equals(action)) {
+            if (!store.recordFriendKnock(fromId, targetId)) {
+                sendError(ex, 403, "只有互为好友后才能上门敲门打招呼");
+                return;
+            }
+            sendJson(ex, 200, Map.of("ok", true));
+            return;
+        }
         store.recordFriendAction(fromId, targetId, action);
         sendJson(ex, 200, Map.of("ok", true));
     }

@@ -90,12 +90,28 @@ public final class ServerEndToEndTest {
             check(bobSync1.friendEvents().size() == 1
                     && "request".equals(bobSync1.friendEvents().get(0).action())
                     && aliceId.equals(bobSync1.friendEvents().get(0).accountId()), "Bob should receive friend request");
+            // Non-confirmed friend must NOT be allowed to knock (HTTP 403)
+            HttpResponse<String> prematureKnock = postJson(baseUrl + "/api/v1/friends/action", Map.of(
+                    "fromId", aliceId.toString(),
+                    "targetId", bobId.toString(),
+                    "action", "knock"
+            ));
+            check(prematureKnock.statusCode() == 403, "knock before friend acceptance must return 403, got " + prematureKnock.statusCode());
+
             client.sendFriendAction(bobId, aliceId, "accepted");
             CloudClient.SyncPayload aliceSync1 = client.sync(aliceId, 34);
             check(aliceSync1.friendEvents().size() == 1
                     && "accepted".equals(aliceSync1.friendEvents().get(0).action())
                     && aliceSync1.contacts().size() == 1 && bobId.equals(aliceSync1.contacts().get(0).accountId()),
                     "Alice should receive accepted event and now see Bob in sync contacts");
+
+            // Confirmed friends CAN knock each other and pull the knock event on sync
+            client.sendFriendAction(aliceId, bobId, "knock");
+            CloudClient.SyncPayload bobKnockSync = client.sync(bobId, 34);
+            check(bobKnockSync.friendEvents().size() == 1
+                    && "knock".equals(bobKnockSync.friendEvents().get(0).action())
+                    && aliceId.equals(bobKnockSync.friendEvents().get(0).accountId()),
+                    "Bob should receive friend knock greeting event");
 
             // 6. E2E Encrypted Mail Relay -> Decrypt -> Burn-After-ACK -> Encrypted Receipt
             UUID letterId = UUID.randomUUID();

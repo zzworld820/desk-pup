@@ -7,7 +7,7 @@ import javax.sound.sampled.*;
  * Fails silently in headless or audio-less environments.
  */
 final class SoundEffects {
-    enum Clip { POP, WOOD_FISH, CLAP, BONK, STAMP, CHIME }
+    enum Clip { POP, WOOD_FISH, CLAP, BONK, STAMP, CHIME, HORN, KNOCK }
 
     private static final float SAMPLE_RATE = 16000f;
     private static final AudioFormat FORMAT = new AudioFormat(SAMPLE_RATE, 16, 1, true, false);
@@ -47,6 +47,8 @@ final class SoundEffects {
             case WOOD_FISH -> 115;
             case BONK -> 120;
             case CHIME -> 200;
+            case HORN -> 240;
+            case KNOCK -> 260;
         };
         int samples = Math.round(SAMPLE_RATE * ms / 1000f);
         byte[] buf = new byte[samples * 2];
@@ -77,6 +79,17 @@ final class SoundEffects {
                     double freq = 240 - 110 * u;
                     phase += 2 * Math.PI * freq / SAMPLE_RATE;
                     yield Math.sin(phase) * 0.36;
+                }
+                case HORN -> .28*Math.sin(2*Math.PI*392*t)+.19*Math.sin(2*Math.PI*494*t)+.08*Math.sin(2*Math.PI*784*t);
+                case KNOCK -> {
+                    // Two warm wooden cabin door knocks ("tok-tok") at 0ms and 130ms
+                    double localT = t < 0.13 ? t : (t - 0.13);
+                    if (localT > 0.095) yield 0.0;
+                    double kEnv = Math.exp(-localT * 42.0) * Math.min(1.0, localT * 320.0);
+                    double wood = Math.sin(2 * Math.PI * 175 * localT) * 0.52
+                            + Math.sin(2 * Math.PI * 330 * localT) * 0.26
+                            + (rng.nextDouble() * 2 - 1) * 0.08;
+                    yield wood * kEnv / Math.max(0.15, env);
                 }
                 case CHIME -> {
                     double f = u < 0.45 ? 659.25 : 783.99;

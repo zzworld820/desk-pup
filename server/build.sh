@@ -23,6 +23,7 @@ fetch slf4j-nop.jar   deca6c04ed35515a0a911fa44c0e836bee92c0c59d2e8fa9bab8ffbc46
 
 rm -rf build/classes/*
 javac --release 21 -encoding UTF-8 -cp "build/lib/gson.jar:build/lib/sqlite-jdbc.jar" -d build/classes src/*.java
+cp web/forest-trail.png build/classes/forest-trail.png
 cp web/site.html build/classes/site.html
 cp web/admin.html build/classes/admin.html
 cp web/pets/terrier-anim.png build/classes/terrier-anim.png

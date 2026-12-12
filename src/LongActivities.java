@@ -64,7 +64,7 @@ final class LongActivities {
         requestSmoothExit(pet, null);
     }
 
-    double pathHeight(){return (160+AlpineTrail.grade(AlpineTrail.W*.33+travelDist))/(double)AlpineTrail.H;}
+    double pathHeight(){return 160/(double)AlpineTrail.H;}
 
     double exitHop(long now) {
         if (!jumpExit || !exitingHike) return 0;
@@ -93,13 +93,61 @@ final class LongActivities {
     private long critterEndMs;
     private long nextCarNs;
     private double carX, carSpeed;
-    private int carColor;
+    private AlpineTrail.CarFinish carFinish=AlpineTrail.CarFinish.BRICK;
+    private AlpineTrail.Vehicle vehicle=AlpineTrail.Vehicle.WAGON;
+    private AlpineTrail.Traveler traveler=AlpineTrail.Traveler.HIKER;
 
     // Passing pixel backpacker / hiker along the trail
     private long nextHikerNs;
     private double hikerX, hikerSpeed;
-    private int hikerCoat;
+    private AlpineTrail.Outfit outfit=AlpineTrail.Outfit.DENIM;
     private boolean hikerGreeted;
+    private AlpineTrail.Pose scenicPose = AlpineTrail.Pose.WALK;
+    private double stopAtX;
+    private boolean stoppedOnce;
+    private long poseUntil, waveUntil, petUntil;
+    private boolean willPet;
+    boolean facingHiker(long now){return enjoyingPat(now) && poseAt(now)==AlpineTrail.Pose.PAT;}
+    boolean enjoyingPat(long now){return isHiking() && !exitingHike && now<petUntil;}
+
+    private AlpineTrail.Pose poseAt(long now){
+        if(now<waveUntil)return AlpineTrail.Pose.WAVE;
+        if(now<poseUntil)return scenicPose;
+        return AlpineTrail.Pose.WALK;
+    }
+    enum TrailTarget { PATH, DOG, HIKER, CAR }
+
+    TrailTarget targetAt(int x,int y,int w,int h){
+        var bounds=hikeFrameRect(w,h);
+        double px=(x-bounds.getX())*AlpineTrail.W/bounds.getWidth();
+        double py=(y-bounds.getY())*AlpineTrail.H/bounds.getHeight();
+        if(Math.abs(px-AlpineTrail.W*.33)<18 && py>=132 && py<=162)return TrailTarget.DOG;
+        int height=poseAt(System.nanoTime())==AlpineTrail.Pose.FLOWERS?38:47;
+        if(hikerSpeed>0 && Math.abs(px-hikerX)<=14 && py>=158-height && py<=159)return TrailTarget.HIKER;
+        if(carSpeed!=0 && px>=carX && px<carX+AlpineTrail.CAR_WIDTH && py>=(vehicle==AlpineTrail.Vehicle.WAGON?112:108) && py<=148)return TrailTarget.CAR;
+        return TrailTarget.PATH;
+    }
+
+    void clickTarget(Pup pet,TrailTarget target,int x,int y){
+        if(!isHiking()||exitingHike)return;
+        switch(target){
+            case DOG -> {
+                petUntil=System.nanoTime()+1_700_000_000L;
+                sprintUntilMs=0;
+                pet.enjoyPat();
+            }
+            case HIKER -> {
+                waveUntil=System.nanoTime()+2_200_000_000L;
+                hikerGreeted=true;
+                pet.say(I18n.t("旅人朝你挥挥手：你好呀！"));
+            }
+            case CAR -> {
+                SoundEffects.play(SoundEffects.Clip.HORN);
+                pet.say(I18n.t("嘀嘀！"));
+            }
+            case PATH -> {onHikeSingleClick(pet);greetCritter(pet,x,y);}
+        }
+    }
 
     private void scheduleHiker(long nowNs) {
         hikerSpeed = 0;
@@ -110,17 +158,32 @@ final class LongActivities {
     private void advanceHiker(long nowNs, double dt, double speedMul) {
         if (hikerSpeed == 0) {
             if (nowNs < nextHikerNs) return;
-            hikerX = AlpineTrail.W + 12;
+            hikerX = AlpineTrail.W + 15;
+            stoppedOnce=false;
+            willPet=rng.nextBoolean();
+            poseUntil=waveUntil=0;
+            stopAtX=225+rng.nextInt(105);
+            scenicPose=rng.nextBoolean()?AlpineTrail.Pose.PHOTO:AlpineTrail.Pose.FLOWERS;
             hikerSpeed = 16.0 + rng.nextDouble() * 10.0;
-            hikerCoat = switch (rng.nextInt(4)) {
-                case 0 -> 0xc9624c;
-                case 1 -> 0x4c7c9b;
-                case 2 -> 0xd9a145;
-                default -> 0x7b6399;
-            };
+            var styles=AlpineTrail.Traveler.values();
+            traveler=styles[rng.nextInt(styles.length)];
+            var outfits=AlpineTrail.Outfit.values();
+            outfit=outfits[rng.nextInt(outfits.length)];
             hikerGreeted = false;
         }
-        hikerX -= dt * (hikerSpeed + 34.0 * speedMul * 0.72);
+        if(!stoppedOnce && hikerX<=stopAtX){
+            stoppedOnce=true;
+            poseUntil=nowNs+3_000_000_000L;
+        }
+        if(willPet && hikerX<=162 && hikerX>=155 && nowNs>=waveUntil && !exitingHike){
+            willPet=false;
+            scenicPose=AlpineTrail.Pose.PAT;
+            poseUntil=petUntil=nowNs+1_700_000_000L;
+            sprintUntilMs=0;
+        }
+        if(poseAt(nowNs)==AlpineTrail.Pose.PAT)return;
+        double walking=poseAt(nowNs)==AlpineTrail.Pose.WALK?hikerSpeed:0;
+        hikerX -= dt * (walking + 34.0 * speedMul * 0.72);
         if (hikerX < -18) scheduleHiker(nowNs);
     }
 
@@ -133,16 +196,15 @@ final class LongActivities {
         if (carSpeed == 0) {
             if (nowNs < nextCarNs) return;
             boolean fromLeft = rng.nextBoolean();
-            carX = fromLeft ? -22 : AlpineTrail.W + 2;
+            carX = fromLeft ? -AlpineTrail.CAR_WIDTH : AlpineTrail.W + 2;
             carSpeed = (fromLeft ? 1 : -1) * (48 + rng.nextInt(24));
-            carColor = switch (rng.nextInt(3)) {
-                case 0 -> 0xae5145;
-                case 1 -> 0x557f95;
-                default -> 0xe2ab58;
-            };
+            var models=AlpineTrail.Vehicle.values();
+            vehicle=models[rng.nextInt(models.length)];
+            var finishes=AlpineTrail.CarFinish.values();
+            carFinish=finishes[rng.nextInt(finishes.length)];
         }
         carX += dt * (carSpeed - 34 * speedMul * .47);
-        if (carX < -24 || carX > AlpineTrail.W + 4) scheduleCar(nowNs);
+        if (carX < -AlpineTrail.CAR_WIDTH - 2 || carX > AlpineTrail.W + 4) scheduleCar(nowNs);
     }
 
     boolean active() { return mode != Mode.NONE; }
@@ -170,7 +232,7 @@ final class LongActivities {
         lastFrameNs = nowNs;
 
         if (mode == Mode.HIKING_TRIP) {
-            double speedMul = isSprinting() ? 2.35 : 1.0;
+            double speedMul = enjoyingPat(nowNs) ? 0 : isSprinting() ? 2.35 : 1.0;
             advanceCar(nowNs, dt, speedMul);
             advanceHiker(nowNs, dt, speedMul);
             travelDist += dt * 34.0 * speedMul;
@@ -272,7 +334,7 @@ final class LongActivities {
                     return true;
                 }
                 // Keep walking or sprinting action alive
-                pet.action = isSprinting() ? Action.RUN : Action.HIKING_TRIP;
+                pet.action = enjoyingPat(nowNs) ? Action.NUZZLE : isSprinting() ? Action.RUN : Action.HIKING_TRIP;
                 pet.until = nowMs + 5_000;
 
                 // Greet passing backpacker when they walk near the pet!
@@ -362,6 +424,7 @@ final class LongActivities {
         hikeSky = chooseSkyMood(weather);
         critter = CritterKind.NONE;
         jumpExit = false;
+        petUntil=0;
         travelDist = rng.nextInt(8000);
         scheduleCar(nowNs);
         scheduleHiker(nowNs);
@@ -584,7 +647,7 @@ final class LongActivities {
         double fadeX = Math.min(26.0, w * 0.12);
         double fadeY = Math.min(22.0, h * 0.14);
         for (int y = 0; y < h; y++) {
-            double ty = Math.min(1.0, Math.min(y / fadeY, (h - 1 - y) / fadeY));
+            double ty = Math.min(1.0, y / fadeY);
             double sy = ty * ty * (3.0 - 2.0 * ty);
             for (int x = 0; x < w; x++) {
                 double tx = Math.min(1.0, Math.min(x / fadeX, (w - 1 - x) / fadeX));
@@ -613,7 +676,7 @@ final class LongActivities {
         Graphics2D bg = hikeBuf.createGraphics();
         bg.setComposite(AlphaComposite.Src);
         bg.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        bg.drawImage(trail.render(travelDist, elapsed, time.getHour(), hikeSky != SkyMood.CLEAR, hikeScene, carSpeed == 0 ? -32 : (int)carX, carColor),
+        bg.drawImage(trail.render(travelDist, elapsed, time.getHour(), hikeSky != SkyMood.CLEAR, hikeScene, carSpeed == 0 ? -AlpineTrail.CAR_WIDTH : (int)carX, carFinish, carSpeed >= 0, vehicle),
                 0, 0, fw, fh, null);
         bg.setComposite(AlphaComposite.SrcOver);
         if (hikerSpeed > 0 && hikerX > -16 && hikerX < AlpineTrail.W + 16) {
@@ -622,12 +685,16 @@ final class LongActivities {
             hg.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
             int hour = time.getHour();
             int light = hour >= 19 || hour < 5 ? 2 : hour >= 17 || hour < 8 ? 1 : 0;
-            int hy = 158 + AlpineTrail.grade(hikerX + travelDist);
-            boolean waving = Math.abs(hikerX - AlpineTrail.W * 0.33) < 62;
-            AlpineTrail.hiker(hg, (int) Math.round(hikerX), hy, elapsed, light, hikerCoat, waving);
+            int hy = 158;
+            long now=System.nanoTime();
+            AlpineTrail.Pose pose=poseAt(now);
+            if(pose==AlpineTrail.Pose.WALK && Math.abs(hikerX-AlpineTrail.W*.33)<32)pose=AlpineTrail.Pose.WAVE;
+            long remaining=poseUntil-now;
+            boolean shutter=remaining>1_400_000_000L && remaining<1_580_000_000L;
+            AlpineTrail.hiker(hg, (int) Math.round(hikerX), hy, elapsed, light, outfit, pose, shutter, traveler);
             hg.dispose();
         }
-        // Soft feathered gradient edge instead of a hard rectangular border
+        // Feather the sky and sides; keep the lower edge solid.
         bg.setComposite(AlphaComposite.DstIn);
         bg.drawImage(ensureFeatherMask(fw, fh), 0, 0, null);
         bg.dispose();
@@ -682,6 +749,8 @@ final class LongActivities {
         }
 
         g.setClip(oldClip);
+        g.setColor(new Color(61, 78, 55));
+        g.fillRect(fx, fy+fh-1, fw, 1);
         g.dispose();
     }
 

@@ -92,6 +92,8 @@ final class PetMenu extends JPopupMenu {
         meters.add(meter(Metric.MOOD,pet.mood));
         status.add(meters,BorderLayout.CENTER);
         boolean hasHome=Pup.HOME_ENABLED && pet.hasHome();
+        JPanel statusBottom=new JPanel(new BorderLayout(0,6));
+        statusBottom.setOpaque(false);
         if(Pup.HOME_ENABLED){
             JButton home=styledAction(hasHome?I18n.t("打开小狗的家"):I18n.t("给小狗建个家"));
             home.addActionListener(e->{
@@ -110,8 +112,10 @@ final class PetMenu extends JPopupMenu {
                 });
                 homeActions.add(goHome);
             }
-            status.add(homeActions,BorderLayout.SOUTH);
+            statusBottom.add(homeActions,BorderLayout.NORTH);
         }
+        statusBottom.add(FriendHub.buildMenuSection(pet),BorderLayout.CENTER);
+        status.add(statusBottom,BorderLayout.SOUTH);
         add(status);
 
         add(Box.createVerticalStrut(5));
@@ -137,6 +141,7 @@ final class PetMenu extends JPopupMenu {
         add(games);
         JMenu social=new JMenu(I18n.t("串门与信件"));
         styleSubmenu(social);
+        social.add(item(I18n.t("我的好友 · 串门互动…"),()->FriendHub.open(pet)));
         if(net!=null)social.add(item(I18n.t("附近的宠物"),()->NearbyPets.open(pet)));
         social.add(item(I18n.t("写信"),pet::writeLetter));
         social.add(item(I18n.t("邮件目录"),pet::openMailDirectory));
