@@ -1285,12 +1285,16 @@ function platformMeta(p) {
 
 function renderDynamicSite() {
   if (!siteData) return;
-  const ver = siteData.latestLabel || 'v0.1.46';
-  document.getElementById('verBadge').textContent = I18N[currentLang].eyebrowVer(ver);
+  const items = (siteData.downloads || []).filter(d => d.platform !== 'jar');
+  const signedVersion = siteData.latestLabel;
+  const installerVersion = items.map(d => d.version)
+    .filter(version => /^v?\d+\.\d+\.\d+$/i.test(version))
+    .sort((a, b) => b.replace(/^v/i, '').localeCompare(a.replace(/^v/i, ''), 'en', { numeric: true }))[0];
+  const ver = installerVersion || signedVersion;
+  document.getElementById('verBadge').textContent = ver ? I18N[currentLang].eyebrowVer(ver) : t('eyebrow');
   document.getElementById('liveStat').textContent = I18N[currentLang].liveFmt(siteData.onlinePets || 0, siteData.totalAccounts || 0);
 
   const grid = document.getElementById('downloadGrid');
-  const items = (siteData.downloads || []).filter(d => d.platform !== 'jar');
   const cards = [];
   if (!items.length) {
     ['windows', 'macos', 'linux'].forEach(p => {
@@ -1328,13 +1332,13 @@ function renderDynamicSite() {
 
   if (siteData.latestAppVersion > 0) {
     const pupUrl = `/api/v1/updates/${encodeURIComponent(siteData.latestAppVersion)}.pup`;
-    const pupFile = `DeskPup-${ver}.pup`;
+    const pupFile = `DeskPup-${signedVersion}.pup`;
     cards.push(`
       <div class="dl-card" style="background:var(--bg-warm);border-color:rgba(178,125,78,0.28)">
         <div>
           <div class="dl-icon">⚡</div>
           <h3>${esc(t('pupTitle'))}</h3>
-          <div class="dl-meta"><strong>${esc(ver)}</strong> · #${esc(siteData.latestAppVersion)}</div>
+          <div class="dl-meta"><strong>${esc(signedVersion)}</strong> · #${esc(siteData.latestAppVersion)}</div>
           <p class="dl-meta" style="margin:8px 0 0;color:var(--ink-soft)">${esc(t('pupDesc'))}</p>
         </div>
         <a class="btn" style="border-color:var(--cedar);color:var(--cedar)" href="${pupUrl}" download="${esc(pupFile)}">${esc(t('pupBtn'))}</a>
