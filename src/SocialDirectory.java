@@ -63,7 +63,7 @@ final class LanDirectory implements SocialDirectory {
         Contact c=book.get(friend);
         if(c!=null&&friend(friend)&&!hidden())send(new Contact(c.id,c.key,address.getHostAddress(),PetNetwork.DISCOVERY_PORT,c.card,c.relation,c.open),"presence",false);
     }
-    public void connect(InetAddress ip){probes.put(ip,System.currentTimeMillis());net.direct("PUP3 INTRO "+cipher.publicText()+" "+net.privateSocket.getLocalPort(),ip);}
+    public void connect(InetAddress ip){probes.put(ip,System.currentTimeMillis());net.direct("PUP3 INTRO "+cipher.publicText()+" "+PetNetwork.DISCOVERY_PORT,ip);}
     void tick(){
         if(net.privateSocket==null||net.lanClonePaused)return;
         if(net.visible)net.send("PUP3 HELLO "+net.privateSocket.getLocalPort());
@@ -80,10 +80,18 @@ final class LanDirectory implements SocialDirectory {
     void send(Contact c,String action,boolean broadcast){
         try{
             Pup p=net.pet;
-            Message m=new Message(action,UUID.fromString(p.uid),p.networkDisplayName(),p.data.getProperty("signature",""),p.networkArt(),p.pack.getProperty("coat"),p.pack.getProperty("cream"),net.port,System.currentTimeMillis(),UUID.randomUUID(),net.privateSocket.getLocalPort());
+            String coat=p.pack==null?"#E6A154":p.pack.getProperty("coat","#E6A154");
+            String cream=p.pack==null?"#FFF1D5":p.pack.getProperty("cream","#FFF1D5");
+            Message m=new Message(action,UUID.fromString(p.uid),p.networkDisplayName(),p.data.getProperty("signature",""),p.networkArt(),coat,cream,net.port,System.currentTimeMillis(),UUID.randomUUID(),PetNetwork.DISCOVERY_PORT);
             String encrypted=Base64.getUrlEncoder().encodeToString(cipher.seal(MailCipher.publicKey(c.key),"social",json.toJson(m).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
             String packet="PUP3 MSG "+cipher.publicText()+" "+encrypted;
-            if(broadcast)net.send("PUP3 KNOCK "+cipher.discoveryTag(c.key,System.currentTimeMillis()/60000)+" "+encrypted);else net.direct(packet,InetAddress.getByName(c.address),c.udp);
+            if(broadcast){
+                net.send("PUP3 KNOCK "+cipher.discoveryTag(c.key,System.currentTimeMillis()/60000)+" "+encrypted);
+            }else{
+                InetAddress addr=InetAddress.getByName(c.address);
+                net.direct(packet,addr,c.udp);
+                if(c.udp!=PetNetwork.DISCOVERY_PORT)net.direct(packet,addr,PetNetwork.DISCOVERY_PORT);
+            }
         }catch(Exception ignored){}
     }
     synchronized void receive(String wire,InetAddress ip,long now){
@@ -106,8 +114,8 @@ final class LanDirectory implements SocialDirectory {
             if(book.values().stream().anyMatch(c->c.key.equals(f[2])&&blocked(c.id)))return;
             Contact endpoint=new Contact(null,f[2],ip.getHostAddress(),(f[1].equals("QUERY")||f[1].equals("READY"))?Integer.parseInt(f[3]):PetNetwork.DISCOVERY_PORT,null,"known",false);
             if(f[1].equals("QUERY")){if(net.visible&&book.values().stream().noneMatch(c->friend(c.id)&&hidden()&&c.key.equals(f[2])))send(endpoint,"card",false);return;}
-            if(f[1].equals("INTRO")){net.direct("PUP3 READY "+cipher.publicText()+" "+net.privateSocket.getLocalPort(),ip,Integer.parseInt(f[3]));return;}
-            if(f[1].equals("READY")){Long at=probes.remove(ip);if(at!=null&&now-at<15000){invited.put(f[2],now);send(endpoint,"request",false);}return;}
+            if(f[1].equals("INTRO")){net.direct("PUP3 READY "+cipher.publicText()+" "+PetNetwork.DISCOVERY_PORT,ip,Integer.parseInt(f[3]));return;}
+            if(f[1].equals("READY")){Long at=probes.remove(ip);if(at!=null&&now-at<15000){invited.put(f[2],now);send(endpoint,"request",false);javax.swing.SwingUtilities.invokeLater(()->net.pet.say(I18n.t("已敲开对方大门，好友申请已送达！")));}return;}
             if(!f[1].equals("MSG")||f.length!=4)return;
             Message m=json.fromJson(new String(cipher.open(MailCipher.publicKey(f[2]),"social",Base64.getUrlDecoder().decode(f[3])),java.nio.charset.StandardCharsets.UTF_8),Message.class);
             if(m.udp<1||m.udp>65535||m.coat==null||!m.coat.matches("#[a-fA-F0-9]{6}")||m.cream==null||!m.cream.matches("#[a-fA-F0-9]{6}")||m.id==null||m.nonce==null||m.time<now-90000||m.time>now+90000||m.name==null||m.name.length()>32||m.signature==null||m.signature.length()>100||m.port<1||m.port>65535)return;
