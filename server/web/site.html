@@ -340,6 +340,19 @@
     .pets-grid{grid-template-columns:minmax(0,1fr);}
   }
   @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.pulse-dot{animation:none}}
+  #walks {border-top:1px solid var(--line-strong);padding-block:clamp(32px,5vw,64px)}
+  .walk-grid {display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+  .walk-grid figure {margin:0}
+  .walk-grid img {display:block;width:100%;height:auto;border-radius:16px;box-shadow:var(--shadow-sm)}
+  .walk-grid figcaption {display:flex;align-items:center;justify-content:space-between;margin-top:12px;color:var(--pine);font-variant-numeric:tabular-nums}
+  .walk-grid button {background:none;border:0;padding:9px 0;color:inherit;cursor:pointer;font:inherit;font-weight:600}
+  .walk-grid button:hover {text-decoration:underline}
+  #walks h2,#walks h3 {font:700 clamp(24px,2.4vw,32px)/1.4 var(--serif);margin:0;text-wrap:balance}
+  #walks p {color:var(--ink-soft);margin:12px 0 0}
+  .creator-note {margin-top:32px;background:#e6ede1;border-left:4px solid var(--pine);padding:clamp(20px,3vw,36px);border-radius:0 14px 14px 0}
+  #walks h3 {font-size:clamp(20px,2vw,26px);color:var(--pine-deep)}
+  #walks .feedback-path {font-size:14px;font-weight:600;color:var(--pine)}
+  @media(max-width:900px){.walk-grid{grid-template-columns:1fr}.walk-grid figure{order:2}}
 </style>
 </head>
 <body>
@@ -399,6 +412,28 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <section id="walks" aria-labelledby="walkTitle">
+      <div class="walk-grid">
+        <figure>
+          <img id="walkPreview" src="/assets/travel/1.jpg" width="700" height="316" alt="" loading="lazy">
+          <figcaption>
+            <span aria-live="polite"><span id="walkNumber">01</span> / 12</span>
+            <button type="button" id="walkNext" aria-controls="walkPreview"><span data-i18n="walkNext">换一处风景</span> →</button>
+          </figcaption>
+        </figure>
+        <div>
+          <h2 id="walkTitle" data-i18n="walkTitle">陪馒头出门走两分钟</h2>
+          <p data-i18n="walkIntro">桌面闲下来时，馒头偶尔会带你去散步。森林和乡村之外，又多了 12 处风景。画面里没有地名，你能认出几处？</p>
+          <p data-i18n="walkHelp">在桌面上，把鼠标移进画面，点点路人打个招呼。想换个位置，按住画面拖动就好。</p>
+        </div>
+      </div>
+      <aside class="creator-note">
+        <h3 data-i18n="createTitle">你不仅是使用者，也是创造者。</h3>
+        <p data-i18n="createNote">下一站，你想带馒头去哪儿？哪怕只是想让它停下来闻闻花，也欢迎告诉我。你提的每一条意见，我都会认真听。</p>
+        <p class="feedback-path" data-i18n="createPath">右键点击小狗 → 设置 → 吐槽与问题反馈</p>
+      </aside>
     </section>
 
     <section id="pets">
@@ -589,6 +624,13 @@
 // ==================== Multi-Language Dictionary ====================
 const I18N = {
   'zh-CN': {
+    walkTitle: "陪馒头出门走两分钟",
+    walkIntro: "桌面闲下来时，馒头偶尔会带你去散步。森林和乡村之外，又多了 12 处风景。画面里没有地名，你能认出几处？",
+    walkHelp: "在桌面上，把鼠标移进画面，点点路人打个招呼。想换个位置，按住画面拖动就好。",
+    walkNext: "换一处风景",
+    createTitle: "你不仅是使用者，也是创造者。",
+    createNote: "下一站，你想带馒头去哪儿？哪怕只是想让它停下来闻闻花，也欢迎告诉我。你提的每一条意见，我都会认真听。",
+    createPath: "右键点击小狗 → 设置 → 吐槽与问题反馈",
     pageTitle: '工位小狗 Desk Pup · 守在电脑桌角的像素小伙伴',
     brandTitle: '工位小狗', brandSub: 'Desk Pup',
     navPets: '原创伙伴', navEco: '5,400+ 图鉴', navFeatures: '能陪你干嘛', navDownload: '免费下载', navGuide: '怎么玩',
@@ -654,6 +696,13 @@ const I18N = {
     }
   },
   'zh-TW': {
+    walkTitle: "陪饅頭出門走兩分鐘",
+    walkIntro: "桌面閒下來時，饅頭偶爾會帶你去散步。森林和鄉村之外，又多了 12 處風景。畫面裡沒有地名，你能認出幾處？",
+    walkHelp: "在桌面上，把滑鼠移進畫面，點點路人打個招呼。按住畫面就能拖曳。",
+    walkNext: "換一處風景",
+    createTitle: "你不只是使用者，也是創造者。",
+    createNote: "下一站，你想帶饅頭去哪裡？哪怕只是想讓牠停下來聞聞花，也歡迎告訴我。你的每一條意見，我都會認真聽。",
+    createPath: "右鍵點擊小狗 → 設定 → 吐槽與問題回饋",
     pageTitle: '工位小狗 Desk Pup · 守在電腦桌角的像素小夥伴',
     brandTitle: '工位小狗', brandSub: 'Desk Pup',
     navPets: '原創夥伴', navEco: '5,400+ 圖鑑', navFeatures: '能陪你做什麼', navDownload: '免費下載', navGuide: '怎麼玩',
@@ -719,6 +768,13 @@ const I18N = {
     }
   },
   'en': {
+    walkTitle: "Take a two-minute walk with Mantou",
+    walkIntro: "When your desktop is idle, Mantou may take you for a walk. Beyond the forest and village, there are 12 new places to explore. How many can you recognize without labels?",
+    walkHelp: "In the desktop app, move your pointer into the scene and click a passerby to say hello. Drag the scene to move it.",
+    walkNext: "See another view",
+    createTitle: "You use Desk Pup. You help create it, too.",
+    createNote: "Where should Mantou go next? Even a little idea, like stopping to sniff the flowers, is worth sharing. I’ll listen to every suggestion.",
+    createPath: "Right-click your pet → Settings → Feedback",
     pageTitle: 'Desk Pup · Cozy Pixel Companions for Your Desktop',
     brandTitle: 'Desk Pup', brandSub: 'Desktop Companion',
     navPets: 'Originals', navEco: '5,400+ Gallery', navFeatures: 'What They Do', navDownload: 'Download', navGuide: 'Get Started',
@@ -784,6 +840,13 @@ const I18N = {
     }
   },
   'ja': {
+    walkTitle: "饅頭と2分間のお散歩",
+    walkIntro: "パソコンをひと休みすると、饅頭がときどきお散歩に誘ってくれます。森と村に加えて、新しい風景が12か所。地名なしでいくつわかりますか？",
+    walkHelp: "デスクトップの風景にマウスを合わせ、通行人をクリックしてごあいさつ。ドラッグで移動できます。",
+    walkNext: "次の風景を見る",
+    createTitle: "あなたも Desk Pup の作り手です。",
+    createNote: "次はどこへ行きたいですか？「花の香りをかいでほしい」など、小さなアイデアもぜひ教えてください。一つひとつの声に耳を傾けます。",
+    createPath: "ペットを右クリック → 設定 → フィードバック",
     pageTitle: 'Desk Pup · デスクのすみっこで見守るドット絵ペット',
     brandTitle: 'Desk Pup', brandSub: 'デスクの相棒',
     navPets: 'オリジナル仲間', navEco: '5,400+ 図鑑', navFeatures: 'できること', navDownload: '無料ダウンロード', navGuide: 'はじめ方',
@@ -849,6 +912,13 @@ const I18N = {
     }
   },
   'ko': {
+    walkTitle: "만터우와 함께하는 2분 산책",
+    walkIntro: "컴퓨터를 잠시 쉬면 만터우가 가끔 산책을 나서요. 숲과 시골길에 이어 새로운 풍경 12곳이 찾아왔어요. 지명 없이도 몇 곳이나 알아볼 수 있나요?",
+    walkHelp: "바탕 화면 속 풍경에 마우스를 올리고 지나가는 사람을 클릭해 인사해 보세요. 드래그하면 위치를 옮길 수 있어요.",
+    walkNext: "다른 풍경 보기",
+    createTitle: "여러분도 Desk Pup을 함께 만드는 창작자예요.",
+    createNote: "다음엔 어디로 떠나 볼까요? 꽃향기를 맡아 보면 좋겠다는 작은 생각도 들려주세요. 한 분 한 분의 의견에 귀 기울일게요.",
+    createPath: "반려동물 우클릭 → 설정 → 피드백",
     pageTitle: 'Desk Pup · 내 책상 위 작은 픽셀 친구들',
     brandTitle: 'Desk Pup', brandSub: '책상 위 작은 친구',
     navPets: '오리지널 친구', navEco: '5,400+ 도감', navFeatures: '할 수 있는 일', navDownload: '무료 다운로드', navGuide: '시작하기',
@@ -917,6 +987,12 @@ const I18N = {
 
 let currentLang = detectLang();
 let siteData = null;
+let walkNumber = 1;
+document.getElementById('walkNext').addEventListener('click', () => {
+  walkNumber = walkNumber % 12 + 1;
+  document.getElementById('walkPreview').src = '/assets/travel/' + walkNumber + '.jpg';
+  document.getElementById('walkNumber').textContent = String(walkNumber).padStart(2, '0');
+});
 
 function detectLang() {
   const saved = localStorage.getItem('desk_pup_site_lang');

@@ -35,6 +35,7 @@ public final class RelayServer implements AutoCloseable {
     private final RateLimiter letterDupLimiter;
     private final RateLimiter feedbackLimiter = new RateLimiter(10 * 60_000L, 10);
     private final RateLimiter adminLoginLimiter = new RateLimiter(60_000L, 15);
+    private final Map<String,byte[]> travelPreviews = new HashMap<>();
     private final byte[] forestTrail;
     private final byte[] siteHtml;
     private final byte[] adminHtml;
@@ -58,6 +59,11 @@ public final class RelayServer implements AutoCloseable {
         this.mailLimiter = new RateLimiter(60_000L, config.maxMailPerMinute);
         this.pairMailLimiter = new RateLimiter(60_000L, config.maxPairMailPerMinute);
         this.letterDupLimiter = new RateLimiter(60_000L, config.maxSameLetterPerMinute);
+        for (int i=1;i<=12;i++) {
+            String name = "/travel/" + i + ".jpg";
+            byte[] preview = loadResource(name, List.of("web"+name, "server/web"+name), new byte[0]);
+            if (preview.length>0) travelPreviews.put("/assets"+name, preview);
+        }
         this.forestTrail = loadResource("/forest-trail.png", List.of("web/forest-trail.png", "server/web/forest-trail.png"), new byte[0]);
         this.siteHtml = loadResource("/site.html", List.of("web/site.html", "server/web/site.html"),
                 "<h1>Desk Pup Official Site</h1>".getBytes(StandardCharsets.UTF_8));
@@ -160,6 +166,11 @@ public final class RelayServer implements AutoCloseable {
             if ("GET".equals(method) && "/assets/desk-pup-icon.png".equals(path) && appIconPng.length > 0) {
                 ex.getResponseHeaders().set("Cache-Control", "public, max-age=86400");
                 sendBytes(ex, 200, "image/png", appIconPng);
+                return;
+            }
+            if ("GET".equals(method) && travelPreviews.containsKey(path)) {
+                ex.getResponseHeaders().set("Cache-Control", "public, max-age=86400");
+                sendBytes(ex, 200, "image/jpeg", travelPreviews.get(path));
                 return;
             }
             if ("GET".equals(method) && "/assets/forest-trail.png".equals(path) && forestTrail.length > 0) {

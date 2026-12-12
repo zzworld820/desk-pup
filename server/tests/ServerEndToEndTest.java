@@ -299,6 +299,14 @@ public final class ServerEndToEndTest {
                     .GET().build(), HttpResponse.BodyHandlers.ofString());
             check(siteRes.statusCode() == 200 && siteRes.body().contains("工位小狗"), "official site / must serve HTML");
 
+            check(siteRes.body().contains("你不仅是使用者，也是创造者") && siteRes.body().contains("walkPreview"), "travel and feedback section");
+            for (int i=1;i<=12;i++) {
+                var shot = HTTP.send(HttpRequest.newBuilder(URI.create(baseUrl+"/assets/travel/"+i+".jpg"))
+                        .GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+                check(shot.statusCode()==200 && shot.body().length>1000 && shot.body()[0]==(byte)0xff && shot.body()[1]==(byte)0xd8,
+                        "missing journey preview "+i);
+            }
+
             byte[] fakeInstaller = "DESK-PUP-INSTALLER-PAYLOAD-V0128".getBytes(StandardCharsets.UTF_8);
             HttpResponse<String> dlUpload = HTTP.send(HttpRequest.newBuilder(URI.create(baseUrl + "/api/admin/downloads/upload"))
                     .header("X-Admin-Token", "test-admin-secret-token")
