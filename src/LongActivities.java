@@ -7,15 +7,8 @@ import java.util.Random;
  * Long-running immersive desktop scenes for Desk Pup:
  * 1. OFFICE_WORK ("陪你搬砖"): Mirrors the user's real-time keyboard rhythm & mouse movement with a mini desk,
  *    glowing monitor, keyboard, and mouse while muttering relatable office buzzwords.
- * 2. HIKING_TRIP ("森林徒步"): Widescreen cinematic hiking theater (480x268) with smooth zoom-out/in transition,
- *    procedural 3-layer parallax:
- *      - Far: multi-ridge mountains with sunlit pink (sunset/sunrise), snow-white (day), or deep-blue (night) peaks;
- *        sky synced to local weather (or randomized when weather is off).
- *      - Mid: rolling hills, layered pines & broadleaf trees, cozy chimney houses (lit at night), sparkling stream,
- *        and occasional passing vintage cars along a country lane.
- *      - Near: individually rendered swaying grass blades (behind & in front of paws) + wildflowers.
- *      - Critters: interactive fluttering butterflies, buzzing bees, and hopping crickets with pet dialogue.
- *      - Controls: single-click to sprint faster; double-click to smoothly zoom back to normal desk mode.
+ * 2. HIKING_TRIP ("森林徒步"): Widescreen cinematic hiking theater (720x366) with smooth zoom-out/in transition,
+ *    with procedural alpine terrain, sprint interaction and optional hopping exit.
  */
 final class LongActivities {
     enum Mode { NONE, OFFICE_WORK, HIKING_TRIP }
@@ -34,7 +27,7 @@ final class LongActivities {
     private enum CritterKind { NONE, BUTTERFLY, BEE, CRICKET }
 
     static final int NORMAL_W = 244, NORMAL_H = 193;
-    static final int HIKE_W = 480, HIKE_H = 268;
+    static final int HIKE_W = 720, HIKE_H = 366;
     private static final double TRANSITION_SEC = 0.85;
 
     private static final String[] OFFICE_LINES = {
@@ -59,6 +52,23 @@ final class LongActivities {
     private HikeScene hikeScene = HikeScene.SNOW_PEAK;
     private SkyMood hikeSky = SkyMood.CLEAR;
     private boolean exitingHike;
+    private boolean jumpExit;
+
+    void jumpAndExit(Pup pet) {
+        if (!isHiking() || exitingHike) return;
+        jumpExit = true;
+        requestSmoothExit(pet, null);
+    }
+
+    double pathHeight(){return (160+AlpineTrail.grade(AlpineTrail.W*.33+travelDist))/(double)AlpineTrail.H;}
+
+    double exitHop(long now) {
+        if (!jumpExit || !exitingHike) return 0;
+        double t = Math.min(1, (now - transitionStartNs) / (1e9 * TRANSITION_SEC));
+        return 26 * 4 * t * (1 - t);
+    }
+
+    private final AlpineTrail trail = new AlpineTrail();
     private long transitionStartNs;
     private double transitionFrom;
 
@@ -73,36 +83,62 @@ final class LongActivities {
     private double travelDist = 0.0;
     private long lastFrameNs = 0L;
 
-    // Passing mid-ground car state
-    private boolean carActive;
-    private double carX;
-    private double carSpeed;
-    private Color carColor = new Color(214, 92, 74);
-
     // Encountered critter state (butterfly / bee / cricket)
     private CritterKind critter = CritterKind.NONE;
     private double critterX, critterY, critterPhase;
     private long critterEndMs;
+    private long nextCarNs;
+    private double carX, carSpeed;
+    private int carColor;
 
-    // Pre-seeded deterministic grass blades for crisp, jitter-free individual-blade rendering
-    private static final int GRASS_COUNT = 64;
-    private final double[] grassX = new double[GRASS_COUNT];
-    private final double[] grassH = new double[GRASS_COUNT];
-    private final double[] grassLean = new double[GRASS_COUNT];
-    private final int[] grassShade = new int[GRASS_COUNT];
-    private final boolean[] grassFront = new boolean[GRASS_COUNT];
-    private final boolean[] grassFlower = new boolean[GRASS_COUNT];
+    // Passing pixel backpacker / hiker along the trail
+    private long nextHikerNs;
+    private double hikerX, hikerSpeed;
+    private int hikerCoat;
+    private boolean hikerGreeted;
 
-    LongActivities() {
-        Random r = new Random(42734L);
-        for (int i = 0; i < GRASS_COUNT; i++) {
-            grassX[i] = r.nextDouble() * 520.0;
-            grassH[i] = 7.0 + r.nextDouble() * 11.0;
-            grassLean[i] = -3.5 + r.nextDouble() * 7.0;
-            grassShade[i] = r.nextInt(3);
-            grassFront[i] = i % 3 == 0;
-            grassFlower[i] = i % 11 == 0;
+    private void scheduleHiker(long nowNs) {
+        hikerSpeed = 0;
+        hikerGreeted = false;
+        nextHikerNs = nowNs + (14 + rng.nextInt(24)) * 1_000_000_000L;
+    }
+
+    private void advanceHiker(long nowNs, double dt, double speedMul) {
+        if (hikerSpeed == 0) {
+            if (nowNs < nextHikerNs) return;
+            hikerX = AlpineTrail.W + 12;
+            hikerSpeed = 16.0 + rng.nextDouble() * 10.0;
+            hikerCoat = switch (rng.nextInt(4)) {
+                case 0 -> 0xc9624c;
+                case 1 -> 0x4c7c9b;
+                case 2 -> 0xd9a145;
+                default -> 0x7b6399;
+            };
+            hikerGreeted = false;
         }
+        hikerX -= dt * (hikerSpeed + 34.0 * speedMul * 0.72);
+        if (hikerX < -18) scheduleHiker(nowNs);
+    }
+
+    private void scheduleCar(long nowNs) {
+        carSpeed = 0;
+        nextCarNs = nowNs + (8 + rng.nextInt(22)) * 1_000_000_000L;
+    }
+
+    private void advanceCar(long nowNs, double dt, double speedMul) {
+        if (carSpeed == 0) {
+            if (nowNs < nextCarNs) return;
+            boolean fromLeft = rng.nextBoolean();
+            carX = fromLeft ? -22 : AlpineTrail.W + 2;
+            carSpeed = (fromLeft ? 1 : -1) * (48 + rng.nextInt(24));
+            carColor = switch (rng.nextInt(3)) {
+                case 0 -> 0xae5145;
+                case 1 -> 0x557f95;
+                default -> 0xe2ab58;
+            };
+        }
+        carX += dt * (carSpeed - 34 * speedMul * .47);
+        if (carX < -24 || carX > AlpineTrail.W + 4) scheduleCar(nowNs);
     }
 
     boolean active() { return mode != Mode.NONE; }
@@ -131,12 +167,10 @@ final class LongActivities {
 
         if (mode == Mode.HIKING_TRIP) {
             double speedMul = isSprinting() ? 2.35 : 1.0;
+            advanceCar(nowNs, dt, speedMul);
+            advanceHiker(nowNs, dt, speedMul);
             travelDist += dt * 34.0 * speedMul;
 
-            if (carActive) {
-                carX -= dt * carSpeed;
-                if (carX < -70) carActive = false;
-            }
             if (critter != CritterKind.NONE) {
                 long nowMs = System.currentTimeMillis();
                 if (nowMs >= critterEndMs || critterX < -30) {
@@ -151,7 +185,6 @@ final class LongActivities {
                 mode = Mode.NONE;
                 exitingHike = false;
                 critter = CritterKind.NONE;
-                carActive = false;
                 return true;
             }
         }
@@ -169,6 +202,16 @@ final class LongActivities {
                 I18n.t("哒哒哒！追风小能手上线！")
         };
         pet.say(sprintLines[rng.nextInt(sprintLines.length)]);
+    }
+
+    void greetCritter(Pup pet, int x, int y) {
+        if (critter == CritterKind.NONE || Math.abs(x-critterX)>30 || Math.abs(y-critterY)>32) return;
+        pet.say(switch(critter) {
+            case BUTTERFLY -> I18n.t("你看，它又扇了扇翅膀！");
+            case BEE -> I18n.t("小蜜蜂带我们去找花吧！");
+            default -> I18n.t("听到了，小蟋蟀在回应我们！");
+        });
+        critterPhase += Math.PI/2;
     }
 
     /** Double-click during hiking smoothly zooms back to the normal desk corner. */
@@ -223,16 +266,16 @@ final class LongActivities {
                 pet.action = isSprinting() ? Action.RUN : Action.HIKING_TRIP;
                 pet.until = nowMs + 5_000;
 
-                // Spawn occasional passing country car in midground
-                if (!carActive && rng.nextInt(14) == 0) {
-                    carActive = true;
-                    carX = HIKE_W + 40;
-                    carSpeed = 48.0 + rng.nextDouble() * 28.0;
-                    Color[] carColors = {
-                            new Color(214, 92, 74), new Color(78, 146, 178),
-                            new Color(232, 184, 72), new Color(96, 152, 108)
+                // Greet passing backpacker when they walk near the pet!
+                if (hikerSpeed > 0 && !hikerGreeted && hikerX <= 195 && hikerX >= 100) {
+                    hikerGreeted = true;
+                    String[] hikerLines = {
+                            I18n.t("嗨！遇到一位徒步旅友啦～"),
+                            I18n.t("前面的雪山风景超棒的！加油呀～"),
+                            I18n.t("路人跟我们招手啦，挥挥爪！")
                     };
-                    carColor = carColors[rng.nextInt(carColors.length)];
+                    pet.say(hikerLines[rng.nextInt(hikerLines.length)]);
+                    nextLineAt = nowMs + 18_000;
                 }
 
                 // Spawn occasional interactive critter (butterfly / bee / cricket) + pet chat!
@@ -240,9 +283,9 @@ final class LongActivities {
                     CritterKind[] pool = { CritterKind.BUTTERFLY, CritterKind.BEE, CritterKind.CRICKET };
                     critter = pool[rng.nextInt(pool.length)];
                     critterX = HIKE_W - 24;
-                    critterY = critter == CritterKind.CRICKET ? 228.0 : (146.0 + rng.nextDouble() * 44.0);
+                    critterY = critter == CritterKind.CRICKET ? HIKE_H-44 : (HIKE_H*.53 + rng.nextDouble()*55);
                     critterPhase = rng.nextDouble() * 6.0;
-                    critterEndMs = nowMs + 14_000L;
+                    critterEndMs = nowMs + 35_000L;
                     String chat = switch (critter) {
                         case BUTTERFLY -> I18n.t("小蝴蝶你好呀！要去哪儿玩？");
                         case BEE -> I18n.t("小蜜蜂嗡嗡采蜜辛苦啦～");
@@ -303,9 +346,12 @@ final class LongActivities {
         hikeScene = scene == null ? HikeScene.SNOW_PEAK : scene;
         hikeSky = chooseSkyMood(weather);
         critter = CritterKind.NONE;
-        carActive = false;
+        jumpExit = false;
+        travelDist = rng.nextInt(8000);
+        scheduleCar(nowNs);
+        scheduleHiker(nowNs);
         sprintUntilMs = 0L;
-        endsAt = nowMs + (120_000L + rng.nextInt(100_000)); // 2 ~ 3.6 min cinematic walk
+        endsAt = nowMs + 120_000L;
         nextLineAt = nowMs + 16_000 + rng.nextInt(10_000);
         pet.roaming.target = null;
         pet.act(Action.HIKING_TRIP, pickHikeIntro(hikeScene, time), 15);
@@ -337,7 +383,7 @@ final class LongActivities {
         if (weather != null && weather.current()) {
             if (weather.snowing()) return SkyMood.SNOW;
             if (weather.raining()) return SkyMood.RAIN;
-            if (weather.condition != null && (weather.condition.contains("云") || weather.condition.contains("雾"))) {
+            if (weather.condition != null && (weather.condition.equals(I18n.t("多云")) || weather.condition.equals(I18n.t("雾")))) {
                 return SkyMood.CLOUDY;
             }
             return SkyMood.CLEAR;
@@ -509,7 +555,7 @@ final class LongActivities {
         g.dispose();
     }
 
-    // ==================== Widescreen Procedural 3-Layer Hiking Theater ====================
+    // ==================== Pixel-art hiking cutscene ====================
 
     private RoundRectangle2D hikeFrameRect(int w, int h) {
         return new RoundRectangle2D.Double(10, 42, Math.max(120, w - 20), Math.max(120, h - 50), 24, 24);
@@ -524,168 +570,23 @@ final class LongActivities {
         RoundRectangle2D frame = hikeFrameRect(w, h);
         int fx = (int) frame.getX(), fy = (int) frame.getY();
         int fw = (int) frame.getWidth(), fh = (int) frame.getHeight();
-        int groundY = fy + fh - 44;
-
         Shape oldClip = g.getClip();
-        g.setClip(frame);
-
-        int hour = time.getHour();
-        boolean sunrise = hour >= 5 && hour < 8;
-        boolean sunset = hour >= 17 && hour < 19;
-        boolean night = hour >= 19 || hour < 5;
-
-        // 1. Sky gradient (tinted by both time-of-day AND skyMood)
-        Color skyTop, skyBot;
-        if (night) {
-            skyTop = new Color(18, 26, 56);
-            skyBot = hikeSky == SkyMood.SNOW ? new Color(56, 70, 104) : new Color(46, 62, 104);
-        } else if (sunrise || sunset) {
-            skyTop = new Color(118, 112, 168);
-            skyBot = new Color(252, 168, 148); // rosy sunset sky
-        } else if (hikeSky == SkyMood.RAIN) {
-            skyTop = new Color(102, 124, 144);
-            skyBot = new Color(168, 184, 196);
-        } else if (hikeSky == SkyMood.SNOW) {
-            skyTop = new Color(148, 174, 198);
-            skyBot = new Color(224, 234, 242);
-        } else if (hikeSky == SkyMood.CLOUDY) {
-            skyTop = new Color(128, 178, 214);
-            skyBot = new Color(216, 232, 242);
-        } else {
-            skyTop = new Color(96, 176, 232);
-            skyBot = new Color(214, 242, 252);
+        g.clip(frame);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        g.drawImage(trail.render(travelDist, elapsed, time.getHour(), hikeSky != SkyMood.CLEAR, hikeScene, carSpeed == 0 ? -32 : (int)carX, carColor),
+                fx, fy, fw, fh, null);
+        if (hikerSpeed > 0 && hikerX > -16 && hikerX < AlpineTrail.W + 16) {
+            Graphics2D hg = (Graphics2D) g.create();
+            hg.translate(fx, fy);
+            hg.scale(fw / (double) AlpineTrail.W, fh / (double) AlpineTrail.H);
+            hg.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+            int hour = time.getHour();
+            int light = hour >= 19 || hour < 5 ? 2 : hour >= 17 || hour < 8 ? 1 : 0;
+            int hy = 158 + AlpineTrail.grade(hikerX + travelDist);
+            boolean waving = Math.abs(hikerX - AlpineTrail.W * 0.33) < 62;
+            AlpineTrail.hiker(hg, (int) Math.round(hikerX), hy, elapsed, light, hikerCoat, waving);
+            hg.dispose();
         }
-        g.setPaint(new GradientPaint(fx, fy, skyTop, fx, groundY, skyBot));
-        g.fill(frame);
-
-        // Sun / Moon / Stars / Drifting Clouds
-        if (night) {
-            g.setColor(new Color(252, 244, 200));
-            Area moon = new Area(new Ellipse2D.Double(fx + fw - 72, fy + 16, 22, 22));
-            moon.subtract(new Area(new Ellipse2D.Double(fx + fw - 65, fy + 13, 19, 19)));
-            g.fill(moon);
-            for (int i = 0; i < 18; i++) {
-                int sx = fx + 18 + (i * 37) % Math.max(20, fw - 36);
-                int sy = fy + 12 + (i * 19) % 62;
-                int a = 90 + (int) (145 * Math.abs(Math.sin(elapsed * 2.0 + i * 0.9)));
-                g.setColor(new Color(255, 252, 228, a));
-                g.fillOval(sx, sy, (i % 4 == 0) ? 3 : 2, (i % 4 == 0) ? 3 : 2);
-            }
-        } else if (hikeSky != SkyMood.RAIN) {
-            Color sunCol = (sunset || sunrise) ? new Color(255, 138, 108) : new Color(255, 236, 148);
-            int sunY = (sunset || sunrise) ? fy + 48 : fy + 18;
-            g.setPaint(new RadialGradientPaint(fx + fw - 68, sunY + 12, 34f,
-                    new float[]{0f, 1f}, new Color[]{new Color(sunCol.getRed(), sunCol.getGreen(), sunCol.getBlue(), 140), new Color(255, 220, 160, 0)}));
-            g.fillOval(fx + fw - 102, sunY - 22, 68, 68);
-            g.setColor(sunCol);
-            g.fillOval(fx + fw - 80, sunY, 24, 24);
-        }
-        int cloudCount = (hikeSky == SkyMood.CLOUDY || hikeSky == SkyMood.RAIN) ? 5 : 3;
-        Color cloudCol = night ? new Color(112, 128, 162, 75)
-                : (sunset || sunrise) ? new Color(255, 214, 196, 155)
-                : hikeSky == SkyMood.RAIN ? new Color(142, 156, 168, 175)
-                : new Color(255, 255, 255, 190);
-        g.setColor(cloudCol);
-        for (int i = 0; i < cloudCount; i++) {
-            double cx = fx + fw + 40 - ((travelDist * 0.14 + i * 115) % (fw + 120));
-            double cy = fy + 16 + (i % 3) * 18;
-            g.fill(new Ellipse2D.Double(cx, cy, 42, 14));
-            g.fill(new Ellipse2D.Double(cx + 12, cy - 7, 30, 16));
-            g.fill(new Ellipse2D.Double(cx + 26, cy - 2, 24, 13));
-        }
-
-        // 2. FAR LAYER (slow parallax): True multi-ridge alpine mountains with time-of-day snow peaks!
-        //    - Sunset / Sunrise: Pink sunlit snow caps!
-        //    - Day: Crisp snow-white caps!
-        //    - Night: Deep-blue moonlight snow caps!
-        Color peakLit, peakShade, rockLit, rockShade;
-        if (night) {
-            peakLit = new Color(76, 108, 164);      // deep blue night snow peak
-            peakShade = new Color(46, 68, 114);
-            rockLit = new Color(42, 54, 84);
-            rockShade = new Color(28, 38, 64);
-        } else if (sunset || sunrise) {
-            peakLit = new Color(255, 186, 196);     // rosy pink sunset snow peak!
-            peakShade = new Color(224, 142, 162);
-            rockLit = new Color(128, 102, 134);
-            rockShade = new Color(92, 76, 108);
-        } else {
-            peakLit = new Color(250, 253, 255);     // pure snow-white daytime peak
-            peakShade = new Color(214, 228, 242);
-            rockLit = new Color(124, 148, 174);
-            rockShade = new Color(94, 116, 144);
-        }
-
-        double farSpan = 560.0;
-        double farScroll = (travelDist * 0.22) % farSpan;
-        for (int rep = -1; rep <= 1; rep++) {
-            double ox = fx - farScroll + rep * farSpan;
-            paintAlpineMountain(g, ox + 70,  groundY - 6, 155, 118, rockLit, rockShade, peakLit, peakShade);
-            paintAlpineMountain(g, ox + 210, groundY - 4, 190, 134, rockLit, rockShade, peakLit, peakShade);
-            paintAlpineMountain(g, ox + 365, groundY - 6, 168, 112, rockLit, rockShade, peakLit, peakShade);
-            paintAlpineMountain(g, ox + 495, groundY - 5, 150, 124, rockLit, rockShade, peakLit, peakShade);
-        }
-
-        // 3. MID LAYER (medium parallax): Rolling hills, sparkling stream, cozy houses, trees, passing car!
-        double midSpan = 620.0;
-        double midScroll = (travelDist * 0.55) % midSpan;
-        Color hillBack = night ? new Color(36, 62, 62) : (sunset || sunrise) ? new Color(118, 142, 112) : new Color(116, 176, 118);
-        Color hillFront = night ? new Color(30, 54, 50) : (sunset || sunrise) ? new Color(102, 136, 94) : new Color(96, 162, 98);
-        for (int rep = -1; rep <= 1; rep++) {
-            double mx = fx - midScroll + rep * midSpan;
-            // Rolling hill silhouettes
-            g.setColor(hillBack);
-            g.fill(new Ellipse2D.Double(mx - 20, groundY - 52, 230, 92));
-            g.fill(new Ellipse2D.Double(mx + 250, groundY - 58, 250, 102));
-            g.fill(new Ellipse2D.Double(mx + 470, groundY - 46, 210, 86));
-
-            // Winding sparkling stream segment in midground valley
-            paintStream(g, mx + 170, groundY - 22, 130, 22, elapsed, night);
-
-            // Midground trees (pines + lush broadleaf trees)
-            paintPineTree(g, mx + 36,  groundY - 12, 26, 46, night);
-            paintBroadTree(g, mx + 92, groundY - 10, 28, 44, night, sunset || sunrise);
-            paintPineTree(g, mx + 318, groundY - 14, 24, 42, night);
-            paintBroadTree(g, mx + 528, groundY - 10, 30, 48, night, sunset || sunrise);
-            paintPineTree(g, mx + 575, groundY - 12, 22, 38, night);
-
-            // Cozy countryside houses with warm lit windows & drifting chimney smoke
-            paintCountryHouse(g, mx + 118, groundY - 12, 42, 30, new Color(224, 126, 86), night, elapsed);
-            paintCountryHouse(g, mx + 365, groundY - 14, 48, 34, new Color(188, 92, 78), night, elapsed + 1.5);
-            paintCountryHouse(g, mx + 422, groundY - 11, 36, 26, new Color(112, 146, 174), night, elapsed + 3.0);
-        }
-
-        // Subtle mid-ground country lane where passing cars travel
-        g.setColor(night ? new Color(56, 62, 68) : new Color(168, 162, 148));
-        g.fillRect(fx, groundY - 9, fw, 9);
-        g.setColor(new Color(235, 228, 206, 140));
-        for (int i = 0; i < 14; i++) {
-            double dashX = fx + fw - ((travelDist * 0.65 + i * 38) % (fw + 40));
-            g.fillRect((int) dashX, groundY - 5, 14, 2);
-        }
-
-        // Passing miniature car along the midground lane!
-        if (carActive) {
-            paintPassingCar(g, fx + carX, groundY - 10, carColor, night);
-        }
-
-        // 4. NEAR LAYER (ground + individual grass blades behind the pet!)
-        g.setPaint(new GradientPaint(fx, groundY, hillFront, fx, fy + fh,
-                night ? new Color(22, 42, 36) : new Color(76, 134, 76)));
-        g.fillRect(fx, groundY, fw, fy + fh - groundY);
-
-        // Soft sandy/earthen footpath under the pet
-        g.setColor(night ? new Color(84, 74, 62) : new Color(214, 190, 146));
-        g.fillRect(fx, groundY + 14, fw, 18);
-        g.setColor(night ? new Color(66, 58, 48) : new Color(184, 158, 114));
-        for (int i = 0; i < 10; i++) {
-            double px = fx + fw + 20 - ((travelDist * 1.15 + i * 54) % (fw + 40));
-            g.fill(new Ellipse2D.Double(px, groundY + 20 + (i % 3) * 3, 7, 2.5));
-        }
-
-        // Individual procedural grass blades BEHIND the pet's paws
-        paintGrassLayer(g, fx, fw, groundY + 14, elapsed, night, false);
-
         g.setClip(oldClip);
         // Subtle soft postcard frame border
         g.setColor(new Color(255, 252, 244, 180));
@@ -708,24 +609,13 @@ final class LongActivities {
         Shape oldClip = g.getClip();
         g.setClip(frame);
 
-        int hour = time.getHour();
-        boolean night = hour >= 19 || hour < 5;
-
-        // Cute miniature backpack fitted to the scaled pet (no cane/pole!)
-        double bob = Math.sin(elapsed * (isSprinting() ? 13.0 : 8.0)) * 1.8;
-        int bpX = (int) Math.round(fx + fw * 0.27);
-        int bpY = (int) Math.round(groundY - 12 + bob);
-        g.setColor(new Color(62, 122, 84));
-        g.fillRoundRect(bpX, bpY, 15, 16, 6, 6);
-        g.setColor(new Color(42, 86, 58));
-        g.setStroke(new BasicStroke(1.1f));
-        g.drawRoundRect(bpX, bpY, 15, 16, 6, 6);
-        g.setColor(new Color(234, 184, 88));
-        g.fillRoundRect(bpX + 2, bpY - 4, 11, 5, 3, 3);
-        g.fillRect(bpX + 6, bpY + 6, 3, 3);
-
-        // Individual procedural grass blades IN FRONT of the pet's paws for true depth!
-        paintGrassLayer(g, fx, fw, groundY + 34, elapsed, night, true);
+        Graphics2D grass = (Graphics2D)g.create();
+        grass.translate(fx,fy);
+        grass.scale(fw/(double)AlpineTrail.W,fh/(double)AlpineTrail.H);
+        grass.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+        int hour=time.getHour();
+        AlpineTrail.grass(grass,travelDist,elapsed,hour>=19||hour<5?2:hour>=17||hour<8?1:0,true);
+        grass.dispose();
 
         // Encountered interactive critters (butterfly / bee / cricket)
         if (critter != CritterKind.NONE) {
@@ -754,136 +644,8 @@ final class LongActivities {
         g.dispose();
     }
 
-    private void paintAlpineMountain(Graphics2D g, double cx, double baseY, double w, double h,
-                                     Color rockLit, Color rockShade, Color peakLit, Color peakShade) {
-        int xL = (int) (cx - w / 2), xC = (int) cx, xR = (int) (cx + w / 2);
-        int yB = (int) baseY, yT = (int) (baseY - h);
-        // Sunlit left slope
-        g.setColor(rockLit);
-        g.fillPolygon(new int[]{xL, xC, xC + 6}, new int[]{yB, yT, yB}, 3);
-        // Shaded right slope
-        g.setColor(rockShade);
-        g.fillPolygon(new int[]{xC, xR, xC + 4}, new int[]{yT, yB, yB}, 3);
-
-        // Snow cap (jagged snowline, sunlit & shaded halves)
-        int snowY = (int) (baseY - h * 0.62);
-        int sL = (int) (cx - w * 0.19);
-        int sR = (int) (cx + w * 0.19);
-        g.setColor(peakLit);
-        g.fillPolygon(new int[]{sL, xC, xC + 2, (sL + xC) / 2}, new int[]{snowY, yT, snowY + 5, snowY - 4}, 4);
-        g.setColor(peakShade);
-        g.fillPolygon(new int[]{xC, sR, (sR + xC) / 2, xC + 2}, new int[]{yT, snowY, snowY - 3, snowY + 5}, 4);
-    }
-
-    private void paintStream(Graphics2D g, double x, double y, double w, double h, double elapsed, boolean night) {
-        Path2D river = new Path2D.Double();
-        river.moveTo(x, y + h);
-        river.quadTo(x + w * 0.35, y - 4, x + w * 0.7, y + h * 0.4);
-        river.lineTo(x + w, y + h);
-        river.closePath();
-        g.setColor(night ? new Color(46, 86, 128) : new Color(96, 186, 228));
-        g.fill(river);
-        g.setColor(new Color(236, 250, 255, 175));
-        g.setStroke(new BasicStroke(1.3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        for (int i = 0; i < 4; i++) {
-            double rx = x + 16 + ((elapsed * 18 + i * 26) % (w - 28));
-            double ry = y + 8 + (i % 2) * 6;
-            g.draw(new Line2D.Double(rx, ry, rx + 9, ry));
-        }
-    }
-
-    private void paintPineTree(Graphics2D g, double cx, double baseY, double w, double h, boolean night) {
-        g.setColor(night ? new Color(64, 46, 34) : new Color(108, 74, 46));
-        g.fillRect((int) (cx - 2.5), (int) (baseY - 9), 5, 10);
-        Color col = night ? new Color(30, 62, 52) : new Color(56, 118, 76);
-        g.setColor(col);
-        for (int t = 0; t < 3; t++) {
-            double ty = baseY - 7 - t * (h * 0.25);
-            double tw = w * (1.0 - t * 0.22);
-            double th = h * 0.44;
-            g.fillPolygon(
-                    new int[]{(int) (cx - tw / 2), (int) cx, (int) (cx + tw / 2)},
-                    new int[]{(int) ty, (int) (ty - th), (int) ty}, 3);
-        }
-    }
-
-    private void paintBroadTree(Graphics2D g, double cx, double baseY, double w, double h, boolean night, boolean sunset) {
-        g.setColor(night ? new Color(68, 48, 36) : new Color(118, 82, 52));
-        g.fillRoundRect((int) (cx - 3), (int) (baseY - 18), 6, 19, 2, 2);
-        Color foliage = night ? new Color(36, 72, 56) : sunset ? new Color(138, 152, 86) : new Color(82, 156, 86);
-        g.setColor(foliage);
-        g.fill(new Ellipse2D.Double(cx - w * 0.55, baseY - h * 0.85, w * 0.8, w * 0.72));
-        g.fill(new Ellipse2D.Double(cx - w * 0.15, baseY - h * 0.82, w * 0.72, w * 0.68));
-        g.setColor(foliage.brighter());
-        g.fill(new Ellipse2D.Double(cx - w * 0.35, baseY - h, w * 0.75, w * 0.68));
-    }
-
-    private void paintCountryHouse(Graphics2D g, double x, double baseY, double w, double h, Color roof, boolean night, double elapsed) {
-        int ix = (int) x, iy = (int) (baseY - h), iw = (int) w, ih = (int) h;
-        // Chimney + gentle rising smoke puffs
-        g.setColor(new Color(128, 102, 92));
-        g.fillRect(ix + iw - 11, iy - 12, 6, 14);
-        for (int i = 0; i < 3; i++) {
-            double ph = (elapsed * 0.45 + i * 0.33) % 1.0;
-            g.setColor(new Color(242, 244, 248, (int) (140 * (1 - ph))));
-            g.fill(new Ellipse2D.Double(ix + iw - 9 + Math.sin(elapsed + i) * 3, iy - 15 - ph * 18, 5 + ph * 5, 4 + ph * 4));
-        }
-        // Wall
-        g.setColor(night ? new Color(142, 134, 126) : new Color(246, 238, 222));
-        g.fillRect(ix + 3, iy + 8, iw - 6, ih - 8);
-        // Pitched roof
-        g.setColor(night ? roof.darker() : roof);
-        g.fillPolygon(new int[]{ix - 2, ix + iw / 2, ix + iw + 2}, new int[]{iy + 10, iy - 5, iy + 10}, 3);
-        // Door & warm glowing windows
-        g.setColor(new Color(122, 84, 56));
-        g.fillRoundRect(ix + iw / 2 - 4, iy + ih - 12, 8, 12, 2, 2);
-        g.setColor(night ? new Color(255, 224, 124) : new Color(172, 212, 232));
-        g.fillRect(ix + 8, iy + 14, 7, 7);
-        g.fillRect(ix + iw - 15, iy + 14, 7, 7);
-    }
-
-    private void paintPassingCar(Graphics2D g, double x, double baseY, Color body, boolean night) {
-        int ix = (int) Math.round(x), iy = (int) Math.round(baseY);
-        if (night) {
-            g.setPaint(new RadialGradientPaint(ix - 12, iy - 5, 24f,
-                    new float[]{0f, 1f}, new Color[]{new Color(255, 238, 160, 145), new Color(255, 238, 160, 0)}));
-            g.fillOval(ix - 36, iy - 18, 34, 22);
-        }
-        g.setColor(body);
-        g.fillRoundRect(ix, iy - 10, 28, 9, 5, 5);
-        g.fillRoundRect(ix + 6, iy - 16, 15, 8, 5, 5);
-        g.setColor(new Color(214, 236, 248));
-        g.fillRoundRect(ix + 8, iy - 14, 11, 5, 2, 2);
-        g.setColor(new Color(44, 44, 48));
-        g.fillOval(ix + 4, iy - 4, 6, 6);
-        g.fillOval(ix + 18, iy - 4, 6, 6);
-    }
-
-    /** Renders dozens of individual curved grass blades swaying gently in the wind. */
-    private void paintGrassLayer(Graphics2D g, int fx, int fw, int baseY, double elapsed, boolean night, boolean frontOnly) {
-        Color[] palette = night
-                ? new Color[]{ new Color(36, 74, 54), new Color(48, 92, 64), new Color(60, 108, 72) }
-                : new Color[]{ new Color(66, 134, 66), new Color(86, 158, 74), new Color(114, 178, 86) };
-        Color[] flowers = { new Color(255, 222, 106), new Color(255, 168, 182), new Color(252, 250, 242) };
-        double parallax = frontOnly ? 1.35 : 1.05;
-        g.setStroke(new BasicStroke(frontOnly ? 1.55f : 1.25f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        for (int i = 0; i < GRASS_COUNT; i++) {
-            if (grassFront[i] != frontOnly) continue;
-            double gx = fx + fw + 14 - ((grassX[i] + travelDist * parallax) % (fw + 28));
-            double gy = baseY + (i % 4) * 2.2;
-            double sway = Math.sin(elapsed * 3.2 + i * 0.7) * 2.2;
-            double tipX = gx + grassLean[i] + sway;
-            double tipY = gy - grassH[i];
-            g.setColor(palette[grassShade[i]]);
-            g.draw(new QuadCurve2D.Double(gx, gy, gx + grassLean[i] * 0.35, gy - grassH[i] * 0.55, tipX, tipY));
-            if (grassFlower[i]) {
-                g.setColor(flowers[i % flowers.length]);
-                g.fill(new Ellipse2D.Double(tipX - 2, tipY - 2, 4, 4));
-            }
-        }
-    }
-
     private void paintCritter(Graphics2D g, double elapsed) {
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         double cx = critterX;
         double cy = critterY;
         switch (critter) {

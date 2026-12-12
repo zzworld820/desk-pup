@@ -618,6 +618,7 @@ public class Pup {
                     cancelGesture();
                     if(ballGame.active()||moments.active()||drag.active())act(Action.GUARD,null,5);
                     press=null;
+                    if(longActivity.isHiking()){longActivity.requestSmoothExit(Pup.this,null);return;}
                     menu(e);
                     return;
                 }
@@ -670,11 +671,14 @@ public class Pup {
                 if(longActivity.isHiking()){
                     if(e.getClickCount()>=2){
                         cancelGesture();
-                        longActivity.requestSmoothExit(Pup.this,I18n.t("徒步回来啦，陪你继续工作～"));
+                        longActivity.jumpAndExit(Pup.this);
                     }else if(e.getClickCount()==1){
                         cancelGesture();
-                        pendingGesture=new javax.swing.Timer(240,ev->{
-                            if(longActivity.isHiking())longActivity.onHikeSingleClick(Pup.this);
+                        pendingGesture=new javax.swing.Timer(Toolkit.getDefaultToolkit().getDesktopProperty("awt.multiClickInterval") instanceof Integer ms ? ms+20 : 520,ev->{
+                            if(longActivity.isHiking()){
+                                longActivity.onHikeSingleClick(Pup.this);
+                                longActivity.greetCritter(Pup.this,e.getX(),e.getY());
+                            }
                         });
                         pendingGesture.setRepeats(false);
                         pendingGesture.start();
@@ -926,13 +930,13 @@ public class Pup {
         double hikeProg=longActivity.hikeTransition(now);
         if(hikeProg>0.001){
             // Smoothly shrink & place the pet onto the scenic footpath inside the widescreen frame
-            double scale=1.0-0.46*hikeProg;
+            double scale=1.0-0.54*hikeProg;
             double normalFootX=DOG_X+Dog.DISPLAY_WIDTH*0.5;
             double normalFootY=DOG_Y+Dog.DISPLAY_HEIGHT*0.84;
             double targetFootX=10+(cw-20)*0.33;
-            double targetFootY=(ch-8)-18;
+            double targetFootY=42+(ch-50)*longActivity.pathHeight();
             double fx=normalFootX+(targetFootX-normalFootX)*hikeProg;
-            double fy=normalFootY+(targetFootY-normalFootY)*hikeProg;
+            double fy=normalFootY+(targetFootY-normalFootY)*hikeProg-longActivity.exitHop(now);
             body.translate(fx-Dog.DISPLAY_WIDTH*0.5*scale,fy-Dog.DISPLAY_HEIGHT*0.84*scale);
             body.scale(scale,scale);
         }else{
