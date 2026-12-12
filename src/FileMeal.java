@@ -226,6 +226,7 @@ class FileMeal extends TransferHandler {
                 try{
                     var checked=get();
                     var bundle=checked.bundle();
+                    if(checked.accepted())network.announce();
                     if(!checked.accepted()){
                         handleKnownUpdate(file,bundle,checked.source(),network.updates);
                     }else if(bundle.kind()==PetUpdates.Kind.STYLE){

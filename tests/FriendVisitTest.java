@@ -6,6 +6,15 @@ public class FriendVisitTest {
     }
 
     public static void main(String[] args) throws Exception {
+        var surface=new java.awt.image.BufferedImage(64,32,java.awt.image.BufferedImage.TYPE_INT_ARGB_PRE);
+        var graphics=surface.createGraphics();
+        graphics.scale(2,2);
+        graphics.fillRect(0,0,32,16);
+        var frame=new java.awt.image.BufferedImage(64,32,java.awt.image.BufferedImage.TYPE_INT_ARGB_PRE);
+        frame.setRGB(42,12,0x80ffffff);
+        FriendVisit.replaceVisitorFrame(graphics,frame,32,16);
+        graphics.dispose();
+        check(surface.getRGB(5,5)==0 && surface.getRGB(42,12)==0x80ffffff,"old greeting pixels must be replaced");
         Pup pet = new Pup();
         pet.packs.addAll(Pup.builtInDogs());
         pet.pack = pet.packs.get(0);

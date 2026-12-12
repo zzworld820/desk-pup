@@ -279,10 +279,29 @@ final class FriendVisit {
         final long[] heartBurstNano = {0L};
 
         JPanel stage = new JPanel() {
+            private BufferedImage frame;
             @Override protected void paintComponent(Graphics raw) {
-                super.paintComponent(raw);
+                if (!translucent) {
+                    super.paintComponent(raw);
+                    drawFrame((Graphics2D)raw.create());
+                    return;
+                }
+                Graphics2D target=(Graphics2D)raw;
+                int w=(int)Math.ceil(getWidth()*target.getTransform().getScaleX());
+                int h=(int)Math.ceil(getHeight()*target.getTransform().getScaleY());
+                if(w<=0 || h<=0)return;
+                if(frame==null || frame.getWidth()!=w || frame.getHeight()!=h)
+                    frame=new BufferedImage(w,h,BufferedImage.TYPE_INT_ARGB_PRE);
+                Graphics2D layer=frame.createGraphics();
+                layer.setComposite(AlphaComposite.Clear);
+                layer.fillRect(0,0,w,h);
+                layer.setComposite(AlphaComposite.SrcOver);
+                layer.scale(w/(double)getWidth(),h/(double)getHeight());
+                drawFrame(layer);
+                replaceVisitorFrame(target,frame,getWidth(),getHeight());
+            }
+            private void drawFrame(Graphics2D g) {
                 double t = (System.nanoTime() - startNano) / 1e9;
-                Graphics2D g = (Graphics2D) raw.create();
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 
@@ -374,10 +393,15 @@ final class FriendVisit {
                 bubbleText[0] = I18n.tf("%s 开心摇了摇尾巴！", visitorName);
                 SoundEffects.play(SoundEffects.Clip.CHIME);
                 hostPet.say(I18n.tf("下次也去 %s 家串门玩！", visitorName));
-                stage.repaint();
+                win.repaint();
             }
         });
 
+        if(translucent){
+            win.getRootPane().setOpaque(false);
+            win.getRootPane().setDoubleBuffered(false);
+            stage.setDoubleBuffered(false);
+        }
         win.setContentPane(stage);
         activeVisitorWindow = win;
         win.setVisible(true);
@@ -387,10 +411,18 @@ final class FriendVisit {
             if (elapsed >= IN_TOTAL || !hostPet.frame.isDisplayable()) {
                 closeActiveVisitor();
             } else {
-                stage.repaint();
+                win.repaint();
             }
         });
         activeVisitorTimer.start();
+    }
+
+    // Src replaces even fully transparent pixels from the previous position.
+    static void replaceVisitorFrame(Graphics2D target,BufferedImage frame,int width,int height){
+        Graphics2D out=(Graphics2D)target.create();
+        out.setComposite(AlphaComposite.Src);
+        out.drawImage(frame,0,0,width,height,null);
+        out.dispose();
     }
 
     private static void closeActiveVisitor() {

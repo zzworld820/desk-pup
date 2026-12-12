@@ -99,6 +99,7 @@ final class LanDirectory implements SocialDirectory {
             }else{
                 InetAddress addr=InetAddress.getByName(c.address);
                 net.direct(packet,addr,c.udp);
+                if(!action.equals("bye"))net.offerToFriend(c.id,addr);
                 if(c.udp!=PetNetwork.DISCOVERY_PORT)net.direct(packet,addr,PetNetwork.DISCOVERY_PORT);
             }
         }catch(Exception ignored){}
@@ -148,6 +149,7 @@ final class LanDirectory implements SocialDirectory {
             }
             if(m.action.equals("knock")){
                 if(!friend(m.id)||hidden())return;
+                net.offerToFriend(m.id,ip);
                 visitors.put(m.id,c);
                 net.signatures.put(m.id,m.signature);
                 javax.swing.SwingUtilities.invokeLater(()->FriendVisit.receiveVisit(net.pet,card));
@@ -168,6 +170,7 @@ final class LanDirectory implements SocialDirectory {
             }
             net.lastPeerSeen=now;net.nearby.put(m.id,card);net.mail.observe(m.id,ip,m.port,f[2],now);
             if(m.action.equals("presence")&&visibleTo(m.id))send(c,"card",false);
+            else if(m.action.equals("accepted"))net.offerToFriend(m.id,ip);
         }catch(Exception ignored){}
     }
 

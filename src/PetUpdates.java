@@ -8,7 +8,7 @@ import static java.nio.file.StandardCopyOption.*;
 
 final class PetUpdates {
     enum Kind { STYLE, APP }
-    static final int BASE_VERSION = 57;
+    static final int BASE_VERSION = 58;
     static final int MAX_APP = 32 * 1024 * 1024;
     static final String BASE_JAR = "desk.base.jar";
     record Bundle(Kind kind, int version, byte[] payload, byte[] wire) {}
@@ -20,6 +20,13 @@ final class PetUpdates {
         active = Integer.getInteger("desk.app.version", BASE_VERSION);
         for (Kind kind : Kind.values()) {
             try { latest.put(kind, read(file(kind), kind)); } catch (Exception ignored) {}
+        }
+        // A running upgrade may still have its signed activation file after cache cleanup.
+        if(get(Kind.APP)==null || get(Kind.APP).version()<active){
+            try {
+                Bundle running=read(dir.resolve("active.pup"),Kind.APP);
+                if(running.version()==active)latest.put(Kind.APP,running);
+            } catch(Exception absent) { /* Fresh installations have no activation file. */ }
         }
         try {
             Bundle installed=read(launcher().resolveSibling("release.pup"),Kind.APP);

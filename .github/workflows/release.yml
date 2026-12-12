@@ -29,6 +29,8 @@ jobs:
         run: |
           version=$(cat VERSION)
           bash scripts/build.sh
+          bash scripts/prepare-seed.sh
+          export DESK_PUP_RELEASE_BUNDLE="$PWD/build/release.pup"
           SKIP_BUILD=1 bash scripts/package.sh windows
           SKIP_BUILD=1 bash scripts/package.sh linux
           mkdir -p dist/out
@@ -57,6 +59,8 @@ jobs:
         run: |
           version=$(cat VERSION)
           bash scripts/build.sh
+          bash scripts/prepare-seed.sh
+          export DESK_PUP_RELEASE_BUNDLE="$PWD/build/release.pup"
           SKIP_BUILD=1 bash scripts/package.sh mac
           mkdir -p dist/out
           cp dist/DeskPup-macOS-arm64.dmg "dist/out/DeskPup-macOS-arm64-v${version}.dmg"

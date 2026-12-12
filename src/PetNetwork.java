@@ -132,9 +132,19 @@ final class PetNetwork {
     private void profile(){
         if(social!=null && !lanClonePaused)social.tick();
     }
-    void announce(){
+    private String updateNotice(){
         var app=updates.get(PetUpdates.Kind.APP);var style=updates.get(PetUpdates.Kind.STYLE);
-        send("PUP2 UPDATE "+session+" "+port+" "+(app==null?0:app.version())+" "+(style==null?0:style.version()));
+        return "PUP2 UPDATE "+session+" "+port+" "+(app==null?0:app.version())+" "+(style==null?0:style.version());
+    }
+    // Use the legacy discovery port so existing clients can request the signed bundle too.
+    void offerToFriend(UUID id,InetAddress address){
+        if(id==null || social==null || !social.friend(id) || social.hidden() || lanClonePaused ||
+                port<=0 || updates.get(PetUpdates.Kind.APP)==null || address.isMulticastAddress() ||
+                address.isAnyLocalAddress())return;
+        direct(updateNotice(),address);
+    }
+    void announce(){
+        send(updateNotice());
         if(visible && !lanClonePaused && pet.uid!=null) send("PUP2 IDCHECK "+pet.uid+" "+session);
         profile();
     }

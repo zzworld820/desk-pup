@@ -565,6 +565,7 @@ final class CloudService {
             if (cached != null) Files.deleteIfExists(cached);
             cachedUpdates.remove(notice.version());
             pendingUpdate = null;
+            net.announce();
             SwingUtilities.invokeLater(pet::applyUpdate);
         } finally {
             if (tmp != null) Files.deleteIfExists(tmp);
