@@ -52,6 +52,10 @@ final class LongActivities {
     private HikeScene hikeScene = HikeScene.SNOW_PEAK;
     private SkyMood hikeSky = SkyMood.CLEAR;
     private boolean exitingHike;
+    private boolean manualHike;
+    private java.awt.image.BufferedImage hikeBuf;
+    private java.awt.image.BufferedImage featherMask;
+    private int maskW, maskH;
     private boolean jumpExit;
 
     void jumpAndExit(Pup pet) {
@@ -262,6 +266,11 @@ final class LongActivities {
                     nextLineAt = nowMs + 22_000 + rng.nextInt(16_000);
                 }
             } else if (mode == Mode.HIKING_TRIP) {
+                // If auto-triggered while user was idle and the user starts working again, retreat politely!
+                if (!manualHike && owner != null && owner.busy) {
+                    requestSmoothExit(pet, I18n.t("回来忙啦？我收起风景陪你工作～"));
+                    return true;
+                }
                 // Keep walking or sprinting action alive
                 pet.action = isSprinting() ? Action.RUN : Action.HIKING_TRIP;
                 pet.until = nowMs + 5_000;
@@ -314,9 +323,10 @@ final class LongActivities {
             return true;
         }
 
-        // 2. Relaxed / not busy -> occasional scenic forest hike!
-        if (owner != null && !owner.busy && rng.nextInt(75) == 0) {
-            startHiking(pet, chooseSceneForContext(time, weather), time, weather);
+        // 2. Only auto-trigger the large widescreen hike when the user is truly idle (not using the computer),
+        //    so it never gets in the way of active work!
+        if (owner != null && owner.idle && rng.nextInt(45) == 0) {
+            startHiking(pet, chooseSceneForContext(time, weather), time, weather, false);
             return true;
         }
 
@@ -336,10 +346,15 @@ final class LongActivities {
     }
 
     void startHiking(Pup pet, HikeScene scene, LocalTime time, Weather weather) {
+        startHiking(pet, scene, time, weather, true);
+    }
+
+    void startHiking(Pup pet, HikeScene scene, LocalTime time, Weather weather, boolean manual) {
         long nowMs = System.currentTimeMillis();
         long nowNs = System.nanoTime();
         mode = Mode.HIKING_TRIP;
         exitingHike = false;
+        manualHike = manual;
         transitionFrom = 0.0;
         transitionStartNs = nowNs;
         lastFrameNs = nowNs;
@@ -561,23 +576,48 @@ final class LongActivities {
         return new RoundRectangle2D.Double(10, 42, Math.max(120, w - 20), Math.max(120, h - 50), 24, 24);
     }
 
+    private java.awt.image.BufferedImage ensureFeatherMask(int w, int h) {
+        if (featherMask != null && maskW == w && maskH == h) return featherMask;
+        maskW = w;
+        maskH = h;
+        java.awt.image.BufferedImage mask = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        double fadeX = Math.min(26.0, w * 0.12);
+        double fadeY = Math.min(22.0, h * 0.14);
+        for (int y = 0; y < h; y++) {
+            double ty = Math.min(1.0, Math.min(y / fadeY, (h - 1 - y) / fadeY));
+            double sy = ty * ty * (3.0 - 2.0 * ty);
+            for (int x = 0; x < w; x++) {
+                double tx = Math.min(1.0, Math.min(x / fadeX, (w - 1 - x) / fadeX));
+                double sx = tx * tx * (3.0 - 2.0 * tx);
+                int a = (int) Math.round(255.0 * sx * sy);
+                mask.setRGB(x, y, (a << 24) | 0x00FFFFFF);
+            }
+        }
+        featherMask = mask;
+        return mask;
+    }
+
     private void paintHikeBackdrop(Graphics2D raw, int w, int h, double elapsed, LocalTime time, double prog) {
         Graphics2D g = (Graphics2D) raw.create();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         AlphaComposite baseComp = (AlphaComposite) g.getComposite();
         g.setComposite(baseComp.derive((float) Math.max(0.0, Math.min(1.0, baseComp.getAlpha() * prog))));
 
         RoundRectangle2D frame = hikeFrameRect(w, h);
         int fx = (int) frame.getX(), fy = (int) frame.getY();
         int fw = (int) frame.getWidth(), fh = (int) frame.getHeight();
-        Shape oldClip = g.getClip();
-        g.clip(frame);
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        g.drawImage(trail.render(travelDist, elapsed, time.getHour(), hikeSky != SkyMood.CLEAR, hikeScene, carSpeed == 0 ? -32 : (int)carX, carColor),
-                fx, fy, fw, fh, null);
+        if (fw <= 0 || fh <= 0) { g.dispose(); return; }
+
+        if (hikeBuf == null || hikeBuf.getWidth() != fw || hikeBuf.getHeight() != fh) {
+            hikeBuf = new java.awt.image.BufferedImage(fw, fh, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        }
+        Graphics2D bg = hikeBuf.createGraphics();
+        bg.setComposite(AlphaComposite.Src);
+        bg.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        bg.drawImage(trail.render(travelDist, elapsed, time.getHour(), hikeSky != SkyMood.CLEAR, hikeScene, carSpeed == 0 ? -32 : (int)carX, carColor),
+                0, 0, fw, fh, null);
+        bg.setComposite(AlphaComposite.SrcOver);
         if (hikerSpeed > 0 && hikerX > -16 && hikerX < AlpineTrail.W + 16) {
-            Graphics2D hg = (Graphics2D) g.create();
-            hg.translate(fx, fy);
+            Graphics2D hg = (Graphics2D) bg.create();
             hg.scale(fw / (double) AlpineTrail.W, fh / (double) AlpineTrail.H);
             hg.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
             int hour = time.getHour();
@@ -587,11 +627,12 @@ final class LongActivities {
             AlpineTrail.hiker(hg, (int) Math.round(hikerX), hy, elapsed, light, hikerCoat, waving);
             hg.dispose();
         }
-        g.setClip(oldClip);
-        // Subtle soft postcard frame border
-        g.setColor(new Color(255, 252, 244, 180));
-        g.setStroke(new BasicStroke(2.0f));
-        g.draw(frame);
+        // Soft feathered gradient edge instead of a hard rectangular border
+        bg.setComposite(AlphaComposite.DstIn);
+        bg.drawImage(ensureFeatherMask(fw, fh), 0, 0, null);
+        bg.dispose();
+
+        g.drawImage(hikeBuf, fx, fy, null);
         g.dispose();
     }
 
