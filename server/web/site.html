@@ -218,11 +218,42 @@
     transition: transform .2s ease;
   }
   .eco-pet:hover .eco-thumb img { transform: scale(1.07); }
-  .eco-pet-name { font-family: var(--serif); font-weight: 700; font-size: 15.5px; color: var(--ink); }
-  .eco-pet-tag {
-    display: inline-block; margin-top: 4px; font-size: 11.5px; font-weight: 600;
-    color: var(--pine); background: var(--pine-soft); padding: 1px 9px; border-radius: 999px;
+  .eco-pet-name { font-family: var(--serif); font-weight: 700; font-size: 15px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .eco-pet-slug { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 2px 0 10px; }
+  .eco-dl-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: 100%;
+    padding: 7px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+    background: var(--pine-soft); color: var(--pine); border: 1px solid rgba(45,94,72,0.18);
+    cursor: pointer; transition: all .15s ease;
   }
+  .eco-dl-btn:hover { background: var(--pine); color: #fff; border-color: var(--pine); }
+  .eco-toolbar {
+    background: var(--surface-solid); border: 1px solid var(--line); border-radius: 18px;
+    padding: 14px 16px; margin-bottom: 18px; box-shadow: var(--shadow-sm);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .eco-search-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .eco-search-input {
+    flex: 1 1 240px; padding: 10px 14px; border-radius: 999px;
+    border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink);
+    font-size: 14px; outline: none;
+  }
+  .eco-search-input:focus { border-color: var(--pine); background: #fff; }
+  .eco-tabs-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .eco-chip {
+    padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink-soft);
+    cursor: pointer; transition: all .15s ease;
+  }
+  .eco-chip:hover { border-color: var(--pine); color: var(--pine); }
+  .eco-chip.active { background: var(--pine); color: #fff; border-color: var(--pine); }
+  .eco-tip-box {
+    background: var(--cedar-soft); border: 1px solid rgba(178,125,78,0.28); border-radius: 14px;
+    padding: 11px 16px; margin-bottom: 18px; text-align: center;
+    font-size: 13.5px; font-weight: 600; color: #7a4f28;
+  }
+  .eco-more-row { text-align: center; margin: 4px 0 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .eco-status { font-size: 13px; color: var(--muted); }
   .eco-heart {
     position: absolute; top: 10px; right: 12px; font-size: 15px; color: #e0635a;
     opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .5s ease;
@@ -405,8 +436,35 @@
         </div>
       </div>
 
+      <div class="eco-toolbar">
+        <div class="eco-search-row">
+          <input id="ecoSearchInput" class="eco-search-input" type="search" placeholder="搜索 5,400+ 宠物（输入名字、ID 如 eve / lulu-capybara-2 或粘贴链接）" onkeydown="if(event.key==='Enter')searchEcoCatalog()">
+          <button class="btn primary" style="padding:9px 20px;font-size:13.5px" onclick="searchEcoCatalog()" data-i18n="ecoSearchBtn">搜索宠物</button>
+        </div>
+        <div class="eco-tabs-row">
+          <button class="eco-chip active" id="ecoTab-popular" onclick="switchEcoMode('popular')" data-i18n="ecoTabPop">热门精选</button>
+          <button class="eco-chip" id="ecoTab-newest" onclick="switchEcoMode('newest')" data-i18n="ecoTabNew">最新发布</button>
+          <button class="eco-chip" id="ecoTab-random" onclick="switchEcoMode('random')" data-i18n="ecoTabRand">随机盲盒</button>
+          <span style="color:var(--line-strong)">|</span>
+          <button class="eco-chip" onclick="quickEcoSearch('eve')">eve</button>
+          <button class="eco-chip" onclick="quickEcoSearch('capybara')">capybara</button>
+          <button class="eco-chip" onclick="quickEcoSearch('cat')">cat</button>
+          <button class="eco-chip" onclick="quickEcoSearch('dog')">dog</button>
+          <button class="eco-chip" onclick="quickEcoSearch('panda')">panda</button>
+          <button class="eco-chip" onclick="quickEcoSearch('fox')">fox</button>
+          <button class="eco-chip" onclick="quickEcoSearch('bot')">bot</button>
+          <button class="eco-chip" onclick="quickEcoSearch('龙')">龙</button>
+        </div>
+      </div>
+
+      <div class="eco-tip-box" data-i18n="ecoDropGuide">💡 离线一键导入：在下方检索并下载 .pet.zip 宠物包后，直接拖到桌面上的小宠物身上松手，即可一键导入（断网/内网电脑也能用）！</div>
+
       <div class="eco-gallery" id="ecoGallery"></div>
-      <div class="eco-toast" id="ecoToast" data-i18n="ecoHint">🐾 点一点上面的社区小伙伴，下载软件后打开「导入 Petdex 宠物」就能把它请上桌面！</div>
+      <div class="eco-more-row">
+        <div class="eco-status" id="ecoStatus"></div>
+        <button class="btn" id="ecoLoadMoreBtn" onclick="loadMoreEco()" data-i18n="ecoLoadMore">加载更多宠物</button>
+      </div>
+      <div class="eco-toast" id="ecoToast" data-i18n="ecoHint">🐾 点「下载宠物包」获取离线 .pet.zip，拖给桌角小宠物即可秒变新伙伴！</div>
 
       <div class="eco-footer">
         <div class="cta-row" style="justify-content:center">
@@ -534,8 +592,15 @@ const I18N = {
     ecoP2Title: '全库直搜，一秒找到', ecoP2Desc: '直接搜名字、编号或贴上 Petdex 链接，五千多只社区伙伴里想养谁都能精准定位。',
     ecoP3Title: '高清原画，分区清晰', ecoP3Desc: '完整保留社区原画质感，领养小屋里原创伙伴与外部导入清晰分区，各显神通不混杂。',
     ecoP4Title: '离线陪伴，随时换班', ecoP4Desc: '领回家后断网照样活蹦乱跳；小窝随时换班值守，想腾位置给新欢也能一键弃养。',
-    ecoHint: '🐾 点一点上面的社区小伙伴，下载软件后打开「导入 Petdex 宠物」就能把它请上桌面！',
-    ecoPickToast: (name, slug) => `✨ 喜欢「${name}」？打开软件里的宠物图鉴，搜 "${slug}" 一键就能领回桌角！`,
+    ecoHint: '🐾 点「下载宠物包」获取离线 .pet.zip，拖给桌角小宠物即可秒变新伙伴！',
+    ecoSearchPlaceholder: '搜索 5,400+ 宠物（输入名字、ID 如 eve / lulu-capybara-2 或粘贴链接）',
+    ecoSearchBtn: '搜索宠物', ecoTabPop: '热门精选', ecoTabNew: '最新发布', ecoTabRand: '随机盲盒',
+    ecoLoadMore: '加载更多宠物', ecoDlBtn: '⬇ 下载宠物包',
+    ecoDropGuide: '💡 离线一键导入：在下方检索并下载 .pet.zip 宠物包后，直接拖到桌面上的小宠物身上松手，即可一键导入（断网/内网电脑也能用）！',
+    ecoStatusFmt: (shown, total) => `已展示 ${shown} / ${total} 只社区宠物`,
+    ecoEmpty: '未找到匹配的宠物，换个关键词试试吧～',
+    ecoLoading: '正在加载 5,400+ 社区图鉴…',
+    ecoPickToast: (name, slug) => `✨ 正在下载「${name}」离线宠物包（DeskPup-Pet-${slug}.pet.zip），下载完直接拖到桌面小宠物身上即可导入！`,
     ecoCtaDownload: '下载软件，逛内置图鉴', ecoCtaSite: '去 Petdex 社区逛逛 ↗',
     ecoCredit: '原创工位伙伴（主角馒头及未来陆续精心打磨推出的原创萌宠）拥有全套细腻动作与剧情互动；外部社区伙伴来自开放的 Petdex 社区创作者们，二者共同组成越来越热闹的工位小狗大家庭。',
     ecoTags: ['水豚萌宠', '科幻机器人', '经典瓦力', '像素吉祥物', '森林龙猫', '元气卡比', '呆萌柴犬', '月亮小狐'],
@@ -592,8 +657,15 @@ const I18N = {
     ecoP2Title: '全庫直搜，一秒找到', ecoP2Desc: '直接搜名字、編號或貼上 Petdex 連結，五千多隻社區夥伴裡想養誰都能精準定位。',
     ecoP3Title: '高清原畫，分區清晰', ecoP3Desc: '完整保留社區原畫質感，領養小屋裡原創夥伴與外部匯入清晰分區，各顯神通不混雜。',
     ecoP4Title: '離線陪伴，隨時換班', ecoP4Desc: '領回家後斷網照樣活蹦亂跳；小窩隨時換班值守，想騰位置給新歡也能一鍵棄養。',
-    ecoHint: '🐾 點一點上面的社區小夥伴，下載軟體後打開「匯入 Petdex 寵物」就能把牠請上桌面！',
-    ecoPickToast: (name, slug) => `✨ 喜歡「${name}」？打開軟體裡的寵物圖鑑，搜 "${slug}" 一鍵就能領回桌角！`,
+    ecoHint: '🐾 點「下載寵物包」取得離線 .pet.zip，拖給桌角小寵物即可秒變新夥伴！',
+    ecoSearchPlaceholder: '搜尋 5,400+ 寵物（輸入名字、ID 如 eve / lulu-capybara-2 或貼上連結）',
+    ecoSearchBtn: '搜尋寵物', ecoTabPop: '熱門精選', ecoTabNew: '最新發布', ecoTabRand: '隨機盲盒',
+    ecoLoadMore: '載入更多寵物', ecoDlBtn: '⬇ 下載寵物包',
+    ecoDropGuide: '💡 離線一鍵匯入：在下方檢索並下載 .pet.zip 寵物包後，直接拖到桌面上的小寵物身上放開，即可一鍵匯入（斷網/內網電腦也能用）！',
+    ecoStatusFmt: (shown, total) => `已展示 ${shown} / ${total} 隻社區寵物`,
+    ecoEmpty: '未找到符合的寵物，換個關鍵字試試吧～',
+    ecoLoading: '正在載入 5,400+ 社區圖鑑…',
+    ecoPickToast: (name, slug) => `✨ 正在下載「${name}」離線寵物包（DeskPup-Pet-${slug}.pet.zip），下載完直接拖到桌面小寵物身上即可匯入！`,
     ecoCtaDownload: '下載軟體，逛內建圖鑑', ecoCtaSite: '去 Petdex 社區逛逛 ↗',
     ecoCredit: '原創工位夥伴（主角饅頭及未來陸續精心打磨推出的原創萌寵）擁有全套細膩動作與劇情互動；外部社區夥伴來自開放的 Petdex 社區創作者們，二者共同組成越來越熱鬧的工位小狗大家庭。',
     ecoTags: ['水豚萌寵', '科幻機器人', '經典瓦力', '像素吉祥物', '森林龍貓', '元氣卡比', '呆萌柴犬', '月亮小狐'],
@@ -650,8 +722,15 @@ const I18N = {
     ecoP2Title: 'Search All 5,400+ Instantly', ecoP2Desc: 'Search by name, slug, or paste a Petdex link to find your exact favorite companion in seconds.',
     ecoP3Title: 'Crisp Art, Clean Separation', ecoP3Desc: 'Preserves full original artwork quality, with Original pals and Community imports neatly separated in your cabin.',
     ecoP4Title: 'Works Offline, Swap Anytime', ecoP4Desc: 'Once adopted, they stay lively even without Wi-Fi. Rotate shifts or release a pet anytime to welcome someone new.',
-    ecoHint: '🐾 Click a community pal above — open "Import Petdex Pet" inside Desk Pup to bring them to your desktop!',
-    ecoPickToast: (name, slug) => `✨ Love ${name}? Search "${slug}" in Desk Pup's built-in gallery to adopt them in one click!`,
+    ecoHint: '🐾 Click "Download Pack" to get an offline .pet.zip — drag & drop it onto your desktop pet to import!',
+    ecoSearchPlaceholder: 'Search 5,400+ pets by name, ID (e.g. eve / lulu-capybara-2) or Petdex URL',
+    ecoSearchBtn: 'Search', ecoTabPop: 'Popular', ecoTabNew: 'Newest', ecoTabRand: 'Random',
+    ecoLoadMore: 'Load More Pets', ecoDlBtn: '⬇ Download Pack',
+    ecoDropGuide: '💡 Offline 1-Click Import: Download any .pet.zip pack below and drag-and-drop it directly onto your desktop pet (works completely offline)!',
+    ecoStatusFmt: (shown, total) => `Showing ${shown} / ${total} community pets`,
+    ecoEmpty: 'No matching pets found — try another keyword!',
+    ecoLoading: 'Loading 5,400+ community gallery…',
+    ecoPickToast: (name, slug) => `✨ Downloading ${name} (DeskPup-Pet-${slug}.pet.zip) — drag & drop it onto your desktop pet to import!`,
     ecoCtaDownload: 'Download & Open Gallery', ecoCtaSite: 'Visit Petdex Community ↗',
     ecoCredit: 'Our handcrafted original star (Mantou, with more carefully polished originals to come) features full bespoke animations and stories; external community pets come from open Petdex creators — together building a richer desktop pet world.',
     ecoTags: ['Capybara', 'Sci-Fi Bot', 'Classic Wall-E', 'Pixel Mascot', 'Forest Spirit', 'Pink Puff', 'Shiba Inu', 'Moon Fox'],
@@ -708,8 +787,15 @@ const I18N = {
     ecoP2Title: '5,400+ 匹から一発検索', ecoP2Desc: '名前やID、Petdex リンクをそのまま検索して、推しの子をすぐお迎えできます。',
     ecoP3Title: 'くっきり高画質＆すっきり分類', ecoP3Desc: '元のドット絵や質感をそのまま再現。お迎え画面ではオリジナルとコミュニティ仲間を分けて整理。',
     ecoP4Title: 'オフラインOK・交代も自由', ecoP4Desc: '一度お迎えすればネットがなくても元気いっぱい。当番交代もお別れ（卒業）もワンクリックです。',
-    ecoHint: '🐾 上の子をクリックしてみて！アプリ内の「Petdex からお迎え」で検索するとすぐ連れてこられます',
-    ecoPickToast: (name, slug) => `✨ 「${name}」が気になる？アプリ内図鑑で "${slug}" と検索するだけでお迎えできます！`,
+    ecoHint: '🐾 「ペット取得」でオフライン .pet.zip を保存し、デスクトップのペットへドラッグ＆ドロップするだけ！',
+    ecoSearchPlaceholder: '5,400+ 匹を検索（名前・ID 例 eve / lulu-capybara-2 や URL）',
+    ecoSearchBtn: '検索', ecoTabPop: '人気順', ecoTabNew: '新着', ecoTabRand: 'ランダム',
+    ecoLoadMore: 'もっと見る', ecoDlBtn: '⬇ ペット取得',
+    ecoDropGuide: '💡 オフライン導入：下の図鑑から .pet.zip をダウンロードして、デスクトップのペットにそのままドラッグ＆ドロップするだけで導入完了！',
+    ecoStatusFmt: (shown, total) => `${shown} / ${total} 匹を表示中`,
+    ecoEmpty: '一致するペットが見つかりませんでした。別の言葉で試してみてね！',
+    ecoLoading: '5,400+ コミュニティ図鑑を読み込み中…',
+    ecoPickToast: (name, slug) => `✨ 「${name}」パック（DeskPup-Pet-${slug}.pet.zip）をダウンロード中！そのままペットへドロップしてね`,
     ecoCtaDownload: 'ダウンロードして図鑑を開く', ecoCtaSite: 'Petdex コミュニティを見る ↗',
     ecoCredit: 'オリジナル相棒（マントウ＆今後じっくり磨き上げていく新作）はフルアクション対応。コミュニティ仲間はオープンな Petdex クリエイターの作品で、両方が集まるにぎやかなデスク世界を目指しています。',
     ecoTags: ['カピバラ', 'ロボット', 'ウォーリー', 'マスコット', '森の精霊', 'カービィ', '柴犬', '月のキツネ'],
@@ -766,8 +852,15 @@ const I18N = {
     ecoP2Title: '5,400+ 전체 검색으로 1초 만에', ecoP2Desc: '이름, ID 또는 Petdex 링크만 입력하면 원하는 친구를 바로 찾아 입양할 수 있어요.',
     ecoP3Title: '원본 화질 그대로, 깔끔한 구분', ecoP3Desc: '원작의 선명한 감성을 그대로 살리고, 입양 화면에서 오리지널과 커뮤니티 펫을 깔끔히 나눴어요.',
     ecoP4Title: '오프라인 동행, 자유로운 교대', ecoP4Desc: '한 번 데려오면 인터넷 없이도 활발하게 놀고, 언제든 교대 근무나 떠나보내기도 간편해요.',
-    ecoHint: '🐾 위 친구를 클릭해 보세요! 앱의 「Petdex 펫 가져오기」에서 검색하면 바로 책상으로 데려올 수 있어요',
-    ecoPickToast: (name, slug) => `✨ 「${name}」가 마음에 드시나요? 앱 도감에서 "${slug}" 검색 한 번으로 입양할 수 있어요!`,
+    ecoHint: '🐾 「펫 팩 받기」로 오프라인 .pet.zip을 받아 바탕화면 펫 위로 드래그하면 바로 가져옵니다!',
+    ecoSearchPlaceholder: '5,400+ 펫 검색 (이름, ID 예: eve / lulu-capybara-2 또는 URL)',
+    ecoSearchBtn: '검색', ecoTabPop: '인기순', ecoTabNew: '최신순', ecoTabRand: '랜덤 뽑기',
+    ecoLoadMore: '더 불러오기', ecoDlBtn: '⬇ 펫 팩 받기',
+    ecoDropGuide: '💡 오프라인 원클릭 가져오기: 아래에서 .pet.zip 팩을 내려받아 바탕화면 펫 위로 그대로 드래그해 놓으면 인터넷 없이도 바로 입양됩니다!',
+    ecoStatusFmt: (shown, total) => `${shown} / ${total}마리 표시 중`,
+    ecoEmpty: '일치하는 펫이 없습니다. 다른 검색어를 입력해 보세요!',
+    ecoLoading: '5,400+ 커뮤니티 도감 불러오는 중…',
+    ecoPickToast: (name, slug) => `✨ 「${name}」 팩(DeskPup-Pet-${slug}.pet.zip) 다운로드 중! 바탕화면 펫 위로 드래그해 놓으세요`,
     ecoCtaDownload: '다운로드하고 도감 열기', ecoCtaSite: 'Petdex 커뮤니티 가기 ↗',
     ecoCredit: '오리지널 주인공(만두 및 앞으로 정성껏 다듬어 선보일 신규 펫)은 풀 모션 상호작용을 제공하며, 외부 커뮤니티 펫은 열린 Petdex 크리에이터들의 작품으로 함께 더 풍성한 책상 생태계를 만들어 갑니다.',
     ecoTags: ['카피바라', 'SF 로봇', '클래식 월-E', '픽셀 마스코트', '숲의 정령', '커비', '시바견', '달빛 여우'],
@@ -833,49 +926,146 @@ function setLang(lang) {
   document.querySelectorAll('[data-i18n-html]').forEach(el => {
     el.innerHTML = t(el.dataset.i18nHtml);
   });
-  renderEcoGallery();
+  const searchInp = document.getElementById('ecoSearchInput');
+  if (searchInp) searchInp.placeholder = t('ecoSearchPlaceholder');
+  renderEcoCards();
   renderDynamicSite();
 }
 
-// ==================== Petdex Community Ecosystem Showcase ====================
-const ECO_PETS = [
-  { slug: 'lulu-capybara-2', name: '噜噜',   url: 'https://assets.petdex.dev/pets/lulu-capybara-9f9107636ecc/sprite.webp' },
-  { slug: 'eve',             name: 'EVE',    url: 'https://assets.petdex.dev/pets/eve-743f1e0e6b0d/sprite.webp' },
-  { slug: 'wall-e',          name: 'Wall-E', url: 'https://assets.petdex.dev/pets/wall-e-fa55b7ec9f31/sprite.webp' },
-  { slug: 'tiko',            name: 'Tiko',   url: 'https://assets.petdex.dev/pets/tiko-beefcdec1197/sprite.webp' },
-  { slug: 'totoro',          name: 'Totoro', url: 'https://assets.petdex.dev/community/totoro/spritesheet.webp' },
-  { slug: 'kirby',           name: 'Kirby',  url: 'https://assets.petdex.dev/pets/kirby-602269bf05c2/sprite.png' },
-  { slug: 'shiba-4',         name: 'Shiba',  url: 'https://assets.petdex.dev/pets/shiba-45151da349d6/sprite.webp' },
-  { slug: 'yueya-moon-fox',  name: '月芽',   url: 'https://assets.petdex.dev/pets/yueya-moon-fox-5d05020f901f/sprite.webp' }
+// ==================== Live Searchable Petdex Community Gallery & .pet.zip Downloader ====================
+const ECO_FALLBACK = [
+  { slug: 'lulu-capybara-2', displayName: '噜噜',   spritesheetUrl: 'https://assets.petdex.dev/pets/lulu-capybara-9f9107636ecc/sprite.webp' },
+  { slug: 'eve',             displayName: 'EVE',    spritesheetUrl: 'https://assets.petdex.dev/pets/eve-743f1e0e6b0d/sprite.webp' },
+  { slug: 'wall-e',          displayName: 'Wall-E', spritesheetUrl: 'https://assets.petdex.dev/pets/wall-e-fa55b7ec9f31/sprite.webp' },
+  { slug: 'tiko',            displayName: 'Tiko',   spritesheetUrl: 'https://assets.petdex.dev/pets/tiko-beefcdec1197/sprite.webp' },
+  { slug: 'totoro',          displayName: 'Totoro', spritesheetUrl: 'https://assets.petdex.dev/community/totoro/spritesheet.webp' },
+  { slug: 'kirby',           displayName: 'Kirby',  spritesheetUrl: 'https://assets.petdex.dev/pets/kirby-602269bf05c2/sprite.png' },
+  { slug: 'shiba-4',         displayName: 'Shiba',  spritesheetUrl: 'https://assets.petdex.dev/pets/shiba-45151da349d6/sprite.webp' },
+  { slug: 'yueya-moon-fox',  displayName: '月芽',   spritesheetUrl: 'https://assets.petdex.dev/pets/yueya-moon-fox-5d05020f901f/sprite.webp' }
 ];
+let ecoMode = 'popular';
+let ecoQuery = '';
+let ecoItems = [];
+let ecoTotal = 0;
+let ecoHasMore = true;
+let ecoLoading = false;
 
-function renderEcoGallery() {
-  const el = document.getElementById('ecoGallery');
-  if (!el) return;
-  const tags = (I18N[currentLang] && I18N[currentLang].ecoTags) || I18N['zh-CN'].ecoTags;
-  el.innerHTML = ECO_PETS.map((p, i) => `
-    <div class="eco-pet" onclick="pokeEcoPet(this, ${i})" title="${esc(p.name)}">
-      <span class="eco-heart">♥</span>
-      <div class="eco-thumb">
-        <img loading="lazy" src="/api/v1/petdex/png?thumb=1&url=${encodeURIComponent(p.url)}" alt="${esc(p.name)}" onerror="this.style.opacity='0.35'">
-      </div>
-      <div class="eco-pet-name">${esc(p.name)}</div>
-      <span class="eco-pet-tag">${esc(tags[i] || '')}</span>
-    </div>
-  `).join('');
+function switchEcoMode(mode) {
+  ecoMode = mode;
+  ecoQuery = '';
+  const inp = document.getElementById('ecoSearchInput');
+  if (inp) inp.value = '';
+  ['popular', 'newest', 'random'].forEach(m => {
+    const btn = document.getElementById('ecoTab-' + m);
+    if (btn) btn.classList.toggle('active', m === mode);
+  });
+  ecoItems = [];
+  ecoHasMore = true;
+  loadMoreEco();
 }
 
-function pokeEcoPet(card, idx) {
-  const p = ECO_PETS[idx];
-  if (!p) return;
+function quickEcoSearch(kw) {
+  const inp = document.getElementById('ecoSearchInput');
+  if (inp) inp.value = kw;
+  searchEcoCatalog();
+}
+
+function searchEcoCatalog() {
+  const inp = document.getElementById('ecoSearchInput');
+  const q = inp ? inp.value.trim() : '';
+  if (!q) { switchEcoMode('popular'); return; }
+  ecoMode = 'search';
+  ecoQuery = q;
+  ['popular', 'newest', 'random'].forEach(m => {
+    const btn = document.getElementById('ecoTab-' + m);
+    if (btn) btn.classList.remove('active');
+  });
+  ecoItems = [];
+  ecoHasMore = true;
+  loadMoreEco();
+}
+
+async function loadMoreEco() {
+  if (ecoLoading || !ecoHasMore) return;
+  ecoLoading = true;
+  const st = document.getElementById('ecoStatus');
+  const moreBtn = document.getElementById('ecoLoadMoreBtn');
+  if (st) st.textContent = t('ecoLoading');
+  if (moreBtn) moreBtn.disabled = true;
+  try {
+    const params = new URLSearchParams({
+      mode: ecoMode,
+      offset: String(ecoMode === 'random' ? 0 : ecoItems.length),
+      limit: '12'
+    });
+    if (ecoQuery) params.set('q', ecoQuery);
+    const res = await fetch('/api/v1/petdex/catalog?' + params.toString());
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const batch = data.items || [];
+    ecoTotal = data.total || batch.length;
+    ecoHasMore = !!data.hasMore && batch.length > 0;
+    ecoItems = ecoItems.concat(batch);
+  } catch {
+    if (!ecoItems.length) {
+      ecoItems = ECO_FALLBACK.slice();
+      ecoTotal = ecoItems.length;
+    }
+    ecoHasMore = false;
+  } finally {
+    ecoLoading = false;
+    renderEcoCards();
+  }
+}
+
+function renderEcoCards() {
+  const el = document.getElementById('ecoGallery');
+  if (!el) return;
+  const dlLabel = t('ecoDlBtn');
+  if (!ecoItems.length && !ecoLoading) {
+    el.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--muted);padding:26px">${esc(t('ecoEmpty'))}</div>`;
+  } else {
+    el.innerHTML = ecoItems.map((p, i) => {
+      const name = p.displayName || p.slug;
+      const packUrl = `/api/v1/petdex/pack?slug=${encodeURIComponent(p.slug)}`;
+      return `
+        <div class="eco-pet" onclick="pokeEcoCard(this)">
+          <span class="eco-heart">♥</span>
+          <div class="eco-thumb">
+            <img loading="lazy" src="/api/v1/petdex/png?thumb=1&url=${encodeURIComponent(p.spritesheetUrl)}" alt="${esc(name)}" onerror="this.style.opacity='0.35'">
+          </div>
+          <div class="eco-pet-name" title="${esc(name)}">${esc(name)}</div>
+          <div class="eco-pet-slug" title="${esc(p.slug)}">ID: ${esc(p.slug)}</div>
+          <a class="eco-dl-btn" href="${packUrl}" download="DeskPup-Pet-${esc(p.slug)}.pet.zip" onclick="event.stopPropagation();announceEcoDownload(${i})">${esc(dlLabel)}</a>
+        </div>
+      `;
+    }).join('');
+  }
+  const st = document.getElementById('ecoStatus');
+  if (st) {
+    st.textContent = ecoItems.length ? I18N[currentLang].ecoStatusFmt(ecoItems.length, ecoTotal) : '';
+  }
+  const moreBtn = document.getElementById('ecoLoadMoreBtn');
+  if (moreBtn) {
+    moreBtn.style.display = ecoHasMore ? '' : 'none';
+    moreBtn.disabled = false;
+  }
+}
+
+function pokeEcoCard(card) {
   card.classList.remove('hop');
   void card.offsetWidth;
   card.classList.add('hop');
   setTimeout(() => card.classList.remove('hop'), 600);
+}
+
+function announceEcoDownload(idx) {
+  const p = ecoItems[idx];
+  if (!p) return;
   const toast = document.getElementById('ecoToast');
   if (toast) {
     const fn = (I18N[currentLang] && I18N[currentLang].ecoPickToast) || I18N['zh-CN'].ecoPickToast;
-    toast.textContent = fn(p.name, p.slug);
+    toast.textContent = fn(p.displayName || p.slug, p.slug);
   }
 }
 
@@ -1161,6 +1351,7 @@ function renderDynamicSite() {
 
 async function initSite() {
   setLang(currentLang);
+  loadMoreEco();
   try {
     const res = await fetch('/api/v1/public/site');
     if (res.ok) {

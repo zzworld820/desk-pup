@@ -20,7 +20,7 @@ import java.util.concurrent.*;
  * authentication + /admin embedded web console.
  */
 public final class RelayServer implements AutoCloseable {
-    static final String SERVER_VERSION = "0.1.38-relay.8";
+    static final String SERVER_VERSION = "0.1.42-relay.9";
     private static final int MAX_JSON_BYTES = 128 * 1024;
     private static final int MAX_INSTALLER_BYTES = 160 * 1024 * 1024;
 
@@ -45,6 +45,8 @@ public final class RelayServer implements AutoCloseable {
     private final HttpServer http;
     private final ExecutorService workers;
     private final ScheduledExecutorService janitor;
+    private volatile List<Map<String, Object>> petdexCatalogCache;
+    private volatile long petdexCatalogFetchedAt;
 
     RelayServer(RelayConfig config) throws Exception {
         this.config = config;
@@ -201,6 +203,14 @@ public final class RelayServer implements AutoCloseable {
             }
             if ("GET".equals(method) && "/api/v1/petdex/png".equals(path)) {
                 handlePetdexPngProxy(ex);
+                return;
+            }
+            if ("GET".equals(method) && "/api/v1/petdex/catalog".equals(path)) {
+                handlePetdexCatalog(ex);
+                return;
+            }
+            if ("GET".equals(method) && "/api/v1/petdex/pack".equals(path)) {
+                handlePetdexPackDownload(ex);
                 return;
             }
             if ("POST".equals(method) && "/api/v1/feedback".equals(path)) {
@@ -623,6 +633,215 @@ public final class RelayServer implements AutoCloseable {
         }
         ex.getResponseHeaders().set("Cache-Control", "public, max-age=604800");
         sendBytes(ex, 200, "image/png", Files.readAllBytes(cached));
+    }
+
+    private synchronized List<Map<String, Object>> loadPetdexManifest() throws IOException {
+        long now = System.currentTimeMillis();
+        if (petdexCatalogCache != null && !petdexCatalogCache.isEmpty() && now - petdexCatalogFetchedAt < 30 * 60_000L) {
+            return petdexCatalogCache;
+        }
+        try {
+            var client = java.net.http.HttpClient.newBuilder()
+                    .connectTimeout(java.time.Duration.ofSeconds(8))
+                    .followRedirects(java.net.http.HttpClient.Redirect.NORMAL).build();
+            var req = java.net.http.HttpRequest.newBuilder(java.net.URI.create("https://petdex.dev/api/manifest"))
+                    .header("User-Agent", "DeskPup-Relay/" + SERVER_VERSION)
+                    .timeout(java.time.Duration.ofSeconds(20)).GET().build();
+            var res = client.send(req, java.net.http.HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if (res.statusCode() < 200 || res.statusCode() >= 300) {
+                throw new IOException("manifest HTTP " + res.statusCode());
+            }
+            com.google.gson.JsonElement root = com.google.gson.JsonParser.parseString(res.body());
+            com.google.gson.JsonArray arr = root.isJsonObject() && root.getAsJsonObject().has("pets")
+                    ? root.getAsJsonObject().getAsJsonArray("pets")
+                    : (root.isJsonArray() ? root.getAsJsonArray() : new com.google.gson.JsonArray());
+            List<Map<String, Object>> list = new ArrayList<>(arr.size());
+            for (com.google.gson.JsonElement el : arr) {
+                if (!el.isJsonObject()) continue;
+                var o = el.getAsJsonObject();
+                String slug = o.has("slug") && !o.get("slug").isJsonNull() ? o.get("slug").getAsString().trim() : "";
+                String sprite = o.has("spritesheetUrl") && !o.get("spritesheetUrl").isJsonNull() ? o.get("spritesheetUrl").getAsString().trim() : "";
+                if (slug.isEmpty() || !sprite.startsWith("https://assets.petdex.dev/")) continue;
+                String name = o.has("displayName") && !o.get("displayName").isJsonNull() ? o.get("displayName").getAsString().trim() : slug;
+                String by = o.has("submittedBy") && !o.get("submittedBy").isJsonNull() ? o.get("submittedBy").getAsString().trim() : "";
+                String kind = o.has("kind") && !o.get("kind").isJsonNull() ? o.get("kind").getAsString().trim() : "";
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("slug", slug);
+                item.put("displayName", name.isEmpty() ? slug : name);
+                item.put("submittedBy", by);
+                item.put("kind", kind);
+                item.put("spritesheetUrl", sprite);
+                list.add(item);
+            }
+            if (!list.isEmpty()) {
+                petdexCatalogCache = List.copyOf(list);
+                petdexCatalogFetchedAt = now;
+            }
+            return petdexCatalogCache == null ? List.of() : petdexCatalogCache;
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            throw new IOException("interrupted", ie);
+        }
+    }
+
+    private void handlePetdexCatalog(HttpExchange ex) throws IOException {
+        Map<String, String> q = parseQuery(ex.getRequestURI().getRawQuery());
+        String mode = q.getOrDefault("mode", "popular").trim().toLowerCase(Locale.ROOT);
+        String rawQuery = q.getOrDefault("q", "").trim();
+        int offset = Math.max(0, parseIntSafe(q.get("offset"), 0));
+        int limit = Math.max(1, Math.min(48, parseIntSafe(q.get("limit"), 12)));
+
+        List<Map<String, Object>> all;
+        try {
+            all = loadPetdexManifest();
+        } catch (IOException err) {
+            sendError(ex, 502, "暂时无法连接 Petdex 社区图鉴：" + err.getMessage());
+            return;
+        }
+
+        List<Map<String, Object>> ordered;
+        if (!rawQuery.isEmpty() || "search".equals(mode)) {
+            String needle = rawQuery.toLowerCase(Locale.ROOT);
+            int idx = needle.indexOf("/pets/");
+            if (idx >= 0) needle = needle.substring(idx + 6).replaceAll("[/?#].*$", "").trim();
+            needle = needle.replace("npx petdex@latest install", "").trim();
+            List<Map<String, Object>> exact = new ArrayList<>();
+            List<Map<String, Object>> prefix = new ArrayList<>();
+            List<Map<String, Object>> contains = new ArrayList<>();
+            for (var item : all) {
+                String s = String.valueOf(item.get("slug")).toLowerCase(Locale.ROOT);
+                String n = String.valueOf(item.get("displayName")).toLowerCase(Locale.ROOT);
+                String b = String.valueOf(item.get("submittedBy")).toLowerCase(Locale.ROOT);
+                if (s.equals(needle) || n.equals(needle)) exact.add(item);
+                else if (s.startsWith(needle) || n.startsWith(needle)) prefix.add(item);
+                else if (s.contains(needle) || n.contains(needle) || b.contains(needle)) contains.add(item);
+            }
+            ordered = new ArrayList<>(exact.size() + prefix.size() + contains.size());
+            ordered.addAll(exact);
+            ordered.addAll(prefix);
+            ordered.addAll(contains);
+        } else if ("newest".equals(mode)) {
+            ordered = new ArrayList<>(all);
+            Collections.reverse(ordered);
+        } else if ("random".equals(mode)) {
+            ordered = new ArrayList<>(all);
+            Collections.shuffle(ordered, new Random());
+        } else {
+            List<String> featured = List.of("lulu-capybara-2", "eve", "wall-e", "tiko", "totoro", "kirby", "shiba-4", "yueya-moon-fox", "cat", "ghost", "frog", "slime");
+            Map<String, Map<String, Object>> bySlug = new HashMap<>();
+            for (var item : all) bySlug.put(String.valueOf(item.get("slug")), item);
+            ordered = new ArrayList<>(all.size());
+            Set<String> picked = new HashSet<>();
+            for (String fs : featured) {
+                var hit = bySlug.get(fs);
+                if (hit != null && picked.add(fs)) ordered.add(hit);
+            }
+            for (var item : all) {
+                if (picked.add(String.valueOf(item.get("slug")))) ordered.add(item);
+            }
+        }
+
+        int total = ordered.size();
+        int from = Math.min(offset, total);
+        int to = Math.min(from + limit, total);
+        List<Map<String, Object>> slice = ordered.subList(from, to);
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("total", total);
+        resp.put("catalogTotal", all.size());
+        resp.put("offset", from);
+        resp.put("hasMore", "random".equals(mode) || to < total);
+        resp.put("items", slice);
+        sendJson(ex, 200, resp);
+    }
+
+    private void handlePetdexPackDownload(HttpExchange ex) throws IOException {
+        Map<String, String> q = parseQuery(ex.getRequestURI().getRawQuery());
+        String slug = q.getOrDefault("slug", "").trim();
+        if (slug.isEmpty() || !slug.matches("[a-zA-Z0-9._-]{1,80}")) {
+            sendError(ex, 400, "无效的宠物 ID");
+            return;
+        }
+        List<Map<String, Object>> all;
+        try {
+            all = loadPetdexManifest();
+        } catch (IOException err) {
+            sendError(ex, 502, "暂时无法连接 Petdex 社区图鉴");
+            return;
+        }
+        Map<String, Object> target = null;
+        for (var item : all) {
+            if (slug.equals(item.get("slug"))) { target = item; break; }
+        }
+        if (target == null) {
+            sendError(ex, 404, "未找到该宠物：" + slug);
+            return;
+        }
+        String spriteUrl = String.valueOf(target.get("spritesheetUrl"));
+        String displayName = String.valueOf(target.get("displayName"));
+        String submittedBy = String.valueOf(target.getOrDefault("submittedBy", ""));
+        String safeSlug = slug.replaceAll("[^a-zA-Z0-9._-]", "-");
+
+        Path packCacheDir = Files.createDirectories(config.dataDir.resolve("petdex-pack-cache"));
+        Path zipFile = packCacheDir.resolve(safeSlug + ".pet.zip");
+        if (!Files.isRegularFile(zipFile) || Files.size(zipFile) == 0) {
+            Path tmpIn = Files.createTempFile(packCacheDir, "in-", ".webp");
+            Path tmpPng = Files.createTempFile(packCacheDir, "out-", ".png");
+            Path tmpZip = Files.createTempFile(packCacheDir, "pkg-", ".zip");
+            try {
+                var client = java.net.http.HttpClient.newBuilder()
+                        .connectTimeout(java.time.Duration.ofSeconds(8))
+                        .followRedirects(java.net.http.HttpClient.Redirect.NORMAL).build();
+                var req = java.net.http.HttpRequest.newBuilder(java.net.URI.create(spriteUrl))
+                        .timeout(java.time.Duration.ofSeconds(25)).GET().build();
+                var res = client.send(req, java.net.http.HttpResponse.BodyHandlers.ofByteArray());
+                if (res.statusCode() < 200 || res.statusCode() >= 300 || res.body().length == 0 || res.body().length > 12 * 1024 * 1024) {
+                    sendError(ex, 502, "下载宠物原图失败");
+                    return;
+                }
+                Files.write(tmpIn, res.body());
+                String py = "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGBA').save(sys.argv[2],'PNG')";
+                Process proc = new ProcessBuilder("python3", "-c", py, tmpIn.toString(), tmpPng.toString())
+                        .redirectErrorStream(true).start();
+                if (proc.waitFor() != 0 || Files.size(tmpPng) == 0) {
+                    sendError(ex, 500, "转换离线 PNG 失败");
+                    return;
+                }
+                Map<String, Object> meta = new LinkedHashMap<>();
+                meta.put("slug", safeSlug);
+                meta.put("displayName", displayName);
+                meta.put("description", submittedBy.isEmpty() ? "来自 Petdex 社区的离线宠物包。" : "来自 Petdex 社区创作者 " + submittedBy + "。");
+                meta.put("spritesheetPath", "spritesheet.png");
+                meta.put("source", "petdex.dev");
+                byte[] metaBytes = gson.toJson(meta).getBytes(StandardCharsets.UTF_8);
+                byte[] pngBytes = Files.readAllBytes(tmpPng);
+
+                try (var zos = new java.util.zip.ZipOutputStream(Files.newOutputStream(tmpZip))) {
+                    zos.putNextEntry(new java.util.zip.ZipEntry("pet.json"));
+                    zos.write(metaBytes);
+                    zos.closeEntry();
+                    zos.putNextEntry(new java.util.zip.ZipEntry("spritesheet.png"));
+                    zos.write(pngBytes);
+                    zos.closeEntry();
+                }
+                Files.move(tmpZip, zipFile, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                sendError(ex, 500, "打包被中断");
+                return;
+            } finally {
+                Files.deleteIfExists(tmpIn);
+                Files.deleteIfExists(tmpPng);
+                Files.deleteIfExists(tmpZip);
+            }
+        }
+        ex.getResponseHeaders().set("Content-Disposition", "attachment; filename=\"DeskPup-Pet-" + safeSlug + ".pet.zip\"");
+        ex.getResponseHeaders().set("Cache-Control", "public, max-age=86400");
+        sendBytes(ex, 200, "application/zip", Files.readAllBytes(zipFile));
+    }
+
+    private static int parseIntSafe(String raw, int fallback) {
+        if (raw == null || raw.isBlank()) return fallback;
+        try { return Integer.parseInt(raw.trim()); } catch (NumberFormatException e) { return fallback; }
     }
 
     private void handlePublicDownload(HttpExchange ex, String rawPlatform) throws IOException, SQLException {

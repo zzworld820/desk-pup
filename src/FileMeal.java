@@ -52,6 +52,14 @@ class FileMeal extends TransferHandler {
                 s.setDropAction(COPY);
                 return handleUpdateDrop(path);
             }
+            if(attributes.isRegularFile()&&PetdexArt.isOfflinePetZip(path)){
+                if((s.getSourceDropActions()&COPY)==0){
+                    p.say(I18n.t("请以复制方式拖入，原包要留着。"));
+                    return false;
+                }
+                s.setDropAction(COPY);
+                return handlePetPackDrop(path);
+            }
             return serveMeal(path,attributes);
         }catch(Exception e){p.say(I18n.t("没能移入回收站，这顿没吃成。"));return false;}
     }
@@ -118,6 +126,34 @@ class FileMeal extends TransferHandler {
                     p.say(I18n.t("这锅大杂烩没处理完。"));
                 }finally{
                     servingBatch=false;
+                }
+            }
+        }.execute();
+        return true;
+    }
+
+    private boolean handlePetPackDrop(Path path){
+        p.say(I18n.t("正在拆开新伙伴包裹…"));
+        new SwingWorker<java.util.Properties,Void>(){
+            @Override protected java.util.Properties doInBackground() throws Exception {
+                java.util.Properties base=p.packs.isEmpty()?p.pack:p.packs.get(0);
+                return PetdexArt.importOfflineZip(path,base);
+            }
+            @Override protected void done(){
+                try{
+                    java.util.Properties imported=get();
+                    String id=imported.getProperty("id","");
+                    String name=imported.getProperty("name",id);
+                    p.packs.removeIf(k->id.equals(k.getProperty("id")));
+                    p.packs.add(imported);
+                    p.act(Action.GREET,I18n.tf("欢迎新伙伴「%s」入住！",name),5);
+                    if(Cabin.confirm(p.frame,I18n.t("离线宠物导入成功"),
+                            I18n.tf("已成功导入「%s」！现在打开「我的宠物」去领养或换班吗？",name))){
+                        p.openRoster();
+                    }
+                }catch(Exception err){
+                    Throwable cause=err instanceof ExecutionException && err.getCause()!=null?err.getCause():err;
+                    p.say(I18n.t("导入宠物包失败：")+cause.getMessage());
                 }
             }
         }.execute();

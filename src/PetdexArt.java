@@ -95,6 +95,82 @@ final class PetdexArt {
         return result;
     }
 
+    /** Checks whether a .zip file is an offline Petdex pet pack (contains pet.json). */
+    static boolean isOfflinePetZip(Path path) {
+        if (path == null) return false;
+        String lower = path.getFileName().toString().toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".pet.zip")) return true;
+        if (!lower.endsWith(".zip")) return false;
+        try (var zf = new java.util.zip.ZipFile(path.toFile())) {
+            var entries = zf.entries();
+            while (entries.hasMoreElements()) {
+                String name = entries.nextElement().getName().replace('\\', '/');
+                if (name.equals("pet.json") || name.endsWith("/pet.json")) return true;
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    /** Safely extracts an offline .pet.zip into ~/.petdex/pets/<slug>/ and returns its Desk Pup Properties pack. */
+    static Properties importOfflineZip(Path zipPath, Properties base) throws IOException {
+        if (zipPath == null || !Files.isRegularFile(zipPath)) throw new IOException("离线宠物包不存在");
+        if (Files.size(zipPath) > 24L * 1024 * 1024) throw new IOException("离线宠物包过大（超过 24MB）");
+
+        String jsonText = null;
+        String spriteName = null;
+        byte[] spriteBytes = null;
+
+        try (var zf = new java.util.zip.ZipFile(zipPath.toFile())) {
+            var entries = zf.entries();
+            while (entries.hasMoreElements()) {
+                var entry = entries.nextElement();
+                if (entry.isDirectory()) continue;
+                String norm = entry.getName().replace('\\', '/');
+                if (norm.contains("..")) continue;
+                String baseName = norm.contains("/") ? norm.substring(norm.lastIndexOf('/') + 1) : norm;
+                if ("pet.json".equals(baseName)) {
+                    try (var in = zf.getInputStream(entry)) {
+                        jsonText = new String(in.readNBytes(256 * 1024), StandardCharsets.UTF_8);
+                    }
+                } else if (baseName.toLowerCase(Locale.ROOT).endsWith(".png") || baseName.toLowerCase(Locale.ROOT).endsWith(".webp")) {
+                    if (spriteBytes == null || baseName.toLowerCase(Locale.ROOT).endsWith(".png")) {
+                        try (var in = zf.getInputStream(entry)) {
+                            spriteBytes = in.readNBytes(20 * 1024 * 1024);
+                            spriteName = baseName;
+                        }
+                    }
+                }
+            }
+        }
+        if (jsonText == null || spriteBytes == null || spriteBytes.length == 0) {
+            throw new IOException("离线包缺少 pet.json 或宠物图集文件");
+        }
+        com.google.gson.JsonObject metaObj = com.google.gson.JsonParser.parseString(jsonText).getAsJsonObject();
+        String jsonSlug = metaObj.has("slug") && !metaObj.get("slug").isJsonNull() ? metaObj.get("slug").getAsString().trim() : "";
+        String rawSlug = !jsonSlug.isBlank()
+                ? jsonSlug
+                : zipPath.getFileName().toString().replaceAll("(?i)^deskpup-pet-|\\.pet\\.zip$|\\.zip$", "");
+        String safeSlug = rawSlug.replaceAll("[^a-zA-Z0-9._-]", "-");
+        if (safeSlug.isBlank()) safeSlug = "offline-pet-" + Math.abs(zipPath.hashCode());
+
+        Path petDir = Files.createDirectories(
+                Path.of(System.getProperty("user.home", ".")).resolve(".petdex/pets").resolve(safeSlug));
+        Path sheetOut = petDir.resolve(spriteName);
+        Files.write(sheetOut, spriteBytes);
+
+        // Rewrite pet.json so spritesheetPath matches the extracted sprite file cleanly
+        metaObj.addProperty("slug", safeSlug);
+        metaObj.addProperty("spritesheetPath", spriteName);
+        Files.writeString(petDir.resolve("pet.json"), GSON.toJson(metaObj), StandardCharsets.UTF_8);
+
+        Properties pack = packFromDir(petDir, base);
+        if (pack == null) throw new IOException("无法解析离线宠物包");
+        // Verify image loads cleanly right away
+        PetdexArt loaded = load(pack.getProperty("petdexSheet"));
+        if (loaded == null) throw new IOException("离线宠物图片无法解码（建议使用包含 spritesheet.png 的官方离线包）");
+        return pack;
+    }
+
     static Properties packFromDir(Path dir, Properties base) {
         Path metaFile = dir.resolve("pet.json");
         if (!Files.isRegularFile(metaFile)) return null;
