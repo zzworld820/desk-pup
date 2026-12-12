@@ -531,6 +531,27 @@ final class RelayStore implements AutoCloseable {
         }
     }
 
+    synchronized boolean recordWalk(UUID from,UUID to,String action)throws SQLException{
+        String f=from.toString(),t=to.toString();
+        if(!areFriends(f,t))return false;
+        long now=System.currentTimeMillis();
+        try(var q=conn.prepareStatement("SELECT 1 FROM accounts WHERE account_id=? AND last_seen>=?")){
+            q.setString(1,t);q.setLong(2,now-config.onlineWindowMs);
+            try(var rows=q.executeQuery()){if(!rows.next())return false;}
+        }
+        // Keep at most one pending message per direction and verb, independent of session count.
+        try(var del=conn.prepareStatement("DELETE FROM friend_events WHERE from_id=? AND to_id=? AND action LIKE ?")){
+            del.setString(1,f);del.setString(2,t);
+            del.setString(3,action.substring(0,action.indexOf(':',5)+1)+"%");
+            del.executeUpdate();
+        }
+        try(var add=conn.prepareStatement("INSERT INTO friend_events(from_id,to_id,action,created_at) VALUES(?,?,?,?)")){
+            add.setString(1,f);add.setString(2,t);add.setString(3,action);add.setLong(4,now);
+            add.executeUpdate();
+        }
+        return true;
+    }
+
     synchronized boolean recordFriendKnock(UUID fromId, UUID targetId) throws SQLException {
         String f = fromId.toString();
         String t = targetId.toString();
@@ -871,6 +892,7 @@ final class RelayStore implements AutoCloseable {
                     eventIds.add(rs.getLong(1));
                     String evAction = rs.getString(3);
                     long evCreatedAt = rs.getLong(13);
+                    if(evAction.startsWith("walk:") && now-evCreatedAt>20000)continue;
                     if ("knock".equals(evAction) && (now - evCreatedAt) > 180_000L) {
                         continue; // Expire stale knocks if recipient was offline
                     }

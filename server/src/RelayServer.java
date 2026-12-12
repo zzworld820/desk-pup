@@ -20,7 +20,7 @@ import java.util.concurrent.*;
  * authentication + /admin embedded web console.
  */
 public final class RelayServer implements AutoCloseable {
-    static final String SERVER_VERSION = "0.1.42-relay.9";
+    static final String SERVER_VERSION = "0.1.52-relay.10";
     private static final int MAX_JSON_BYTES = 128 * 1024;
     private static final int MAX_INSTALLER_BYTES = 160 * 1024 * 1024;
 
@@ -447,12 +447,21 @@ public final class RelayServer implements AutoCloseable {
         UUID targetId = parseUuid(req.targetId(), "targetId");
         if (fromId.equals(targetId)) { sendError(ex, 400, "不能向自己发送好友操作"); return; }
         String action = req.action() == null ? "" : req.action().trim();
-        if (!"request".equals(action) && !"accepted".equals(action) && !"knock".equals(action)) {
+        boolean walk=action.matches("walk:(invite|join|ok|leave|end):[0-9a-f-]{36}:[A-Z_]{1,24}:[0-9]{1,3}") ||
+                action.matches("walk:(join|ok):[0-9a-f-]{36}:[A-Z_]{1,24}:[0-9]{1,3}:[A-Za-z0-9_-]{1,1600}");
+        if (!walk && !"request".equals(action) && !"accepted".equals(action) && !"knock".equals(action)) {
             sendError(ex, 400, "不支持的好友动作：" + action);
             return;
         }
         if (!enforceAccountAuth(ex, fromId.toString())) return;
         if (!enforceDeviceSession(ex, fromId.toString(), clientIp, false)) return;
+        if(walk){
+            if(!store.recordWalk(fromId,targetId,action)){
+                sendError(ex,403,"只有在线好友可以结伴散步");return;
+            }
+            sendJson(ex,200,Map.of("ok",true));
+            return;
+        }
         if ("knock".equals(action)) {
             if (!store.recordFriendKnock(fromId, targetId)) {
                 sendError(ex, 403, "只有互为好友后才能上门敲门打招呼");

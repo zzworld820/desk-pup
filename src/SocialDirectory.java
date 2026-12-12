@@ -147,6 +147,11 @@ final class LanDirectory implements SocialDirectory {
                 if(!c.relation.equals("outgoing")&&invited.remove(f[2])==null)return;
                 c=change(c,"friend",c.open);
             }
+            if(m.action.startsWith("walk:")){
+                if(friend(m.id)&&!hidden()&&!net.lanClonePaused)
+                    javax.swing.SwingUtilities.invokeLater(()->net.pet.longActivity.party.receive(net.pet,card,m.action));
+                return;
+            }
             if(m.action.equals("knock")){
                 if(!friend(m.id)||hidden())return;
                 net.offerToFriend(m.id,ip);

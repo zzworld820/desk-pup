@@ -113,6 +113,15 @@ public final class ServerEndToEndTest {
                     && aliceId.equals(bobKnockSync.friendEvents().get(0).accountId()),
                     "Bob should receive friend knock greeting event");
 
+            String trip="walk:invite:"+UUID.randomUUID()+":GUILIN:118";
+            client.sendFriendAction(aliceId,bobId,trip);
+            client.sendFriendAction(aliceId,bobId,trip);
+            var walking=client.sync(bobId,34).friendEvents();
+            check(walking.size()==1 && trip.equals(walking.get(0).action()),"deliver one fresh walk invite");
+            String roster=trip.replace("walk:invite:","walk:ok:")+":AAAB-ef_g";
+            client.sendFriendAction(aliceId,bobId,roster);
+            check(client.sync(bobId,34).friendEvents().get(0).action().equals(roster),"relay team snapshot");
+
             // 6. E2E Encrypted Mail Relay -> Decrypt -> Burn-After-ACK -> Encrypted Receipt
             UUID letterId = UUID.randomUUID();
             String secretBody = "只有芝麻能解密看到的绝密竹笋坐标！";

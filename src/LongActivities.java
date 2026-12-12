@@ -66,6 +66,7 @@ final class LongActivities {
 
     private final Random rng = new Random();
     private Mode mode = Mode.NONE;
+    final WalkParty party=new WalkParty();
     private final TrailGuests guests=new TrailGuests(rng);
     private final VillageEncounters encounters=new VillageEncounters(rng);
     private long hopStartNs, lastScenePressNs;
@@ -173,6 +174,7 @@ final class LongActivities {
         if(!isHiking()||exitingHike)return;
         switch(hit.target()){
             case DOG -> {
+                if(party.following()){jumpAndExit(pet);return;}
                 petUntil=0;
                 hopStartNs=System.nanoTime();
             }
@@ -323,6 +325,7 @@ final class LongActivities {
         transitionFrom = hikeTransition(nowNs);
         transitionStartNs = nowNs;
         exitingHike = true;
+        party.stop();
         sprintUntilMs = 0L;
         cooldownUntil = System.currentTimeMillis() + 120_000L;
     }
@@ -363,7 +366,7 @@ final class LongActivities {
             } else if (mode == Mode.HIKING_TRIP) {
                 // If auto-triggered while user was idle and the user starts working again, retreat politely!
                 // The global mouse hook also reports clicks inside our own window.
-                if (!manualHike && owner != null && owner.busy &&
+                if (!manualHike && party.size()==0 && owner != null && owner.busy &&
                         (owner.lastPress > lastScenePressNs+250_000_000L || owner.lastKeyPress > lastScenePressNs)) {
                     requestSmoothExit();
                     return true;
@@ -447,6 +450,13 @@ final class LongActivities {
         endsAt = nowMs + 120_000L;
         if(pet.roaming!=null)pet.roaming.target=null;
         pet.act(Action.HIKING_TRIP,null,15);
+        party.host(pet,hikeScene,endsAt);
+        travelDist=party.initialOffset((int)travelDist);
+    }
+
+    void joinWalk(Pup pet,HikeScene scene,long end){
+        startHiking(pet,scene,LocalTime.now(),pet.weather,true);
+        endsAt=end;
     }
 
     /** Immediately interrupts office mode, or triggers smooth zoom-back for hiking. */
@@ -632,7 +642,7 @@ final class LongActivities {
         g.drawLine(close.x+10,60,close.x+20,70);
         g.drawLine(close.x+20,60,close.x+10,70);
         if(!hot && hover!=null && hikeFrameRect(w,h).contains(hover)){
-            String hint=I18n.t("点击路人，和他们互动");
+            String hint=party.following()?I18n.t("点击自家宠物，叫它回家"):I18n.t("点击路人，和他们互动");
             g.setFont(g.getFont().deriveFont(Font.BOLD,13f));
             int width=g.getFontMetrics().stringWidth(hint)+24;
             g.setColor(pine);
@@ -704,6 +714,7 @@ final class LongActivities {
         }
         guests.paint(bg,fw,fh);
         if(hikeScene==HikeScene.VILLAGE)encounters.paint(bg,fw,fh,time.getHour());
+        party.paint(bg,fw,fh,elapsed,isSprinting());
         // Feather the sky and sides; keep the lower edge solid.
         bg.setComposite(AlphaComposite.DstIn);
         bg.drawImage(ensureFeatherMask(fw, fh), 0, 0, null);
@@ -758,6 +769,10 @@ final class LongActivities {
             }
         }
 
+        Graphics2D names=(Graphics2D)g.create();
+        names.translate(fx,fy);
+        party.paintNames(names,fw,fh,trailHop(System.nanoTime()));
+        names.dispose();
         g.setClip(oldClip);
         g.setColor(new Color(61, 78, 55));
         g.fillRect(fx, fy+fh-1, fw, 1);

@@ -1071,7 +1071,16 @@ public class Pup {
             energy=Math.min(MAX_ENERGY,energy+4);
         }
     }
-    void tick(){festival=FestivalTheme.forDate(java.time.LocalDate.now());Cabin.theme(festival);ticks++;roaming.second();if(ticks%1200==0)weather.refresh();
+    boolean freeForWalk(){
+        long now=System.nanoTime();
+        return !upgrading && !longActivity.active() && !drag.active() && nextMealPose==null
+                && (ballGame==null || !ballGame.active()) && (moments==null || !moments.active())
+                && !shiftChange.active(now) && !friendVisit.outboundActive(now)
+                && (finderHome==null || !finderHome.active()) && (roaming==null || !roaming.owner.busy)
+                && System.currentTimeMillis()-touched>6000 && MenuSelectionManager.defaultManager().getSelectedPath().length==0
+                && switch(action){case GUARD,STAND,WALK,WATCH_AROUND,TILT,NAP,SUNBATHE -> true; default -> false;};
+    }
+    void tick(){festival=FestivalTheme.forDate(java.time.LocalDate.now());Cabin.theme(festival);ticks++;roaming.second();longActivity.party.tick(System.currentTimeMillis());if(ticks%1200==0)weather.refresh();
         boolean hasHome=HOME_ENABLED && hasHome();
         if(HOME_ENABLED)maintainHome(hasHome);
         boolean minuteElapsed=ticks%60==0;
@@ -1085,7 +1094,7 @@ public class Pup {
         }
         boolean busyScene=ballGame.active()||moments.active()||drag.active()||upgrading || finderHome!=null && finderHome.active();
         if(rhythm.second(this,LocalDate.now(),LocalTime.now(),!roaming.owner.idle,busyScene))return;
-        if(busyScene)return;
+        if(busyScene||longActivity.party.waiting())return;
         if(continueMeal(System.currentTimeMillis()))return;
         if(longActivity.tick(this,LocalTime.now(),roaming.owner,weather))return;
         boolean resting=roaming.owner.busy && System.currentTimeMillis()-touched>6000;
