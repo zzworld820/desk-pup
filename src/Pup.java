@@ -55,6 +55,8 @@ public class Pup {
     private CloudSettingsDialog cloudDialog;
     private Boolean windowHasSpeech;
     private DesktopEdges.Side windowBarSide;
+    private int shapedWidth, shapedHeight;
+    private Rectangle hikeAnchorBounds;
     private boolean opaqueDesktop;
     private boolean directDesktopPaint;
     int food=75,energy=MAX_ENERGY,mood=75,affection=0,minutes=0,ticks=0,look=0;
@@ -619,8 +621,9 @@ public class Pup {
                     menu(e);
                     return;
                 }
-                if(longActivity.active()){longActivity.interrupt(Pup.this,true);act(Action.GUARD,null,4);}
+                if(longActivity.mode()==LongActivities.Mode.OFFICE_WORK){longActivity.interrupt(Pup.this,true);act(Action.GUARD,null,4);}
                 if(!SwingUtilities.isLeftMouseButton(e)||upgrading)return;
+                if(longActivity.isHiking())return;
                 press=e.getLocationOnScreen();
                 origin=frame.getLocation();
                 int x=e.getX()-DOG_X,y=e.getY()-DOG_Y;
@@ -664,6 +667,20 @@ public class Pup {
             }
             @Override public void mouseClicked(MouseEvent e){
                 if(!SwingUtilities.isLeftMouseButton(e)||dragging||upgrading)return;
+                if(longActivity.isHiking()){
+                    if(e.getClickCount()>=2){
+                        cancelGesture();
+                        longActivity.requestSmoothExit(Pup.this,I18n.t("徒步回来啦，陪你继续工作～"));
+                    }else if(e.getClickCount()==1){
+                        cancelGesture();
+                        pendingGesture=new javax.swing.Timer(240,ev->{
+                            if(longActivity.isHiking())longActivity.onHikeSingleClick(Pup.this);
+                        });
+                        pendingGesture.setRepeats(false);
+                        pendingGesture.start();
+                    }
+                    return;
+                }
                 if(moments.onBar() && moments.click(e.getX(),e.getY(),System.nanoTime()))return;
                 int x=e.getX()-DOG_X,y=e.getY()-DOG_Y;
                 if(e.getClickCount()==2){
@@ -687,6 +704,7 @@ public class Pup {
                 pendingGesture.start();
             }
             @Override public void mouseMoved(MouseEvent e){
+                if(longActivity.isHiking())return;
                 if(ballGame.active()||moments.active()||drag.active())return;
                 int bx=e.getX()-DOG_X,by=e.getY()-DOG_Y;
                 long now=System.currentTimeMillis();
@@ -716,8 +734,8 @@ public class Pup {
                     pet();stroked=System.currentTimeMillis();travel=0;
                 }
             }
-            public void mouseEntered(MouseEvent e){long now=System.currentTimeMillis();boolean greet=now-touched>15000;touched=now;if(longActivity.active()){longActivity.interrupt(Pup.this,true);act(Action.TILT,null,4);return;}if(greet&&!ballGame.active()&&!moments.active()&&!drag.active()&&!upgrading){roaming.target=null;act(Action.TILT,line(roaming.owner.busy?"greetBusy":affection>=16?"greetClose":"greet"),4);}}
-            public void mouseWheelMoved(MouseWheelEvent e){cancelGesture();if(longActivity.active())longActivity.interrupt(Pup.this,false);act(Action.HOP,line("wheel"),3);}
+            public void mouseEntered(MouseEvent e){long now=System.currentTimeMillis();boolean greet=now-touched>15000;touched=now;if(longActivity.mode()==LongActivities.Mode.OFFICE_WORK){longActivity.interrupt(Pup.this,true);act(Action.TILT,null,4);return;}if(longActivity.isHiking())return;if(greet&&!ballGame.active()&&!moments.active()&&!drag.active()&&!upgrading){roaming.target=null;act(Action.TILT,line(roaming.owner.busy?"greetBusy":affection>=16?"greetClose":"greet"),4);}}
+            public void mouseWheelMoved(MouseWheelEvent e){if(longActivity.isHiking())return;cancelGesture();if(longActivity.active())longActivity.interrupt(Pup.this,false);act(Action.HOP,line("wheel"),3);}
         };
         canvas.addMouseListener(mouse);canvas.addMouseMotionListener(mouse);canvas.addMouseWheelListener(mouse);
         int hour=LocalTime.now().getHour();
@@ -841,40 +859,85 @@ public class Pup {
         return true;
     }
 
+    private void syncHikeWindowBounds(long now){
+        boolean exited=longActivity.stepFrame(now);
+        if(longActivity.isHiking()){
+            if(hikeAnchorBounds==null){
+                hikeAnchorBounds=new Rectangle(frame.getX(),frame.getY(),LongActivities.NORMAL_W,LongActivities.NORMAL_H);
+            }
+            double prog=longActivity.hikeTransition(now);
+            int targetW=(int)Math.round(LongActivities.NORMAL_W+(LongActivities.HIKE_W-LongActivities.NORMAL_W)*prog);
+            int targetH=(int)Math.round(LongActivities.NORMAL_H+(LongActivities.HIKE_H-LongActivities.NORMAL_H)*prog);
+            Rectangle screen=GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+            int right=hikeAnchorBounds.x+hikeAnchorBounds.width;
+            int bottom=hikeAnchorBounds.y+hikeAnchorBounds.height;
+            int tx=Math.max(screen.x+4,Math.min(screen.x+screen.width-targetW-4,right-targetW));
+            int ty=Math.max(screen.y+4,Math.min(screen.y+screen.height-targetH-4,bottom-targetH));
+            if(frame.getWidth()!=targetW||frame.getHeight()!=targetH||frame.getX()!=tx||frame.getY()!=ty){
+                frame.setBounds(tx,ty,targetW,targetH);
+                shape();
+            }
+        }else if(hikeAnchorBounds!=null||exited){
+            Rectangle restore=hikeAnchorBounds!=null?hikeAnchorBounds:new Rectangle(frame.getX(),frame.getY(),LongActivities.NORMAL_W,LongActivities.NORMAL_H);
+            hikeAnchorBounds=null;
+            frame.setBounds(restore);
+            windowHasSpeech=null;
+            shape();
+        }
+    }
+
     private void paintPet(Graphics2D raw){
+        long now=System.nanoTime();
+        syncHikeWindowBounds(now);
+        int cw=canvas.getWidth(), ch=canvas.getHeight();
         Graphics2D g=(Graphics2D)raw.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
         if(showSpeech()){
             boolean christmas=festival==FestivalTheme.CHRISTMAS;
+            int bw=Math.max(238,cw-6);
             g.setColor(christmas?new Color(252,246,234,252):new Color(246,252,244,250));
-            g.fillRoundRect(3,3,238,35,20,20);
+            g.fillRoundRect(3,3,bw,35,20,20);
             if(christmas){
                 g.setColor(Christmas.CRIMSON);
                 g.setStroke(new BasicStroke(1.5f));
-                g.drawRoundRect(4,4,236,33,19,19);
+                g.drawRoundRect(4,4,bw-2,33,19,19);
                 Christmas.paintHolly(g,15,12,0.52);
             }
             g.setColor(christmas?Christmas.CRIMSON_DARK:Dog.ink);
             FontMetrics metrics=g.getFontMetrics();
             String message=speech;
-            while(message.length()>1 && metrics.stringWidth(message)>214){
+            int maxTextW=bw-24;
+            while(message.length()>1 && metrics.stringWidth(message)>maxTextW){
                 message=message.substring(0,message.offsetByCodePoints(message.length(),-1));
             }
-            g.drawString(message,(244-metrics.stringWidth(message))/2,25);
+            g.drawString(message,(bw+6-metrics.stringWidth(message))/2,25);
         }
         float opacity=1f;
-        if(upgrading)opacity=(float)Math.max(0,Math.min(1,(1.7-(System.nanoTime()-leavingAt)/1e9)/.8));
-        else if(Boolean.getBoolean("desk.wait.lock"))opacity=(float)Math.min(1,(System.nanoTime()-started)/8e8);
-        if(finderHome!=null)opacity*=finderHome.desktopOpacity(System.nanoTime());
+        if(upgrading)opacity=(float)Math.max(0,Math.min(1,(1.7-(now-leavingAt)/1e9)/.8));
+        else if(Boolean.getBoolean("desk.wait.lock"))opacity=(float)Math.min(1,(now-started)/8e8);
+        if(finderHome!=null)opacity*=finderHome.desktopOpacity(now);
         g.setComposite(AlphaComposite.SrcOver.derive(opacity));
-        long now=System.nanoTime();
         double elapsed=(now-started)/1e9;
         ChristmasSnow.paint(g,festival,elapsed);
         if(action==Action.SUNBATHE)Sunlight.paint(g,elapsed);
         WeatherProps.paintBehind(g,action,elapsed);
-        longActivity.paintBehind(g,elapsed,LocalTime.now(),roaming==null?null:roaming.owner);
+        longActivity.paintBehind(g,cw,ch,elapsed,now,LocalTime.now(),roaming==null?null:roaming.owner);
         Graphics2D body=(Graphics2D)g.create();
-        moments.positionBody(body,now);
+        double hikeProg=longActivity.hikeTransition(now);
+        if(hikeProg>0.001){
+            // Smoothly shrink & place the pet onto the scenic footpath inside the widescreen frame
+            double scale=1.0-0.46*hikeProg;
+            double normalFootX=DOG_X+Dog.DISPLAY_WIDTH*0.5;
+            double normalFootY=DOG_Y+Dog.DISPLAY_HEIGHT*0.84;
+            double targetFootX=10+(cw-20)*0.33;
+            double targetFootY=(ch-8)-18;
+            double fx=normalFootX+(targetFootX-normalFootX)*hikeProg;
+            double fy=normalFootY+(targetFootY-normalFootY)*hikeProg;
+            body.translate(fx-Dog.DISPLAY_WIDTH*0.5*scale,fy-Dog.DISPLAY_HEIGHT*0.84*scale);
+            body.scale(scale,scale);
+        }else{
+            moments.positionBody(body,now);
+        }
         if(shiftChange.active(now)){
             shiftChange.paint(body,now,elapsed,festival);
         }else{
@@ -882,45 +945,55 @@ public class Pup {
             int drawLook=look;
             if(longActivity.mode()==LongActivities.Mode.OFFICE_WORK&&roaming!=null){
                 drawLook=roaming.owner.mouseNormX<0.42?-1:roaming.owner.mouseNormX>0.58?1:0;
-            }else if(longActivity.mode()==LongActivities.Mode.HIKING_TRIP){
+            }else if(longActivity.isHiking()){
                 drawLook=1;
             }
-            dog.draw(body,action,elapsed,drawLook,ballGame!=null&&ballGame.active()?ballGame.gazeTarget():moments.focus(),
+            Point focus=longActivity.critterFocusPoint()!=null?longActivity.critterFocusPoint()
+                    :(ballGame!=null&&ballGame.active()?ballGame.gazeTarget():moments.focus());
+            dog.draw(body,action,elapsed,drawLook,focus,
                     Ambience.forWeather(weather),festival,drag.pose(now),ballGame==null?null:ballGame.accessory());
-            dayTransition.paint(body,now);
+            if(hikeProg<=0.01)dayTransition.paint(body,now);
         }
         body.dispose();
         WeatherProps.paintFront(g,action,elapsed);
-        longActivity.paintFront(g,elapsed,now,LocalTime.now(),roaming==null?null:roaming.owner);
+        longActivity.paintFront(g,cw,ch,elapsed,now,LocalTime.now(),roaming==null?null:roaming.owner);
         moments.paint(g,now);
         g.dispose();
     }
     boolean showSpeech(){return System.currentTimeMillis()<speechUntil;}
     void shape(){
-        // Keep the speech area in the region when repainting the whole translucent window.
-        // Changing the native region with every bubble can discard the last rendered frame.
         boolean hasSpeech=!opaqueDesktop && (directDesktopPaint || showSpeech());
         var barSide=moments.barSide();
-        if(windowHasSpeech!=null && windowHasSpeech==hasSpeech && windowBarSide==barSide)return;
+        int fw=frame.getWidth(), fh=frame.getHeight();
+        boolean hiking=longActivity.isHiking();
+        if(!hiking && windowHasSpeech!=null && windowHasSpeech==hasSpeech && windowBarSide==barSide
+                && shapedWidth==fw && shapedHeight==fh)return;
+        if(hiking && shapedWidth==fw && shapedHeight==fh && windowHasSpeech!=null && windowHasSpeech==hasSpeech)return;
         if(!frame.getGraphicsConfiguration().getDevice().isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSPARENT))return;
-        // Reapplying the same native region can invalidate a translucent window.
-        Area region=opaqueDesktop
-                ?new Area(new RoundRectangle2D.Double(0,0,frame.getWidth(),frame.getHeight(),24,24))
-                :new Area(new RoundRectangle2D.Double(34,38,172,149,18,18));
-        if(barSide!=null && !opaqueDesktop){
-            // The frame stays inside the work area; the painted dog can reach its outermost pixel.
-            Rectangle extension=switch(barSide){
-                case LEFT -> new Rectangle(0,38,60,149);
-                case RIGHT -> new Rectangle(184,38,frame.getWidth()-184,149);
-                case TOP -> new Rectangle(34,0,172,62);
-                case BOTTOM -> new Rectangle(34,160,172,frame.getHeight()-160);
-            };
-            region.add(new Area(extension));
+        Area region;
+        if(opaqueDesktop){
+            region=new Area(new RoundRectangle2D.Double(0,0,fw,fh,24,24));
+        }else if(hiking){
+            region=new Area(new RoundRectangle2D.Double(8,40,Math.max(120,fw-16),Math.max(120,fh-46),24,24));
+            if(hasSpeech)region.add(new Area(new RoundRectangle2D.Double(3,3,Math.max(238,fw-6),35,20,20)));
+        }else{
+            region=new Area(new RoundRectangle2D.Double(34,38,172,149,18,18));
+            if(barSide!=null){
+                Rectangle extension=switch(barSide){
+                    case LEFT -> new Rectangle(0,38,60,149);
+                    case RIGHT -> new Rectangle(184,38,fw-184,149);
+                    case TOP -> new Rectangle(34,0,172,62);
+                    case BOTTOM -> new Rectangle(34,160,172,fh-160);
+                };
+                region.add(new Area(extension));
+            }
+            if(hasSpeech)region.add(new Area(new RoundRectangle2D.Double(3,3,238,35,20,20)));
         }
-        if(hasSpeech)region.add(new Area(new RoundRectangle2D.Double(3,3,238,35,20,20)));
         frame.setShape(region);
         windowHasSpeech=hasSpeech;
         windowBarSide=barSide;
+        shapedWidth=fw;
+        shapedHeight=fh;
     }
     void pet(){if(longActivity.active())longActivity.interrupt(this,false);touched=System.currentTimeMillis();affection=Math.min(100,affection+1);mood=Math.min(100,mood+2);act(Action.NUZZLE,line(affection>15?"petClose":"pet"),4);}
     void play(){
