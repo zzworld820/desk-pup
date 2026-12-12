@@ -57,6 +57,12 @@ final class AlpineTrail {
     BufferedImage render(double distance,double seconds,int hour,boolean overcast,LongActivities.HikeScene scene,int car,CarFinish finish,boolean facingRight,Vehicle kind){
         int light=hour>=19||hour<5?2:hour>=17||hour<8?1:0;
         Graphics2D g=frame.createGraphics();
+        if(scene==LongActivities.HikeScene.VILLAGE){
+            VillageTrail.paint(g,distance,seconds,light,overcast);
+            vehicle(g,car,finish,facingRight,kind,light);
+            g.dispose();
+            return frame;
+        }
         int zenith=light==2?0x152544:light==1?0x9787b6:0x66aadc;
         int horizon=light==2?0x546184:light==1?0xffcfaa:0xdaf0e7;
         if(overcast){zenith=blend(zenith,0x687888,.45);horizon=blend(horizon,0x9aa8aa,.45);}
@@ -106,6 +112,18 @@ final class AlpineTrail {
             pine(g,x,y,15+r.nextInt(20),r,light);
         }
         color(g,0x86867a,light);g.fillRect(0,146,W,4);
+        vehicle(g,car,finish,facingRight,kind,light);
+        color(g,0x779956,light);g.fillRect(0,150,W,6);
+        color(g,0xc9a576,light);g.fillRect(0,156,W,13);
+        color(g,0x627f40,light);g.fillRect(0,169,W,H-169);
+        for(int x=0;x<W;x++){
+            int pebble=(int)(noise(x+(int)distance,19)*11);
+            if(pebble<5){color(g,0x9f815f,light);g.fillRect(x,158+pebble,2,1);}
+        }
+        grass(g,distance,seconds,light,false);
+        g.dispose();return frame;
+    }
+    private static void vehicle(Graphics2D g,int car,CarFinish finish,boolean facingRight,Vehicle kind,int light){
         if(car > -CAR_WIDTH && car < W){
             int[] paint = finish.pixels;
             Graphics2D vehicle=(Graphics2D)g.create();
@@ -127,15 +145,6 @@ final class AlpineTrail {
                 g.fillPolygon(new int[]{lamp,reach,reach},new int[]{133,132,145},3);
             }
         }
-        color(g,0x779956,light);g.fillRect(0,150,W,6);
-        color(g,0xc9a576,light);g.fillRect(0,156,W,13);
-        color(g,0x627f40,light);g.fillRect(0,169,W,H-169);
-        for(int x=0;x<W;x++){
-            int pebble=(int)(noise(x+(int)distance,19)*11);
-            if(pebble<5){color(g,0x9f815f,light);g.fillRect(x,158+pebble,2,1);}
-        }
-        grass(g,distance,seconds,light,false);
-        g.dispose();return frame;
     }
     static void grass(Graphics2D g,double distance,double seconds,int light,boolean front){
         int scroll=(int)(distance*(front?1.15:1)), step=front?3:5;
