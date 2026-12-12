@@ -62,6 +62,7 @@ public class Pup {
     private long ambientSpeechAfter;
     Action action=Action.GUARD;
     String speech="",last=I18n.t("刚刚上班");
+    final LongActivities longActivity=new LongActivities();
     final Random rng=new Random();
     private static String readVersion(){
         try(var resource=Pup.class.getResourceAsStream("/desk-pup-version.txt")){
@@ -618,6 +619,7 @@ public class Pup {
                     menu(e);
                     return;
                 }
+                if(longActivity.active()){longActivity.interrupt(Pup.this,true);act(Action.GUARD,null,4);}
                 if(!SwingUtilities.isLeftMouseButton(e)||upgrading)return;
                 press=e.getLocationOnScreen();
                 origin=frame.getLocation();
@@ -714,8 +716,8 @@ public class Pup {
                     pet();stroked=System.currentTimeMillis();travel=0;
                 }
             }
-            public void mouseEntered(MouseEvent e){long now=System.currentTimeMillis();boolean greet=now-touched>15000;touched=now;if(greet&&!ballGame.active()&&!moments.active()&&!drag.active()&&!upgrading){roaming.target=null;act(Action.TILT,line(roaming.owner.busy?"greetBusy":affection>=16?"greetClose":"greet"),4);}}
-            public void mouseWheelMoved(MouseWheelEvent e){cancelGesture();act(Action.HOP,line("wheel"),3);}
+            public void mouseEntered(MouseEvent e){long now=System.currentTimeMillis();boolean greet=now-touched>15000;touched=now;if(longActivity.active()){longActivity.interrupt(Pup.this,true);act(Action.TILT,null,4);return;}if(greet&&!ballGame.active()&&!moments.active()&&!drag.active()&&!upgrading){roaming.target=null;act(Action.TILT,line(roaming.owner.busy?"greetBusy":affection>=16?"greetClose":"greet"),4);}}
+            public void mouseWheelMoved(MouseWheelEvent e){cancelGesture();if(longActivity.active())longActivity.interrupt(Pup.this,false);act(Action.HOP,line("wheel"),3);}
         };
         canvas.addMouseListener(mouse);canvas.addMouseMotionListener(mouse);canvas.addMouseWheelListener(mouse);
         int hour=LocalTime.now().getHour();
@@ -870,18 +872,26 @@ public class Pup {
         ChristmasSnow.paint(g,festival,elapsed);
         if(action==Action.SUNBATHE)Sunlight.paint(g,elapsed);
         WeatherProps.paintBehind(g,action,elapsed);
+        longActivity.paintBehind(g,elapsed,LocalTime.now(),roaming==null?null:roaming.owner);
         Graphics2D body=(Graphics2D)g.create();
         moments.positionBody(body,now);
         if(shiftChange.active(now)){
             shiftChange.paint(body,now,elapsed,festival);
         }else{
             dog.bellyRemaining=(until-System.currentTimeMillis())/1000.0;
-            dog.draw(body,action,elapsed,look,ballGame!=null&&ballGame.active()?ballGame.gazeTarget():moments.focus(),
+            int drawLook=look;
+            if(longActivity.mode()==LongActivities.Mode.OFFICE_WORK&&roaming!=null){
+                drawLook=roaming.owner.mouseNormX<0.42?-1:roaming.owner.mouseNormX>0.58?1:0;
+            }else if(longActivity.mode()==LongActivities.Mode.HIKING_TRIP){
+                drawLook=1;
+            }
+            dog.draw(body,action,elapsed,drawLook,ballGame!=null&&ballGame.active()?ballGame.gazeTarget():moments.focus(),
                     Ambience.forWeather(weather),festival,drag.pose(now),ballGame==null?null:ballGame.accessory());
             dayTransition.paint(body,now);
         }
         body.dispose();
         WeatherProps.paintFront(g,action,elapsed);
+        longActivity.paintFront(g,elapsed,now,LocalTime.now(),roaming==null?null:roaming.owner);
         moments.paint(g,now);
         g.dispose();
     }
@@ -912,7 +922,7 @@ public class Pup {
         windowHasSpeech=hasSpeech;
         windowBarSide=barSide;
     }
-    void pet(){touched=System.currentTimeMillis();affection=Math.min(100,affection+1);mood=Math.min(100,mood+2);act(Action.NUZZLE,line(affection>15?"petClose":"pet"),4);}
+    void pet(){if(longActivity.active())longActivity.interrupt(this,false);touched=System.currentTimeMillis();affection=Math.min(100,affection+1);mood=Math.min(100,mood+2);act(Action.NUZZLE,line(affection>15?"petClose":"pet"),4);}
     void play(){
         touched=System.currentTimeMillis();
         if(!startFetch()&&!ballGame.active())say(I18n.t("这儿有点挤，找块空地再扔吧。"));
@@ -947,6 +957,7 @@ public class Pup {
         if(rhythm.second(this,LocalDate.now(),LocalTime.now(),!roaming.owner.idle,busyScene))return;
         if(busyScene)return;
         if(continueMeal(System.currentTimeMillis()))return;
+        if(longActivity.tick(this,LocalTime.now(),roaming.owner,weather))return;
         boolean resting=roaming.owner.busy && System.currentTimeMillis()-touched>6000;
         if(HOME_ENABLED && !hasHome && !updatingHome && !roaming.owner.busy && !showSpeech() && ticks>=nextHomeReminder
                 && MenuSelectionManager.defaultManager().getSelectedPath().length==0){

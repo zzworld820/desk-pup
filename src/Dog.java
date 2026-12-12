@@ -110,7 +110,7 @@ class Dog {
     private enum Motion { REST,WALK,RUN,JUMP,SLEEP,STRETCH,SWIM,PUSHUP,TAP,NUZZLE,GREET,PEEK,BEG,DIG,EAT,SHIVER,PANT,WATCH,FETCH,RELEASE,TRAP,CATCH,NUDGE,VICTORY,HIGH_FIVE,PUFF,SNIFF,REFUSE,HANG,MARK,BELLY }
     private static Motion motion(Action a) {
         return switch(a) {
-            case WALK -> Motion.WALK;
+            case WALK,HIKING_TRIP -> Motion.WALK;
             case CHASE_BALL,RUN,RETURN_BALL,CHASE_HAT,CHASE_SCARF -> Motion.RUN;
             case WATCH_BALL,WATCH_LEAF,WATCH_SNOW -> Motion.WATCH;
             case PICK_BALL,PICK_HAT,PICK_SCARF -> Motion.FETCH;
@@ -124,7 +124,7 @@ class Dog {
             case STRETCH -> Motion.STRETCH;
             case SWIM -> Motion.SWIM;
             case PUSHUP -> Motion.PUSHUP;
-            case DEBUG -> Motion.TAP;
+            case DEBUG,OFFICE_WORK -> Motion.TAP;
             case NUZZLE -> Motion.NUZZLE;
             case GREET,WEAR_HAT,WEAR_SCARF,LEAN_ICON -> Motion.GREET;
             case TILT,WATCH_AROUND,PEEK -> Motion.PEEK;

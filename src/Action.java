@@ -26,6 +26,8 @@ enum Action {
     PANT("出汗"),
     BEACH_SHADE("沙滩乘凉"),
     WARM_STOVE("烤火炉"),
+    OFFICE_WORK("陪你搬砖"),
+    HIKING_TRIP("森林徒步"),
     WATCH_BALL("盯着球"),
     CHASE_BALL("追球"),
     PICK_BALL("捡球"),

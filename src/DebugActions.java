@@ -25,6 +25,11 @@ final class DebugActions {
         add("snow",I18n.t("互动"),I18n.t("接雪花"),()->pet.previewDrift(true));
         add("join",I18n.t("互动"),I18n.t("参与当前玩法（点破、找到或捉住）"),()->pet.moments().interact(System.nanoTime()));
         add("letter",I18n.t("互动"),I18n.t("打开写信小窗"),()->preview(pet::writeLetter));
+        add("office",I18n.t("长时剧场"),I18n.t("陪你搬砖（模仿键鼠）"),()->{pet.longActivity.startOfficeWork(pet,pet.roaming.owner);return true;});
+        for(LongActivities.HikeScene sc:LongActivities.HikeScene.values()){
+            add("hike_"+sc.name().toLowerCase(),I18n.t("长时剧场"),I18n.t("森林徒步 · ")+I18n.t(sc.label),
+                    ()->{pet.longActivity.startHiking(pet,sc,java.time.LocalTime.now());return true;});
+        }
 
         addPoses(pet,I18n.t("日常"),List.of(Action.GUARD,Action.WALK,Action.RUN,Action.NAP,Action.SUNBATHE,Action.STRETCH,
                 Action.TILT,Action.WATCH_AROUND,Action.PEEK,Action.HOP,Action.SWIM,Action.PUSHUP,Action.DEBUG,
